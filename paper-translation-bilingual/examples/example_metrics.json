@@ -1,0 +1,24 @@
+{
+ "metrics": {
+  "术语一致率": 1.0,
+  "段落完整率": 1.0,
+  "数字保真率": 1.0,
+  "引用完整率": 1.0,
+  "标记保有率": null,
+  "版式保真率": 1.0,
+  "格式规范率": 1.0,
+  "平均长度比": 0.4782,
+  "模型请求数": 8,
+  "耗时秒": 1.96
+ },
+ "notes": [],
+ "counts": {
+  "segments": 49,
+  "translated": 49,
+  "number_tokens": 45,
+  "citations": 8,
+  "markers": 0,
+  "term_occurrences": 24
+ },
+ "stats_note": "stats.json 已合并：requests=8 为结构推算(1+ceil(49/8))，seconds=1.96 为 10 脚本串行实测"
+}

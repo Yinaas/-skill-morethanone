@@ -1,0 +1,119 @@
+[
+ {
+  "seg_id": "S0010",
+  "reason": "possibly_truncated",
+  "source": "Language models are increasingly being deployed for general problem solving across a wide range of tasks, but are still ",
+  "target": "语言模型正被越来越多地部署用于广泛任务上的通用问题求解，但其推理时的决策过程仍局限于词元级、从左到右的方式。这意味着它们在需要探索、战略性前瞻或初始决策起关键作用的任务中可能力有不逮。为克服这些挑战，我们提出一种新的语言模型推理框架“思维树"
+ },
+ {
+  "seg_id": "S0010",
+  "reason": "translator-flagged",
+  "source": "Language models are increasingly being deployed for general problem solving across a wide range of tasks, but are still confined to token-level, left-to-right d",
+  "target": "语言模型正被越来越多地部署用于广泛任务上的通用问题求解，但其推理时的决策过程仍局限于词元级、从左到右的方式。这意味着它们在需要探索、战略性前瞻或初始决策起关键作用的任务中可能力有不逮。为克服这些挑战，我们提出一种新的语言模型推理框架“思维树”（Tree of Thoughts, ToT），它推广了流行的“思维链”方法，",
+  "note": "思维树／思维链为领域通行译法，本次自测未做外部核验"
+ },
+ {
+  "seg_id": "S0013",
+  "reason": "possibly_truncated",
+  "source": "Originally designed to generate text, scaled-up versions of language models (LMs) such as GPT [25, 26, 1, 23] and PaLM [",
+  "target": "语言模型（LM）最初为生成文本而设计，其规模化版本——如 GPT [25, 26, 1, 23] 和 PaLM [5]——已被证明能够完成越来越广泛的需要数学、符号、常识与知识推理的任务。或许令人惊讶的是，支撑这一切进展的仍是最初的自回归文"
+ },
+ {
+  "seg_id": "S0014",
+  "reason": "possibly_truncated",
+  "source": "The literature on human cognition provides some clues to answer these questions. Research on “dual process” models sugge",
+  "target": "关于人类认知的文献为回答这些问题提供了线索。“双过程”模型的研究提示，人有两种决策模式——快速、自动、无意识的模式（“系统 1”）和缓慢、审慎、有意识的模式（“系统 2”）[30, 31, 16, 15]。这两种模式此前已与机器学习中使用的"
+ },
+ {
+  "seg_id": "S0014",
+  "reason": "translator-flagged",
+  "source": "The literature on human cognition provides some clues to answer these questions. Research on “dual process” models suggests that people have two modes in which ",
+  "target": "关于人类认知的文献为回答这些问题提供了线索。“双过程”模型的研究提示，人有两种决策模式——快速、自动、无意识的模式（“系统 1”）和缓慢、审慎、有意识的模式（“系统 2”）[30, 31, 16, 15]。这两种模式此前已与机器学习中使用的多种数学模型相联系。例如，针对人类和其他动物的强化学习研究探讨了它们在何种情形下",
+  "note": "本段在页 1 末尾截断（…for current），续文位于 S0045，见该段"
+ },
+ {
+  "seg_id": "S0015",
+  "reason": "possibly_truncated",
+  "source": "37th Conference on Neural Information Processing Systems (NeurIPS 2023).",
+  "target": "第 37 届神经信息处理系统大会 (NeurIPS 2023) 论文。"
+ },
+ {
+  "seg_id": "S0015",
+  "reason": "translator-flagged",
+  "source": "37th Conference on Neural Information Processing Systems (NeurIPS 2023).",
+  "target": "第 37 届神经信息处理系统大会 (NeurIPS 2023) 论文。",
+  "note": "页脚非正文，保留并标注"
+ },
+ {
+  "seg_id": "S0044",
+  "reason": "translator-flagged",
+  "source": "Figure 1: Schematic illustrating various approaches to problem solving with LLMs. Each rectangle box represents a thought, which is a coherent language sequence",
+  "target": "Figure 1：用大语言模型进行问题求解的多种方法示意图。每个矩形框代表一个“思维”，即一段连贯的语言序列，充当通向问题求解的中间步骤。关于思维如何生成、评估与搜索的具体示例见 Figures 2,4,6。",
+  "note": "—"
+ },
+ {
+  "seg_id": "S0045",
+  "reason": "possibly_truncated",
+  "source": "choices instead of just picking one, and (2) evaluates its current status and actively looks ahead or backtracks to make",
+  "target": "……选择，而不是只择其一；（2）评估自身当前状态，并主动前瞻或回溯，以做出更全局的决策。"
+ },
+ {
+  "seg_id": "S0045",
+  "reason": "translator-flagged",
+  "source": "choices instead of just picking one, and (2) evaluates its current status and actively looks ahead or backtracks to make more global decisions.",
+  "target": "……选择，而不是只择其一；（2）评估自身当前状态，并主动前瞻或回溯，以做出更全局的决策。",
+  "note": "本段为跨页断裂段的续文，句首不完整，建议人工对照原 PDF 第 2 页"
+ },
+ {
+  "seg_id": "S0046",
+  "reason": "possibly_truncated",
+  "source": "To design such a planning process, we return to the origins of artificial intelligence (and cognitive science), drawing ",
+  "target": "为设计这样的规划过程，我们回到人工智能（与认知科学）的源头，从 Newell、Shaw 和 Simon 自 1950s 起探索的规划过程中汲取灵感 [21, 22]。Newell 及同事将问题求解 [21] 刻画为在组合问题空间中的搜索，该"
+ },
+ {
+  "seg_id": "S0046",
+  "reason": "translator-flagged",
+  "source": "To design such a planning process, we return to the origins of artificial intelligence (and cognitive science), drawing inspiration from the planning processes ",
+  "target": "为设计这样的规划过程，我们回到人工智能（与认知科学）的源头，从 Newell、Shaw 和 Simon 自 1950s 起探索的规划过程中汲取灵感 [21, 22]。Newell 及同事将问题求解 [21] 刻画为在组合问题空间中的搜索，该空间可表示为一棵树。据此，我们提出面向语言模型通用问题求解的思维树（Tree o",
+  "note": "—"
+ },
+ {
+  "seg_id": "S0047",
+  "reason": "possibly_truncated",
+  "source": "Empirically, we propose three new problems that challenge existing LM inference methods even with the state-of-the-art l",
+  "target": "在实证上，我们提出三个新问题，即便使用最先进的语言模型 GPT-4 [23]，现有语言模型推理方法也难以应对：24 点游戏（Game of 24）、创意写作（Creative Writing）和填字游戏（Crosswords）（Table "
+ },
+ {
+  "seg_id": "S0047",
+  "reason": "translator-flagged",
+  "source": "Empirically, we propose three new problems that challenge existing LM inference methods even with the state-of-the-art language model, GPT-4 [23]: Game of 24, C",
+  "target": "在实证上，我们提出三个新问题，即便使用最先进的语言模型 GPT-4 [23]，现有语言模型推理方法也难以应对：24 点游戏（Game of 24）、创意写作（Creative Writing）和填字游戏（Crosswords）（Table 1）。这些任务需要演绎、数学、常识与词汇推理能力，以及纳入系统性规划或搜索的途径",
+  "note": "—"
+ },
+ {
+  "seg_id": "S0050",
+  "reason": "possibly_truncated",
+  "source": "We first formalize some existing methods that use large language models for problem-solving, which our approach is inspi",
+  "target": "我们首先形式化几种使用大语言模型进行问题求解的现有方法，我们的方法受其启发并将与之比较。我们用 pθ 表示参数为 θ 的预训练语言模型，用小写字母 x, y, z, s, · · · 表示语言序列，即 x = (x[1], · · · , "
+ },
+ {
+  "seg_id": "S0050",
+  "reason": "translator-flagged",
+  "source": "We first formalize some existing methods that use large language models for problem-solving, which our approach is inspired by and later compared with. We use p",
+  "target": "我们首先形式化几种使用大语言模型进行问题求解的现有方法，我们的方法受其启发并将与之比较。我们用 pθ 表示参数为 θ 的预训练语言模型，用小写字母 x, y, z, s, · · · 表示语言序列，即 x = (x[1], · · · , x[n])，其中每个 x[i] 是一个词元，从而 pθ(x) = Π_{i=1}",
+  "note": "源文公式下标在文字层错位（“toQ denote”“x = n (...)”），已按数学语义还原，建议对照原 PDF 第 2 页公式"
+ },
+ {
+  "seg_id": "S0051",
+  "reason": "possibly_truncated",
+  "source": "Input-output (IO) prompting is the most common way to turn a problem input x into output y with LM: y ∼ p θ (y|prompt IO",
+  "target": "输入-输出（IO）提示是用语言模型把问题输入 x 转化为输出 y 的最常见方式：y ∼ pθ(y|promptIO(x))，其中 promptIO(x) 用任务指令和/或少样本输入-输出示例包装输入 x。为简洁起见，记 pprompt_θ("
+ },
+ {
+  "seg_id": "S0051",
+  "reason": "translator-flagged",
+  "source": "Input-output (IO) prompting is the most common way to turn a problem input x into output y with LM: y ∼ p θ (y|prompt IO (x)), where prompt IO (x) wraps input x",
+  "target": "输入-输出（IO）提示是用语言模型把问题输入 x 转化为输出 y 的最常见方式：y ∼ pθ(y|promptIO(x))，其中 promptIO(x) 用任务指令和/或少样本输入-输出示例包装输入 x。为简洁起见，记 pprompt_θ(output | input) = pθ(output | prompt(inp",
+  "note": "—"
+ }
+]

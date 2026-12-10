@@ -1,0 +1,125 @@
+{
+ "per_term": [
+  {
+   "term": "Tree of Thoughts",
+   "tier": 1,
+   "来源": "原文语境（S0010 首现定义）",
+   "links": []
+  },
+  {
+   "term": "System 1",
+   "tier": 1,
+   "来源": "认知心理学通行（双过程理论）",
+   "links": []
+  },
+  {
+   "term": "System 2",
+   "tier": 1,
+   "来源": "认知心理学通行（双过程理论）",
+   "links": []
+  },
+  {
+   "term": "Chain of Thought",
+   "tier": 1,
+   "来源": "领域通行译法",
+   "links": []
+  },
+  {
+   "term": "dual process",
+   "tier": 1,
+   "来源": "认知心理学通行",
+   "links": []
+  },
+  {
+   "term": "model free",
+   "tier": 1,
+   "来源": "强化学习通行",
+   "links": []
+  },
+  {
+   "term": "model based",
+   "tier": 1,
+   "来源": "强化学习通行",
+   "links": []
+  },
+  {
+   "term": "token-level",
+   "tier": 1,
+   "来源": "领域通行（token 译词元）",
+   "links": []
+  },
+  {
+   "term": "Input-output",
+   "tier": 1,
+   "来源": "原文语境（S0051 定义 IO prompting）",
+   "links": []
+  },
+  {
+   "term": "Creative Writing",
+   "tier": 1,
+   "来源": "原文语境（任务名）",
+   "links": []
+  },
+  {
+   "term": "thoughts",
+   "tier": 1,
+   "来源": "原文语境（ToT 定义的文本单元）",
+   "links": []
+  },
+  {
+   "term": "left-to-right",
+   "tier": 1,
+   "来源": "原文语境",
+   "links": []
+  },
+  {
+   "term": "problem-solving",
+   "tier": 1,
+   "来源": "计算机科学通行",
+   "links": []
+  }
+ ],
+ "tier_counters": {
+  "1": 13,
+  "2": 0,
+  "3": 0
+ },
+ "timeouts": 0,
+ "queries_used": 0,
+ "unverified": [
+  "Tree of Thoughts",
+  "System 1",
+  "System 2",
+  "Chain of Thought",
+  "dual process",
+  "model free",
+  "model based",
+  "token-level",
+  "Input-output",
+  "Creative Writing",
+  "thoughts",
+  "left-to-right",
+  "problem-solving"
+ ],
+ "degradation": [
+  "Tree of Thoughts: 未做外部核验，采用第一层（原文语境（S0010 首现定义））",
+  "System 1: 未做外部核验，采用第一层（认知心理学通行（双过程理论））",
+  "System 2: 未做外部核验，采用第一层（认知心理学通行（双过程理论））",
+  "Chain of Thought: 未做外部核验，采用第一层（领域通行译法）",
+  "dual process: 未做外部核验，采用第一层（认知心理学通行）",
+  "model free: 未做外部核验，采用第一层（强化学习通行）",
+  "model based: 未做外部核验，采用第一层（强化学习通行）",
+  "token-level: 未做外部核验，采用第一层（领域通行（token 译词元））",
+  "Input-output: 未做外部核验，采用第一层（原文语境（S0051 定义 IO prompting））",
+  "Creative Writing: 未做外部核验，采用第一层（原文语境（任务名））",
+  "thoughts: 未做外部核验，采用第一层（原文语境（ToT 定义的文本单元））",
+  "left-to-right: 未做外部核验，采用第一层（原文语境）",
+  "problem-solving: 未做外部核验，采用第一层（计算机科学通行）",
+  "--online 未启用：第二层公开术语库查询被跳过（离线模式照常跑通）"
+ ],
+ "credentials_available": {
+  "CNKI_USER": false,
+  "CNKI_PASSWORD": false
+ },
+ "online_attempted": false
+}

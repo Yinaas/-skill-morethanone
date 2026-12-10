@@ -1,0 +1,16 @@
+{
+ "symbol": "±",
+ "occurrences": [
+  {
+   "seg_id": "S0096",
+   "page": 4,
+   "col": 1,
+   "block_type": "body",
+   "sentences": [
+    "Our final dataset includes 100K naturally occur- ring prompts, which average 11.7 ± 4.2 tokens in length (Table 1)."
+   ]
+  }
+ ],
+ "defining_contexts": [],
+ "note": "仅用以上原文证据解释；原文未定义时回答『原文未定义，需人工确认』。"
+}

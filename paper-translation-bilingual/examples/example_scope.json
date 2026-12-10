@@ -1,0 +1,115 @@
+{
+ "span_2_s1": {
+  "scope": {
+   "seg_ids": [
+    "S0049"
+   ],
+   "pages": [
+    2,
+    2
+   ],
+   "section": "2 Background"
+  },
+  "context_before": "fferent levels of thoughts, different ways to generate and evaluate thoughts, and different search algorithms that adapt to the nature of different problems. We also analyze how such choices affect model performances via systematic ablations and discuss future directions to better train and use LMs.",
+  "context_after": "We first formalize some existing methods that use large language models for problem-solving, which our approach is inspired by and later compared with. We use p θ to denote a pre-trained LM with param",
+  "targets": [
+   {
+    "seg_id": "S0049",
+    "page": 2,
+    "bbox": [
+     125.9,
+     591.6,
+     188.8,
+     602.4
+    ],
+    "block_type": "heading",
+    "section": "2 Background",
+    "text": "2 Background",
+    "continued_from": null,
+    "level": 1,
+    "indent_chars": 2,
+    "align": "left",
+    "line_count": 1,
+    "col": 0,
+    "font_size_rank": 3,
+    "list_marker": null,
+    "table_shape": null,
+    "page_end": 2
+   }
+  ],
+  "locked_terms_used": [],
+  "nearest_symbol_definitions": {},
+  "local_term_candidates": [],
+  "promote": null,
+  "rule": "局部翻译默认不改动全局术语表；--promote T018 手动提升新术语。"
+ },
+ "text_match": {
+  "scope": {
+   "seg_ids": [
+    "S0014"
+   ],
+   "pages": [
+    1,
+    1
+   ],
+   "section": "1 Introduction"
+  },
+  "context_before": "chanism for generating text, which makes token-level decisions one by one and in a left-to-right fashion. Is such a simple mechanism sufficient for a LM to be built toward a general problem solver? If not, what problems would challenge the current paradigm, and what should be alternative mechanisms?",
+  "context_after": "37th Conference on Neural Information Processing Systems (NeurIPS 2023).",
+  "targets": [
+   {
+    "seg_id": "S0014",
+    "page": 1,
+    "bbox": [
+     107.7,
+     615.8,
+     505.8,
+     712.0
+    ],
+    "block_type": "body",
+    "section": "1 Introduction",
+    "text": "The literature on human cognition provides some clues to answer these questions. Research on “dual process” models suggests that people have two modes in which they engage with decisions – a fast, automatic, unconscious mode (“System 1”) and a slow, deliberate, conscious mode (“System 2”) [30, 31, 16, 15]. These two modes have previously been connected to a variety of mathematical models used in machine learning. For example, research on reinforcement learning in humans and other animals has explored the circumstances under which they engage in associative “model free” learning or more deliberative “model based” planning [7]. The simple associative token-level choices of LMs are also reminiscent of “System 1”, and thus might benefit from augmentation by a more deliberate “System 2” planning process that (1) maintains and explores diverse alternatives for current",
+    "continued_from": null,
+    "level": null,
+    "indent_chars": 11,
+    "align": "left",
+    "line_count": 9,
+    "col": 0,
+    "font_size_rank": 3,
+    "list_marker": null,
+    "table_shape": null,
+    "page_end": 1
+   }
+  ],
+  "locked_terms_used": [
+   {
+    "source": "System 1",
+    "locked_zh": "系统 1"
+   },
+   {
+    "source": "System 2",
+    "locked_zh": "系统 2"
+   },
+   {
+    "source": "dual process",
+    "locked_zh": "双过程"
+   },
+   {
+    "source": "model free",
+    "locked_zh": "无模型"
+   },
+   {
+    "source": "model based",
+    "locked_zh": "基于模型"
+   },
+   {
+    "source": "token-level",
+    "locked_zh": "词元级"
+   }
+  ],
+  "nearest_symbol_definitions": {},
+  "local_term_candidates": [],
+  "promote": null,
+  "rule": "局部翻译默认不改动全局术语表；--promote T018 手动提升新术语。"
+ }
+}

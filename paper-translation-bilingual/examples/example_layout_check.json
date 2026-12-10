@@ -1,0 +1,34 @@
+{
+ "block_count": {
+  "source": 49,
+  "target": 49,
+  "ok": true
+ },
+ "type_sequence": {
+  "mismatch_at": [],
+  "ok": true
+ },
+ "heading_levels": {
+  "violations": [],
+  "ok": true
+ },
+ "list_markers": {
+  "source": 0,
+  "target": 0,
+  "ok": true
+ },
+ "indent_match": {
+  "source_2": 25,
+  "target_2": 25,
+  "ok": true
+ },
+ "equation_numbers": {
+  "source": [],
+  "target": [],
+  "ok": true
+ },
+ "order_inversions": [],
+ "n_checks": 12,
+ "n_passed": 12,
+ "layout_fidelity": 1.0
+}

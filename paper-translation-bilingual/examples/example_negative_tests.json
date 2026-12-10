@@ -1,0 +1,57 @@
+{
+ "mask_negative_test": [
+  {
+   "seg_id": "S0046",
+   "missing_tokens": [
+    "⟦T22⟧"
+   ]
+  }
+ ],
+ "layout_negative_test": {
+  "summary": {
+   "segments": 49,
+   "translated": 49,
+   "errors": 6,
+   "warnings": 0,
+   "coverage_ratio": 1.0
+  },
+  "error_issues": [
+   {
+    "code": "number_mismatch",
+    "severity": "error",
+    "seg_id": "S0044",
+    "detail": "lost numbers ['1', '2', '4', '6']"
+   },
+   {
+    "code": "citation_mismatch",
+    "severity": "error",
+    "seg_id": "S0044",
+    "detail": "ref 'Figure 1' lost"
+   },
+   {
+    "code": "citation_mismatch",
+    "severity": "error",
+    "seg_id": "S0044",
+    "detail": "ref 'Figures 2' lost"
+   },
+   {
+    "code": "block_type_changed",
+    "severity": "error",
+    "seg_id": "S0044",
+    "detail": "caption not rendered as caption"
+   },
+   {
+    "code": "number_mismatch",
+    "severity": "error",
+    "seg_id": "S0046",
+    "detail": "lost numbers ['22']"
+   },
+   {
+    "code": "citation_mismatch",
+    "severity": "error",
+    "seg_id": "S0046",
+    "detail": "citation [21, 22] lost"
+   }
+  ]
+ }
+}

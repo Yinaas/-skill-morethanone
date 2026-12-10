@@ -1,0 +1,26 @@
+{
+ "metrics": {
+  "术语一致率": null,
+  "段落完整率": 1.0,
+  "数字保真率": 1.0,
+  "引用完整率": 1.0,
+  "标记保有率": null,
+  "版式保真率": null,
+  "格式规范率": null,
+  "平均长度比": 0.4782
+ },
+ "notes": [
+  "术语一致率: 无锁定术语表或零出现，N/A（基线直译无法核账即为此状）",
+  "版式保真率: 未提供 layout_check.json，N/A",
+  "格式规范率: 未提供 style_report.json，N/A",
+  "模型请求数/耗时: 未提供 stats.json，N/A"
+ ],
+ "counts": {
+  "segments": 49,
+  "translated": 49,
+  "number_tokens": 45,
+  "citations": 8,
+  "markers": 0,
+  "term_occurrences": 0
+ }
+}

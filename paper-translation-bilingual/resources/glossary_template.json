@@ -1,0 +1,28 @@
+{
+  "version": 5,
+  "locked": false,
+  "lock_hash": null,
+  "note": "决策台账：模型填 candidates + decision；定不下来 locked_zh 留空且 needs_human=true（空着比编一个强）。两个不同 source 不得共用同一 locked_zh（多源一译即冲突）。",
+  "entries": [
+    {
+      "term_id": "T017",
+      "source": "validity",
+      "category": "quantity",
+      "locked_zh": "效度",
+      "first_at": "2.1/S0031",
+      "alias": ["construct validity"],
+      "candidates": [
+        {"zh": "效度", "basis": "术语在线·正式公布", "score": 0.92},
+        {"zh": "有效性", "basis": "通用词典", "score": 0.41}
+      ],
+      "decision": "取「效度」：本文语境为测量学，非一般有效性",
+      "confidence": 0.92,
+      "needs_human": false,
+      "locked": true,
+      "score": 12.6,
+      "occurrences": ["S0031", "S0040"],
+      "occurrence_count": 2,
+      "external_links": []
+    }
+  ]
+}

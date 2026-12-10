@@ -1,0 +1,1 @@
+{"changes":[{"seq":1,"change":"S0014 术语占位符回填错误被 mask.py 拦截后重译","why":"placeholder_dropped"},{"seq":2,"change":"S0014 suggests(3级)误译『表明』被 verify.py strength_shift 拦截，改译『提示』","why":"strength_shift"}]}

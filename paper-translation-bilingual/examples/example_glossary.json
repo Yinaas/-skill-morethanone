@@ -1,0 +1,345 @@
+{
+ "version": 5,
+ "locked": true,
+ "lock_hash": "98b1b10d8bc4d3c4",
+ "note": "Fill candidates[{zh,basis,score}] + decision per entry; undecidable -> locked_zh='' and needs_human=true (never invent). Two source terms may not share one locked_zh.",
+ "entries": [
+  {
+   "term_id": "T001",
+   "source": "Tree of Thoughts",
+   "category": "quantity",
+   "locked_zh": "思维树",
+   "first_at": "?/S0001",
+   "alias": [
+    "ToT"
+   ],
+   "candidates": [
+    {
+     "zh": "思维树",
+     "basis": "原文语境（S0010 首现定义）",
+     "score": 0.92
+    }
+   ],
+   "decision": "取「思维树」：本文自创框架名，社区通行译法",
+   "confidence": 0.92,
+   "needs_human": false,
+   "locked": true,
+   "score": 38.25,
+   "occurrences": [
+    "S0001",
+    "S0010",
+    "S0046"
+   ],
+   "occurrence_count": 9,
+   "external_links": []
+  },
+  {
+   "term_id": "T002",
+   "source": "System 1",
+   "category": "term",
+   "locked_zh": "系统 1",
+   "first_at": "1 Introduction/S0014",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "系统 1",
+     "basis": "认知心理学通行（双过程理论）",
+     "score": 0.9
+    }
+   ],
+   "decision": "保留编号",
+   "confidence": 0.9,
+   "needs_human": false,
+   "locked": true,
+   "score": 12.15,
+   "occurrences": [
+    "S0014"
+   ],
+   "occurrence_count": 6,
+   "external_links": []
+  },
+  {
+   "term_id": "T003",
+   "source": "System 2",
+   "category": "term",
+   "locked_zh": "系统 2",
+   "first_at": "1 Introduction/S0014",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "系统 2",
+     "basis": "认知心理学通行（双过程理论）",
+     "score": 0.9
+    }
+   ],
+   "decision": "保留编号",
+   "confidence": 0.9,
+   "needs_human": false,
+   "locked": true,
+   "score": 12.15,
+   "occurrences": [
+    "S0014"
+   ],
+   "occurrence_count": 6,
+   "external_links": []
+  },
+  {
+   "term_id": "T004",
+   "source": "Chain of Thought",
+   "category": "term",
+   "locked_zh": "思维链",
+   "first_at": "Abstract/S0010",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "思维链",
+     "basis": "领域通行译法",
+     "score": 0.9
+    }
+   ],
+   "decision": "与思维树区分",
+   "confidence": 0.9,
+   "needs_human": false,
+   "locked": true,
+   "score": 10.2,
+   "occurrences": [
+    "S0010"
+   ],
+   "occurrence_count": 4,
+   "external_links": []
+  },
+  {
+   "term_id": "T005",
+   "source": "dual process",
+   "category": "term",
+   "locked_zh": "双过程",
+   "first_at": "1 Introduction/S0014",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "双过程",
+     "basis": "认知心理学通行",
+     "score": 0.88
+    }
+   ],
+   "decision": "取「双过程」",
+   "confidence": 0.88,
+   "needs_human": false,
+   "locked": true,
+   "score": 6.08,
+   "occurrences": [
+    "S0014"
+   ],
+   "occurrence_count": 3,
+   "external_links": []
+  },
+  {
+   "term_id": "T006",
+   "source": "model free",
+   "category": "term",
+   "locked_zh": "无模型",
+   "first_at": "1 Introduction/S0014",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "无模型",
+     "basis": "强化学习通行",
+     "score": 0.85
+    }
+   ],
+   "decision": "与 model based 对举",
+   "confidence": 0.85,
+   "needs_human": false,
+   "locked": true,
+   "score": 6.08,
+   "occurrences": [
+    "S0014"
+   ],
+   "occurrence_count": 3,
+   "external_links": []
+  },
+  {
+   "term_id": "T007",
+   "source": "model based",
+   "category": "term",
+   "locked_zh": "基于模型",
+   "first_at": "1 Introduction/S0014",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "基于模型",
+     "basis": "强化学习通行",
+     "score": 0.85
+    }
+   ],
+   "decision": "取「基于模型」",
+   "confidence": 0.85,
+   "needs_human": false,
+   "locked": true,
+   "score": 6.08,
+   "occurrences": [
+    "S0014"
+   ],
+   "occurrence_count": 3,
+   "external_links": []
+  },
+  {
+   "term_id": "T008",
+   "source": "token-level",
+   "category": "term",
+   "locked_zh": "词元级",
+   "first_at": "Abstract/S0010",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "词元级",
+     "basis": "领域通行（token 译词元）",
+     "score": 0.88
+    }
+   ],
+   "decision": "取「词元级」",
+   "confidence": 0.88,
+   "needs_human": false,
+   "locked": true,
+   "score": 6.0,
+   "occurrences": [
+    "S0010",
+    "S0013",
+    "S0014"
+   ],
+   "occurrence_count": 3,
+   "external_links": []
+  },
+  {
+   "term_id": "T009",
+   "source": "Input-output",
+   "category": "quantity",
+   "locked_zh": "输入-输出",
+   "first_at": "2 Background/S0051",
+   "alias": [
+    "IO"
+   ],
+   "candidates": [
+    {
+     "zh": "输入-输出",
+     "basis": "原文语境（S0051 定义 IO prompting）",
+     "score": 0.9
+    }
+   ],
+   "decision": "缩写 IO 保留",
+   "confidence": 0.9,
+   "needs_human": false,
+   "locked": true,
+   "score": 6.0,
+   "occurrences": [
+    "S0051"
+   ],
+   "occurrence_count": 4,
+   "external_links": []
+  },
+  {
+   "term_id": "T010",
+   "source": "Creative Writing",
+   "category": "term",
+   "locked_zh": "创意写作",
+   "first_at": "Abstract/S0010",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "创意写作",
+     "basis": "原文语境（任务名）",
+     "score": 0.85
+    }
+   ],
+   "decision": "首现括注英文",
+   "confidence": 0.85,
+   "needs_human": false,
+   "locked": true,
+   "score": 5.4,
+   "occurrences": [
+    "S0010",
+    "S0047"
+   ],
+   "occurrence_count": 2,
+   "external_links": []
+  },
+  {
+   "term_id": "T011",
+   "source": "thoughts",
+   "category": "term",
+   "locked_zh": "思维",
+   "first_at": "Abstract/S0010",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "思维",
+     "basis": "原文语境（ToT 定义的文本单元）",
+     "score": 0.85
+    }
+   ],
+   "decision": "ToT 语境专指",
+   "confidence": 0.85,
+   "needs_human": false,
+   "locked": true,
+   "score": 4.5,
+   "occurrences": [
+    "S0010"
+   ],
+   "occurrence_count": 3,
+   "external_links": []
+  },
+  {
+   "term_id": "T012",
+   "source": "left-to-right",
+   "category": "term",
+   "locked_zh": "从左到右",
+   "first_at": "Abstract/S0010",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "从左到右",
+     "basis": "原文语境",
+     "score": 0.8
+    }
+   ],
+   "decision": "取「从左到右」",
+   "confidence": 0.6,
+   "needs_human": false,
+   "locked": true,
+   "score": 4.0,
+   "occurrences": [
+    "S0010",
+    "S0013"
+   ],
+   "occurrence_count": 2,
+   "external_links": []
+  },
+  {
+   "term_id": "T013",
+   "source": "problem-solving",
+   "category": "term",
+   "locked_zh": "问题求解",
+   "first_at": "Abstract/S0010",
+   "alias": [],
+   "candidates": [
+    {
+     "zh": "问题求解",
+     "basis": "计算机科学通行",
+     "score": 0.85
+    }
+   ],
+   "decision": "取「问题求解」",
+   "confidence": 0.85,
+   "needs_human": false,
+   "locked": true,
+   "score": 4.0,
+   "occurrences": [
+    "S0010",
+    "S0050"
+   ],
+   "occurrence_count": 2,
+   "external_links": []
+  }
+ ],
+ "untranslated_terms": []
+}
