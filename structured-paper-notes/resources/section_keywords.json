@@ -1,0 +1,6 @@
+{
+  "description": "Heading vocabularies for section segmentation. known_headings are content sections; navigation_headings are excluded from the coverage denominator (references, acknowledgments, appendices...). Heading detection cross-validates up to four signals: numbered pattern, known name, font-size outlier, PDF outline/bookmark title.",
+  "max_heading_chars": 90,
+  "known_headings": ["abstract", "introduction", "background", "related work", "methods", "methodology", "materials and methods", "materials", "approach", "model", "experiments", "experimental setup", "experimental design", "evaluation", "results", "results and discussion", "discussion", "conclusion", "conclusions", "conclusion and future work", "limitations", "threats to validity", "data", "datasets", "analysis", "preliminaries", "overview", "implementation"],
+  "navigation_headings": ["references", "bibliography", "acknowledgments", "acknowledgements", "acknowledgment", "appendix", "appendices", "supplementary material", "supplementary materials", "author contributions", "funding", "conflicts of interest", "conflict of interest", "ethical statement", "data availability", "code availability", "footnotes"]
+}

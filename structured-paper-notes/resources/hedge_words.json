@@ -1,0 +1,4 @@
+{
+  "description": "Hedge/qualifier vocabulary. If the verbatim quote carries one of these words but the note text drops it, the note is flagged hedge_dropped and the event is recorded in meta.uncertainty, because dropping the qualifier overstates the strength of the claim.",
+  "words": ["may", "might", "could", "suggests", "suggest", "suggesting", "indicates", "indicate", "appears", "appear", "likely", "possibly", "perhaps", "potentially", "approximately", "about", "around", "roughly", "nearly", "tends to", "tend to", "seems", "seem", "up to", "at most", "at least", "on average"]
+}

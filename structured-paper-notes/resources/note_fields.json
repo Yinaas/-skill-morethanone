@@ -1,0 +1,42 @@
+{
+  "description": "Six-field paper card. Each field: deterministic candidate sentences are scored by keyword hits + section affinity + presence of numbers/citations; the top candidates_per_field are handed to the model (or the extractive baseline). Absent fields keep the sentinel and are listed in meta.uncertainty; nothing is fabricated.",
+  "candidates_per_field": 6,
+  "fields": [
+    {
+      "name": "research_question",
+      "keywords": ["aim", "aims to", "objective", "hypothesis", "research question", "we ask", "we propose", "we investigate", "we address", "to what extent", "whether", "seeks to", "goal of this", "purpose of this", "we study"],
+      "sections": ["abstract", "introduction"],
+      "sentinel": "not reported"
+    },
+    {
+      "name": "data",
+      "keywords": ["dataset", "data set", "corpus", "benchmark", "sample", "samples", "cohort", "participants", "subjects", "we collected", "we use data", "training set", "test set", "database", "survey of", "records", "observations", "experimental data", "we gathered"],
+      "sections": ["abstract", "methods", "methodology", "materials", "experiments", "experimental setup", "data"],
+      "sentinel": "not reported"
+    },
+    {
+      "name": "methods",
+      "keywords": ["we use", "we used", "we develop", "we present", "method", "approach", "procedure", "protocol", "algorithm", "model", "framework", "we combine", "we train", "we implement", "pipeline", "technique", "we perform"],
+      "sections": ["methods", "methodology", "materials", "approach", "model", "experimental setup", "abstract"],
+      "sentinel": "not reported"
+    },
+    {
+      "name": "findings",
+      "keywords": ["we find", "we found", "results show", "we observe", "observed", "significantly", "outperform", "achieves", "achieved", "improves", "improvement", "accuracy", "increase", "decrease", "reduction", "we demonstrate", "our results", "we report"],
+      "sections": ["results", "experiments", "evaluation", "abstract", "discussion"],
+      "sentinel": "not reported"
+    },
+    {
+      "name": "conclusions",
+      "keywords": ["we conclude", "conclusion", "in summary", "in conclusion", "overall", "taken together", "our work shows", "this work shows", "demonstrates that", "suggests that", "implications"],
+      "sections": ["conclusion", "conclusions", "discussion", "abstract", "conclusion and future work"],
+      "sentinel": "not reported"
+    },
+    {
+      "name": "limitations",
+      "keywords": ["limitation", "limitations", "limited to", "caveat", "future work", "does not", "do not", "cannot", "fails to", "however", "drawback", "shortcoming", "remains unclear", "beyond the scope", "we leave", "threat to validity", "generaliz"],
+      "sections": ["limitations", "discussion", "conclusion", "threats to validity", "conclusion and future work"],
+      "sentinel": "not reported"
+    }
+  ]
+}

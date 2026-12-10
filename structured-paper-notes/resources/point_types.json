@@ -1,0 +1,18 @@
+{
+  "description": "Controlled vocabulary for note point_type. BASELINE is reserved for the deterministic extractive baseline written by the script itself; model notes must use the listed types. Any out-of-vocabulary type is relabelled NOTE and recorded in meta.uncertainty.",
+  "types": ["RQ", "DATA", "METHOD", "RESULT", "CONCLUSION", "LIMITATION", "DEFINITION", "RELATION", "GAP", "NOTE"],
+  "reserved_script_type": "BASELINE",
+  "fallback_type": "NOTE",
+  "gloss": {
+    "RQ": "research question, aim, hypothesis",
+    "DATA": "dataset, sample, cohort, corpus, data conditions",
+    "METHOD": "method, model, procedure, protocol, experimental condition",
+    "RESULT": "quantitative or qualitative finding",
+    "CONCLUSION": "concluding claim and its preconditions",
+    "LIMITATION": "stated limitation, caveat, threat to validity",
+    "DEFINITION": "term or notation definition",
+    "RELATION": "relation between concepts/variables (causal, comparative, correlational)",
+    "GAP": "open problem or future work",
+    "NOTE": "anything else worth keeping"
+  }
+}

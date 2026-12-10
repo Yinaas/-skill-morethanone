@@ -1,0 +1,2 @@
+https://github.com/Yinaas/-skill-morethanone/tree/main/structured-paper-notes
+structured-paper-notes/ (this repository hosts multiple challenge works; this challenge's work lives in the structured-paper-notes directory: SKILL.md, scripts/, resources/, tests/, examples/)
