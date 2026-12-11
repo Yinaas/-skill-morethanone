@@ -1,0 +1,49 @@
+{
+  "run_status": "success",
+  "generated_at_utc": "2026-12-10T12:10:04.168570+00:00",
+  "queries": [
+    {
+      "database": "mesh",
+      "query": "sample size",
+      "retrieval_date_utc": "2026-12-10",
+      "access_status": "visited",
+      "hit_ids": [
+        "68018401"
+      ],
+      "items": [
+        {
+          "hit_id": "68018401",
+          "id_type": "MeSH UID",
+          "vocabulary_id": {
+            "value": "D018401",
+            "status": "external"
+          },
+          "title": {
+            "value": "Sample Size",
+            "status": "external"
+          },
+          "label": {
+            "value": "Sample Size",
+            "status": "external"
+          },
+          "synonyms": {
+            "value": "Sample Sizes Size, Sample Sizes, Sample",
+            "status": "external"
+          },
+          "abstract": {
+            "value": null,
+            "status": "missing"
+          },
+          "scope_note": {
+            "value": "The number of units (persons, animals, patients, specified circumstances, etc.) in a population to be studied. The sample size should be big enough to have a high likelihood of detecting a true difference between two groups. (From Wassertheil-Smoller, Biostatistics and Epidemiology, 1990, p95)",
+            "status": "external"
+          },
+          "source": "NCBI E-utilities esummary.fcgi"
+        }
+      ],
+      "uncertainty": "题名/标签来自实际 esummary 响应；接口未返回的摘要和 scope note 标为 missing，共 1 个缺失字段。检索元数据不能覆盖 PDF 值。"
+    }
+  ],
+  "query_count": 1,
+  "policy": "离线或失败时保留错误状态；只记录接口真实返回字段，不覆盖 PDF 值。"
+}

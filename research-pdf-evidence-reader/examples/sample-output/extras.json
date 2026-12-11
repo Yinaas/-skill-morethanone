@@ -1,0 +1,220 @@
+[
+  {
+    "extra_id": "footnote-p0001-s000020",
+    "kind": "footnote_candidate",
+    "page": 1,
+    "bbox": [
+      39.78,
+      711.6161,
+      216.1354,
+      720.9361
+    ],
+    "text": "Synthetic footer: table continues on page 2.",
+    "original_text": "Synthetic footer: table continues on page 2.",
+    "associated_block_ids": [
+      "p0001-s000020"
+    ],
+    "status": "inferred",
+    "confidence": 0.35,
+    "source_extraction": "derived_from_native_bbox",
+    "source": {
+      "source_file": "synthetic-layout-fixture.pdf",
+      "page": 1,
+      "bbox": [
+        39.78,
+        711.6161,
+        216.1354,
+        720.9361
+      ],
+      "block_id": "p0001-s000020",
+      "quote": "Synthetic footer: table continues on page 2.",
+      "original_text": "Synthetic footer: table continues on page 2.",
+      "status": "inferred",
+      "confidence": 0.35
+    },
+    "deletion_applied": false
+  },
+  {
+    "extra_id": "footnote-p0002-s000040",
+    "kind": "footnote_candidate",
+    "page": 2,
+    "bbox": [
+      39.78,
+      711.6161,
+      193.0995,
+      720.9361
+    ],
+    "text": "Synthetic footer: end of layout fixture.",
+    "original_text": "Synthetic footer: end of layout fixture.",
+    "associated_block_ids": [
+      "p0002-s000040"
+    ],
+    "status": "inferred",
+    "confidence": 0.35,
+    "source_extraction": "derived_from_native_bbox",
+    "source": {
+      "source_file": "synthetic-layout-fixture.pdf",
+      "page": 2,
+      "bbox": [
+        39.78,
+        711.6161,
+        193.0995,
+        720.9361
+      ],
+      "block_id": "p0002-s000040",
+      "quote": "Synthetic footer: end of layout fixture.",
+      "original_text": "Synthetic footer: end of layout fixture.",
+      "status": "inferred",
+      "confidence": 0.35
+    },
+    "deletion_applied": false
+  },
+  {
+    "extra_id": "repeat-0001-p0001-s000000",
+    "kind": "running_header",
+    "group_id": "repeat-0001",
+    "normalized_text": "synthetic layout fixture — not scientific data",
+    "page": 1,
+    "bbox": [
+      131.9531,
+      25.518,
+      480.2144,
+      40.663
+    ],
+    "text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+    "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+    "associated_block_ids": [
+      "p0001-s000000"
+    ],
+    "status": "derived",
+    "confidence": 0.7100000000000001,
+    "source_extraction": "derived_from_native_bbox",
+    "source": {
+      "source_file": "synthetic-layout-fixture.pdf",
+      "page": 1,
+      "bbox": [
+        131.9531,
+        25.518,
+        480.2144,
+        40.663
+      ],
+      "block_id": "p0001-s000000",
+      "quote": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+      "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+      "status": "derived",
+      "confidence": 0.8
+    },
+    "deletion_applied": false
+  },
+  {
+    "extra_id": "repeat-0001-p0002-s000023",
+    "kind": "running_header",
+    "group_id": "repeat-0001",
+    "normalized_text": "synthetic layout fixture — not scientific data",
+    "page": 2,
+    "bbox": [
+      131.9531,
+      25.518,
+      480.2144,
+      40.663
+    ],
+    "text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+    "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+    "associated_block_ids": [
+      "p0002-s000023"
+    ],
+    "status": "derived",
+    "confidence": 0.7100000000000001,
+    "source_extraction": "derived_from_native_bbox",
+    "source": {
+      "source_file": "synthetic-layout-fixture.pdf",
+      "page": 2,
+      "bbox": [
+        131.9531,
+        25.518,
+        480.2144,
+        40.663
+      ],
+      "block_id": "p0002-s000023",
+      "quote": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+      "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+      "status": "derived",
+      "confidence": 0.8
+    },
+    "deletion_applied": false
+  },
+  {
+    "extra_id": "repeat-0002-p0001-s000001",
+    "kind": "running_header",
+    "group_id": "repeat-0002",
+    "normalized_text": "synthetic running header | page #",
+    "page": 1,
+    "bbox": [
+      237.2891,
+      46.1974,
+      374.6171,
+      55.5174
+    ],
+    "text": "Synthetic running header | page 1",
+    "original_text": "Synthetic running header | page 1",
+    "associated_block_ids": [
+      "p0001-s000001"
+    ],
+    "status": "derived",
+    "confidence": 0.7100000000000001,
+    "source_extraction": "derived_from_native_bbox",
+    "source": {
+      "source_file": "synthetic-layout-fixture.pdf",
+      "page": 1,
+      "bbox": [
+        237.2891,
+        46.1974,
+        374.6171,
+        55.5174
+      ],
+      "block_id": "p0001-s000001",
+      "quote": "Synthetic running header | page 1",
+      "original_text": "Synthetic running header | page 1",
+      "status": "derived",
+      "confidence": 0.8
+    },
+    "deletion_applied": false
+  },
+  {
+    "extra_id": "repeat-0002-p0002-s000024",
+    "kind": "running_header",
+    "group_id": "repeat-0002",
+    "normalized_text": "synthetic running header | page #",
+    "page": 2,
+    "bbox": [
+      237.2891,
+      46.1974,
+      374.6171,
+      55.5174
+    ],
+    "text": "Synthetic running header | page 2",
+    "original_text": "Synthetic running header | page 2",
+    "associated_block_ids": [
+      "p0002-s000024"
+    ],
+    "status": "derived",
+    "confidence": 0.7100000000000001,
+    "source_extraction": "derived_from_native_bbox",
+    "source": {
+      "source_file": "synthetic-layout-fixture.pdf",
+      "page": 2,
+      "bbox": [
+        237.2891,
+        46.1974,
+        374.6171,
+        55.5174
+      ],
+      "block_id": "p0002-s000024",
+      "quote": "Synthetic running header | page 2",
+      "original_text": "Synthetic running header | page 2",
+      "status": "derived",
+      "confidence": 0.8
+    },
+    "deletion_applied": false
+  }
+]

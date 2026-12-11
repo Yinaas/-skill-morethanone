@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+credentials*
+secrets*
+.DS_Store
+output/
+work/

@@ -1,0 +1,38 @@
+[
+  {
+    "query": "L1-alpha",
+    "matched_block_id": "p0001-s000004",
+    "matched_terms": [
+      "L1-alpha"
+    ],
+    "match_score": 5.0,
+    "section_imrad": "missing",
+    "section_role": "missing",
+    "imrad_assignment_confidence": "missing",
+    "source": {
+      "filename": "synthetic-layout-fixture.pdf",
+      "page": 1,
+      "block_id": "p0001-s000004",
+      "bbox": [
+        39.78,
+        113.1437,
+        189.5581,
+        124.7938
+      ],
+      "status": "reported",
+      "confidence": 0.98
+    },
+    "original_quote": "L1-alpha left column",
+    "original_quote_status": "reported",
+    "professional_explanation": {
+      "content": "synthetic 测试文本：此卡仅演示查询与原文片段的机械匹配，不代表真实科学事实。",
+      "status": "derived",
+      "note": "case 显式标记 synthetic；未生成外部科学释义。"
+    },
+    "relation_to_conclusion": {
+      "content": "synthetic 测试匹配：不表示 support 或 limitation，也不构成结论关系判断。",
+      "status": "derived",
+      "note": "需要 Agent 阅读上下文后才能建立真实结论关系。"
+    }
+  }
+]

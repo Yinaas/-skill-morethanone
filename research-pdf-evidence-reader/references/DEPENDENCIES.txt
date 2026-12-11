@@ -1,0 +1,12 @@
+Core scripts:
+- Python >= 3.10; standard library only.
+- Poppler: pdfinfo, pdftotext, pdftoppm, pdffonts, pdfimages.
+- These tools were exercised with Python 3.12.4 and Poppler 24.02.0.
+
+Optional and not bundled:
+- Tesseract for OCR. No working local installation or real OCR output is claimed.
+- Java plus a separately deployed local GROBID service for TEI enhancement.
+- Matplotlib only for generating the explicitly synthetic test PDF.
+- Other engines require their own installation and code/model/license checks.
+
+Do not interpret optional integration names as installed packages.

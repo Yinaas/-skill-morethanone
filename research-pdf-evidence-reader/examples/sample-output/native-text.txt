@@ -1,0 +1,80 @@
+SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA
+Synthetic running header | page 1
+
+1. Layout methods
+
+2. Formula and layout observations
+
+L1-alpha left column first line.
+
+R1-gamma right column first line.
+
+L2-beta left column second line.
+
+R2-delta right column second line.
+
+The entries below are layout tokens only.
+
+Plain Unicode formula in the PDF text layer:
+
+Table 1: Synthetic layout tokens
+Item
+
+Value
+
+Unit
+
+L-row-1
+
+11
+
+token
+
+L-row-2
+
+12
+
+token
+
+Synthetic footer: table continues on page 2.
+
+E₀ = α² + β₁
+
+These symbols test only extraction and conversion.
+
+SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA
+Synthetic running header | page 2
+
+3. Continued layout observations
+
+4. Non-scientific notice
+
+L3-epsilon page two left first line.
+
+R3-eta page two right first line.
+
+L4-zeta page two left second line.
+
+R4-theta page two right second line.
+
+Table 1 (continued): no repeated header
+
+No commercial or scientific conclusion is supplied.
+
+L-row-3
+
+13
+
+token
+
+L-row-4
+
+14
+
+token
+
+Numbers 11–14 only identify synthetic table rows.
+
+Synthetic footer: end of layout fixture.
+
+

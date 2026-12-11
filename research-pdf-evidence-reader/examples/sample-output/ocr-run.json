@@ -1,0 +1,9 @@
+{
+  "record_type": "run",
+  "status": "success",
+  "selected_pages": [],
+  "ocr_performed": false,
+  "pages": [],
+  "uncertainty": [],
+  "message": "No page met the preflight OCR selection rule; OCR was not invoked."
+}

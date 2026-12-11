@@ -1,0 +1,71 @@
+[
+  {
+    "formula_id": "formula-p0001-0001",
+    "page": 1,
+    "bbox": [
+      339.66,
+      224.0863,
+      400.46,
+      235.7363
+    ],
+    "original_text": "E₀ = α² + β₁",
+    "text": "E₀ = α² + β₁",
+    "native_fragments": [
+      {
+        "block_id": "p0001-s000021",
+        "original_text": "E₀ = α² + β₁",
+        "bbox": [
+          339.66,
+          224.0863,
+          400.46,
+          235.7363
+        ]
+      }
+    ],
+    "equation_number": null,
+    "latex_input_text": "E₀ = α² + β₁",
+    "latex_input_status": "reported",
+    "latex": "E_{0} = \\alpha ^{2} + \\beta _{1}",
+    "latex_status": "derived",
+    "latex_note": "Restricted token conversion only: existing Greek letters, listed operators, and Unicode superscript/subscript runs; no missing symbols, fractions, matrices, or complex layout reconstructed.",
+    "assembly": "derived_same_baseline_native_line_segments",
+    "source_extraction": "derived_same_baseline_native_line_segments",
+    "associated_block_ids": [
+      "p0001-s000021"
+    ],
+    "status": "derived",
+    "confidence": 0.68,
+    "sources": [
+      {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 1,
+        "bbox": [
+          339.66,
+          224.0863,
+          400.46,
+          235.7363
+        ],
+        "block_id": "p0001-s000021",
+        "quote": "E₀ = α² + β₁",
+        "original_text": "E₀ = α² + β₁",
+        "status": "reported",
+        "confidence": 0.98
+      }
+    ],
+    "source": {
+      "source_file": "synthetic-layout-fixture.pdf",
+      "page": 1,
+      "bbox": [
+        339.66,
+        224.0863,
+        400.46,
+        235.7363
+      ],
+      "block_id": "p0001-s000021",
+      "quote": "E₀ = α² + β₁",
+      "original_text": "E₀ = α² + β₁",
+      "status": "derived",
+      "confidence": 0.68
+    }
+  }
+]

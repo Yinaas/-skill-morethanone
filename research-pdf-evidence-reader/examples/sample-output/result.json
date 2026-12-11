@@ -1,0 +1,732 @@
+{
+  "commercial_scientific_conclusion": {
+    "value": null,
+    "status": "missing",
+    "uncertainty": "The synthetic fixture contains layout tokens, not a commercial or scientific claim."
+  },
+  "layout_assertions": [
+    {
+      "check_id": "module_outputs_nonempty",
+      "status": "derived",
+      "outcome": "pass",
+      "observed": {
+        "blocks": true,
+        "captions": true,
+        "formulas": true,
+        "tables": true,
+        "reading_cards": true
+      },
+      "expected": {
+        "blocks": true,
+        "captions": true,
+        "formulas": true,
+        "tables": true,
+        "reading_cards": true
+      },
+      "scope": "mechanical layout assertion only; not a scientific conclusion"
+    },
+    {
+      "check_id": "case_id_preserved",
+      "status": "derived",
+      "outcome": "pass",
+      "observed": "synthetic-two-column-continued-table-v1",
+      "expected": "synthetic-two-column-continued-table-v1",
+      "scope": "mechanical layout assertion only; not a scientific conclusion"
+    },
+    {
+      "check_id": "physical_page_count",
+      "status": "derived",
+      "outcome": "pass",
+      "observed": [
+        2
+      ],
+      "expected": [
+        2
+      ],
+      "scope": "mechanical layout assertion only; not a scientific conclusion"
+    },
+    {
+      "check_id": "two_columns_left_then_right_without_marker_interleaving",
+      "status": "derived",
+      "outcome": "pass",
+      "observed": [
+        {
+          "document_id": "document-0001",
+          "page": 1,
+          "observed_marker_sequence": [
+            "L1-alpha",
+            "L2-beta",
+            "R1-gamma",
+            "R2-delta"
+          ],
+          "expected": [
+            "L1-alpha",
+            "L2-beta",
+            "R1-gamma",
+            "R2-delta"
+          ],
+          "pass": true
+        },
+        {
+          "document_id": "document-0001",
+          "page": 2,
+          "observed_marker_sequence": [
+            "L3-epsilon",
+            "L4-zeta",
+            "R3-eta",
+            "R4-theta"
+          ],
+          "expected": [
+            "L3-epsilon",
+            "L4-zeta",
+            "R3-eta",
+            "R4-theta"
+          ],
+          "pass": true
+        }
+      ],
+      "expected": "Each configured page has all left markers before all right markers",
+      "scope": "mechanical layout assertion only; not a scientific conclusion"
+    },
+    {
+      "check_id": "same_number_continued_table_and_derived_header",
+      "status": "derived",
+      "outcome": "pass",
+      "observed": [
+        {
+          "document_id": "document-0001",
+          "table_id": "table-0001",
+          "pages": [
+            1,
+            2
+          ],
+          "fragment_table_ids": [
+            "table-0001",
+            "table-0002"
+          ],
+          "continuation_caption_ids": [
+            "caption-p0002-s000031"
+          ],
+          "derived_header_pages": [
+            2
+          ],
+          "row_count": 4,
+          "pass": true
+        }
+      ],
+      "expected": {
+        "table_number": "1",
+        "pages": [
+          1,
+          2
+        ],
+        "second_page_header_status": "derived"
+      },
+      "scope": "mechanical layout assertion only; not a scientific conclusion"
+    },
+    {
+      "check_id": "formula_original_and_restricted_latex_conversion",
+      "status": "derived",
+      "outcome": "pass",
+      "observed": [
+        {
+          "document_id": "document-0001",
+          "formula_id": "formula-p0001-0001",
+          "original_text": "E₀ = α² + β₁",
+          "latex": "E_{0} = \\alpha ^{2} + \\beta _{1}",
+          "latex_status": "derived",
+          "latex_note": "Restricted token conversion only: existing Greek letters, listed operators, and Unicode superscript/subscript runs; no missing symbols, fractions, matrices, or complex layout reconstructed.",
+          "pass": true
+        }
+      ],
+      "expected": {
+        "original_text": "E₀ = α² + β₁",
+        "required_latex_tokens": [
+          "\\alpha",
+          "\\beta",
+          "_{0}",
+          "^{2}",
+          "_{1}"
+        ]
+      },
+      "scope": "mechanical layout assertion only; not a scientific conclusion"
+    },
+    {
+      "check_id": "ocr_not_invoked_for_native_text_fixture",
+      "status": "derived",
+      "outcome": "pass",
+      "observed": [
+        {
+          "status": "success",
+          "command": [],
+          "uncertainty": "No OCR was needed or performed; native text was retained."
+        }
+      ],
+      "expected": "No preflight-selected OCR pages and no OCR command",
+      "scope": "mechanical layout assertion only; not a scientific conclusion"
+    },
+    {
+      "check_id": "audit_separates_mechanical_checks_from_visual_review",
+      "status": "derived",
+      "outcome": "pass",
+      "observed": {
+        "status": "success",
+        "performed": true,
+        "visual_review_performed": false,
+        "scientific_correctness_assessed": false,
+        "failed_event_count": 0
+      },
+      "expected": {
+        "performed": true,
+        "visual_review_performed": false,
+        "scientific_correctness_assessed": false
+      },
+      "scope": "mechanical layout assertion only; not a scientific conclusion"
+    },
+    {
+      "check_id": "audit_produced_mechanical_events",
+      "status": "derived",
+      "outcome": "pass",
+      "observed": 15,
+      "expected": "> 0",
+      "scope": "mechanical layout assertion only; not a scientific conclusion"
+    }
+  ],
+  "schema_version": "1.0",
+  "case_id": "synthetic-two-column-continued-table-v1",
+  "case": {
+    "case_id": "synthetic-two-column-continued-table-v1",
+    "synthetic": true,
+    "question": "L1-alpha",
+    "source_case_file": "./examples/case.synthetic.json"
+  },
+  "status": "partial",
+  "output_contract": {
+    "type": "object",
+    "properties": {
+      "commercial_scientific_conclusion": {
+        "description": "Must remain missing: this fixture contains no scientific or commercial claim."
+      },
+      "layout_assertions": {
+        "type": "array",
+        "description": "Machine-checkable layout observations only; not scientific conclusions."
+      }
+    },
+    "required": [
+      "commercial_scientific_conclusion",
+      "layout_assertions"
+    ]
+  },
+  "contract_fields_initialized": [
+    "commercial_scientific_conclusion",
+    "layout_assertions"
+  ],
+  "evidence_states": {
+    "reported": "Directly present in an identified source layer.",
+    "derived": "Mechanically transformed or combined from retained source evidence.",
+    "inferred": "A heuristic interpretation requiring contextual or human review.",
+    "external": "Present in a separately identified external record.",
+    "missing": "Not established; no substitute value was invented.",
+    "conflicting": "Retained source values disagree and were not silently reconciled.",
+    "unreadable": "The available source or relation could not be read faithfully."
+  },
+  "sources": [
+    {
+      "document_id": "document-0001",
+      "source_file": "synthetic-layout-fixture.pdf",
+      "sha256": "c8023bf18da6e3edc71ecb05d8e2af6ae9228a6f80c55d515c4d855acfb5df1e",
+      "status": "reported"
+    }
+  ],
+  "uncertainty": [
+    "Reading order, table relations, headings and formula conversion are mechanical candidates, not complete semantic understanding.",
+    "document-0001/ocr_fallback: No OCR was needed or performed; native text was retained.",
+    "document-0001/tables: The module completed with partial status; inspect its warnings and review markers.",
+    "all-documents/audit: The module completed with partial status; inspect its warnings and review markers."
+  ],
+  "change_record": [
+    {
+      "time_utc": "2026-12-10T12:08:03.233176+00:00",
+      "action": "initialize_result",
+      "detail": {
+        "contract_fields": [
+          "commercial_scientific_conclusion",
+          "layout_assertions"
+        ]
+      }
+    },
+    {
+      "time_utc": "2026-12-10T12:08:03.485855+00:00",
+      "action": "finish_step",
+      "detail": {
+        "name": "preflight",
+        "document_id": "document-0001",
+        "status": "success"
+      }
+    },
+    {
+      "time_utc": "2026-12-10T12:08:04.134181+00:00",
+      "action": "finish_step",
+      "detail": {
+        "name": "parse",
+        "document_id": "document-0001",
+        "status": "success"
+      }
+    },
+    {
+      "time_utc": "2026-12-10T12:08:04.137774+00:00",
+      "action": "finish_step",
+      "detail": {
+        "name": "ocr_fallback",
+        "document_id": "document-0001",
+        "status": "success"
+      }
+    },
+    {
+      "time_utc": "2026-12-10T12:08:04.221808+00:00",
+      "action": "finish_step",
+      "detail": {
+        "name": "tables",
+        "document_id": "document-0001",
+        "status": "partial"
+      }
+    },
+    {
+      "time_utc": "2026-12-10T12:08:04.279015+00:00",
+      "action": "finish_step",
+      "detail": {
+        "name": "reading_cards",
+        "document_id": "document-0001",
+        "status": "success"
+      }
+    },
+    {
+      "time_utc": "2026-12-10T12:08:04.281283+00:00",
+      "action": "document_processed",
+      "detail": {
+        "document_id": "document-0001"
+      }
+    },
+    {
+      "time_utc": "2026-12-10T12:08:04.300981+00:00",
+      "action": "assembled_result",
+      "detail": {
+        "documents": 1,
+        "reading_cards": 1,
+        "audit_blocks": 41
+      }
+    },
+    {
+      "time_utc": "2026-12-10T12:08:04.359706+00:00",
+      "action": "finish_step",
+      "detail": {
+        "name": "audit",
+        "document_id": "all-documents",
+        "status": "partial"
+      }
+    },
+    {
+      "time_utc": "2026-12-10T12:08:04.368213+00:00",
+      "action": "finalize",
+      "detail": {
+        "status": "partial",
+        "artifact_count": 19
+      }
+    }
+  ],
+  "preflight": {
+    "documents": [
+      {
+        "document_id": "document-0001",
+        "source_file": "synthetic-layout-fixture.pdf",
+        "sha256": "c8023bf18da6e3edc71ecb05d8e2af6ae9228a6f80c55d515c4d855acfb5df1e",
+        "status": "success",
+        "page_count": 2,
+        "needs_ocr": [],
+        "needs_manual_review": [],
+        "warnings": [],
+        "artifact": "documents/document-0001/preflight.json"
+      }
+    ]
+  },
+  "reading_cards": [
+    {
+      "query": "L1-alpha",
+      "matched_block_id": "document-0001:p0001-s000004",
+      "matched_terms": [
+        "L1-alpha"
+      ],
+      "match_score": 5.0,
+      "section_imrad": "missing",
+      "section_role": "missing",
+      "imrad_assignment_confidence": "missing",
+      "source": {
+        "filename": "synthetic-layout-fixture.pdf",
+        "page": 1,
+        "block_id": "document-0001:p0001-s000004",
+        "bbox": [
+          39.78,
+          113.1437,
+          189.5581,
+          124.7938
+        ],
+        "status": "reported",
+        "confidence": 0.98
+      },
+      "original_quote": "L1-alpha left column",
+      "original_quote_status": "reported",
+      "professional_explanation": {
+        "content": "synthetic 测试文本：此卡仅演示查询与原文片段的机械匹配，不代表真实科学事实。",
+        "status": "derived",
+        "note": "case 显式标记 synthetic；未生成外部科学释义。"
+      },
+      "relation_to_conclusion": {
+        "content": "synthetic 测试匹配：不表示 support 或 limitation，也不构成结论关系判断。",
+        "status": "derived",
+        "note": "需要 Agent 阅读上下文后才能建立真实结论关系。"
+      },
+      "document_id": "document-0001"
+    }
+  ],
+  "documents": [
+    {
+      "document_id": "document-0001",
+      "source_file": "synthetic-layout-fixture.pdf",
+      "sha256": "c8023bf18da6e3edc71ecb05d8e2af6ae9228a6f80c55d515c4d855acfb5df1e",
+      "preflight": "documents/document-0001/preflight.json",
+      "parse_manifest": "documents/document-0001/parse/manifest.json",
+      "tables": "documents/document-0001/tables/tables.jsonl",
+      "reading_cards": "documents/document-0001/reading-cards.json"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "audit.json",
+      "bytes": 7433,
+      "sha256": "6b169d731414ac5ddd2dde519669ad98dd1498c8ee32b56c9251e5b3010480ce"
+    },
+    {
+      "path": "documents/document-0001/ocr/run.json",
+      "bytes": 219,
+      "sha256": "91e93e63ad6ef92cade5f2ac708d0eb0799f31b8b4ae3f27fedcc8bff9147de9"
+    },
+    {
+      "path": "documents/document-0001/parse/blocks.jsonl",
+      "bytes": 251081,
+      "sha256": "837e1522e5650ed5c71f1eef91fbf8e56df42cdf2db102ddaa5f1f1ca8874bc8"
+    },
+    {
+      "path": "documents/document-0001/parse/captions.jsonl",
+      "bytes": 1364,
+      "sha256": "f552c0c6215db5deaa6ffaeb545f72158516330a9f0dd9598d7c7f151a14c986"
+    },
+    {
+      "path": "documents/document-0001/parse/extras.jsonl",
+      "bytes": 4674,
+      "sha256": "5e15c0c62a1ac29a89be6045fb3deae3dc9080707428d4cee245ea8793ff4aa4"
+    },
+    {
+      "path": "documents/document-0001/parse/formulas.jsonl",
+      "bytes": 1426,
+      "sha256": "dd6d0ab15ed5210f02ba7aa423c11e07cfe8b4c4bbd0c2d8e06ff6f07cafb17d"
+    },
+    {
+      "path": "documents/document-0001/parse/manifest.json",
+      "bytes": 4155,
+      "sha256": "9ed5dc87c9d2f75a0edcb5c5d2dfb5f23a499e18ae7f6411120b238ee1f3252a"
+    },
+    {
+      "path": "documents/document-0001/parse/outline.json",
+      "bytes": 6884,
+      "sha256": "e5215c2e108ad1c57da8c57ad88ca8acfef1340a50b77755a56d83c7a5c6c5ed"
+    },
+    {
+      "path": "documents/document-0001/parse/pages.json",
+      "bytes": 2197,
+      "sha256": "0c61e4a9bb3edb627b5b3097f4ee7030e7f340ada52885749b63988cbdcba749"
+    },
+    {
+      "path": "documents/document-0001/parse/quality.json",
+      "bytes": 1895,
+      "sha256": "513759b6aa18ecf357342b80ec5513fd87368fb90f1505971851ebc936dd7b46"
+    },
+    {
+      "path": "documents/document-0001/parse/raw/bbox-layout.xhtml.txt",
+      "bytes": 26557,
+      "sha256": "143ee7b10cd747f87a601c2962b2ca3db351a392615b76a089a0c2936d2fa3f7"
+    },
+    {
+      "path": "documents/document-0001/parse/raw/default.txt",
+      "bytes": 1100,
+      "sha256": "72f48a891c660a274e818fa6c254ce3aa08284e79fd2fb77252120cc30b5aa1e"
+    },
+    {
+      "path": "documents/document-0001/parse/raw/raw.txt",
+      "bytes": 1062,
+      "sha256": "0d8498290cdc52d6dcf9a680f245c8aea2cdb467f594570b2f1ff6c2e782201e"
+    },
+    {
+      "path": "documents/document-0001/preflight.json",
+      "bytes": 8532,
+      "sha256": "44f2db29b01564602509bae62b23aff71e89eb0c034e36ee683488cbf98cf949"
+    },
+    {
+      "path": "documents/document-0001/reading-cards.json",
+      "bytes": 1156,
+      "sha256": "fc08f0225e24c27c8064eb023f253b2aa35808b6e2f3d6b87b5b9079f620e79f"
+    },
+    {
+      "path": "documents/document-0001/tables/table-index.json",
+      "bytes": 971,
+      "sha256": "9e9d379c9cc5a801ed11b7a24474edad4c7596a0e8bca3d6a543825d8ff592f7"
+    },
+    {
+      "path": "documents/document-0001/tables/tables.jsonl",
+      "bytes": 9740,
+      "sha256": "ecfcc946a3c943b1082f3f4967525c41d787bef7a53cd605859ba4d4c77277c5"
+    },
+    {
+      "path": "execution/audit-blocks.jsonl",
+      "bytes": 266663,
+      "sha256": "bd33a3e3c1e13744b27ae7c256b0f1b65e2e5132d35efdaf3599ab92c8b4a92d"
+    },
+    {
+      "path": "execution/run.log",
+      "bytes": null,
+      "sha256": null
+    }
+  ],
+  "audit": {
+    "run_status": "partial",
+    "artifact": "audit.json",
+    "mechanical_check": {
+      "status": "success",
+      "performed": true,
+      "visual_review_performed": false,
+      "scientific_correctness_assessed": false,
+      "failed_event_count": 0
+    },
+    "human_visual_review_required": true,
+    "overall_verification_complete": false,
+    "counts": {
+      "blocks_total": 41,
+      "contract_fields_total": 2,
+      "anchors_total": 1,
+      "anchors_passed": 1,
+      "anchors_failed": 0,
+      "numeric_tokens_total": 0,
+      "numeric_tokens_sourced": 0,
+      "numeric_tokens_unresolved": 0,
+      "sampled_blocks_total": 12,
+      "sampled_blocks_passed": 12,
+      "sampled_blocks_failed": 0,
+      "pages_checked": 2,
+      "geometry_events_total": 1,
+      "evidence_events_total": 15,
+      "fatal_issues_total": 0,
+      "missing_items_total": 0,
+      "warnings_total": 0
+    },
+    "scientific_correctness_assessment": {
+      "status": "missing",
+      "reason": "本脚本未执行科学评审、视觉复核或统计复算。"
+    },
+    "uncertainty": "Mechanical checks do not constitute visual review or scientific validation."
+  },
+  "execution": {
+    "run_log": "execution/run.log",
+    "started_at_utc": "2026-12-10T12:08:03.233063+00:00",
+    "finished_at_utc": "2026-12-10T12:08:04.362356+00:00",
+    "duration_seconds": 1.129288,
+    "python": "3.12.4",
+    "tools": {
+      "poppler": {
+        "pdfinfo": {
+          "available": true,
+          "version": "pdfinfo version 24.02.0",
+          "path": "/usr/bin/pdfinfo"
+        },
+        "pdftotext": {
+          "available": true,
+          "version": "pdftotext version 24.02.0",
+          "path": "/usr/bin/pdftotext"
+        },
+        "pdftoppm": {
+          "available": true,
+          "version": "pdftoppm version 24.02.0",
+          "path": "/usr/bin/pdftoppm"
+        },
+        "pdffonts": {
+          "available": true,
+          "version": "pdffonts version 24.02.0",
+          "path": "/usr/bin/pdffonts"
+        },
+        "pdfimages": {
+          "available": true,
+          "version": "pdfimages version 24.02.0",
+          "path": "/usr/bin/pdfimages"
+        },
+        "pdftohtml": {
+          "available": true,
+          "version": "pdftohtml version 24.02.0",
+          "path": "/usr/bin/pdftohtml"
+        }
+      },
+      "tesseract": {
+        "available": false
+      }
+    },
+    "steps": [
+      {
+        "name": "preflight",
+        "document_id": "document-0001",
+        "status": "success",
+        "started_at_utc": "2026-12-10T12:08:03.302884+00:00",
+        "finished_at_utc": "2026-12-10T12:08:03.485613+00:00",
+        "duration_seconds": 0.182741,
+        "command": [
+          "python3",
+          "./scripts/preflight.py",
+          "synthetic-layout-fixture.pdf",
+          "--out",
+          "output/documents/document-0001/preflight.json"
+        ],
+        "exit_code": 0,
+        "artifacts": [
+          "documents/document-0001/preflight.json"
+        ],
+        "error": null,
+        "uncertainty": null
+      },
+      {
+        "name": "parse",
+        "document_id": "document-0001",
+        "status": "success",
+        "started_at_utc": "2026-12-10T12:08:03.489646+00:00",
+        "finished_at_utc": "2026-12-10T12:08:04.133080+00:00",
+        "duration_seconds": 0.643438,
+        "command": [
+          "python3",
+          "./scripts/parse.py",
+          "synthetic-layout-fixture.pdf",
+          "--preflight",
+          "output/documents/document-0001/preflight.json",
+          "--outdir",
+          "output/documents/document-0001/parse",
+          "--work",
+          "work/document-0001"
+        ],
+        "exit_code": 0,
+        "artifacts": [
+          "documents/document-0001/parse/manifest.json",
+          "documents/document-0001/parse/quality.json",
+          "documents/document-0001/parse/blocks.jsonl",
+          "documents/document-0001/parse/outline.json",
+          "documents/document-0001/parse/captions.jsonl",
+          "documents/document-0001/parse/formulas.jsonl",
+          "documents/document-0001/parse/extras.jsonl",
+          "documents/document-0001/parse/pages.json"
+        ],
+        "error": null,
+        "uncertainty": null
+      },
+      {
+        "name": "ocr_fallback",
+        "document_id": "document-0001",
+        "status": "success",
+        "started_at_utc": "2026-12-10T12:08:04.137468+00:00",
+        "finished_at_utc": "2026-12-10T12:08:04.137566+00:00",
+        "duration_seconds": 7e-06,
+        "command": [],
+        "exit_code": null,
+        "artifacts": [
+          "documents/document-0001/ocr/run.json"
+        ],
+        "error": null,
+        "uncertainty": "No OCR was needed or performed; native text was retained."
+      },
+      {
+        "name": "tables",
+        "document_id": "document-0001",
+        "status": "partial",
+        "started_at_utc": "2026-12-10T12:08:04.139754+00:00",
+        "finished_at_utc": "2026-12-10T12:08:04.221440+00:00",
+        "duration_seconds": 0.081693,
+        "command": [
+          "python3",
+          "./scripts/tables.py",
+          "--blocks",
+          "output/documents/document-0001/parse/blocks.jsonl",
+          "--captions",
+          "output/documents/document-0001/parse/captions.jsonl",
+          "--pages",
+          "output/documents/document-0001/parse/pages.json",
+          "--out",
+          "output/documents/document-0001/tables/tables.jsonl",
+          "--index",
+          "output/documents/document-0001/tables/table-index.json"
+        ],
+        "exit_code": 0,
+        "artifacts": [
+          "documents/document-0001/tables/tables.jsonl",
+          "documents/document-0001/tables/table-index.json"
+        ],
+        "error": null,
+        "uncertainty": "The module completed with partial status; inspect its warnings and review markers."
+      },
+      {
+        "name": "reading_cards",
+        "document_id": "document-0001",
+        "status": "success",
+        "started_at_utc": "2026-12-10T12:08:04.223867+00:00",
+        "finished_at_utc": "2026-12-10T12:08:04.278775+00:00",
+        "duration_seconds": 0.054916,
+        "command": [
+          "python3",
+          "./scripts/reading_cards.py",
+          "--case",
+          "./examples/case.synthetic.json",
+          "--blocks",
+          "output/documents/document-0001/parse/blocks.jsonl",
+          "--out",
+          "output/documents/document-0001/reading-cards.json"
+        ],
+        "exit_code": 0,
+        "artifacts": [
+          "documents/document-0001/reading-cards.json"
+        ],
+        "error": null,
+        "uncertainty": null
+      },
+      {
+        "name": "audit",
+        "document_id": "all-documents",
+        "status": "partial",
+        "started_at_utc": "2026-12-10T12:08:04.303182+00:00",
+        "finished_at_utc": "2026-12-10T12:08:04.359515+00:00",
+        "duration_seconds": 0.056336,
+        "command": [
+          "python3",
+          "./scripts/audit.py",
+          "--result",
+          "output/result.json",
+          "--case",
+          "./examples/case.synthetic.json",
+          "--blocks",
+          "output/execution/audit-blocks.jsonl",
+          "--out",
+          "output/audit.json",
+          "--sample-size",
+          "12"
+        ],
+        "exit_code": 0,
+        "artifacts": [
+          "audit.json"
+        ],
+        "error": null,
+        "uncertainty": "The module completed with partial status; inspect its warnings and review markers."
+      }
+    ],
+    "errors": []
+  }
+}

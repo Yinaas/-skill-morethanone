@@ -1,0 +1,20 @@
+{
+  "schema_version": "research-pdf-evidence-reader/1.0",
+  "coordinate_system": "pdf-points-top-left",
+  "physical_page_start": 1,
+  "render_dpi_text": 150,
+  "render_dpi_ocr": 300,
+  "quote_max_unicode_characters": 25,
+  "evidence_statuses": ["reported", "derived", "inferred", "external", "missing", "conflicting", "unreadable"],
+  "run_statuses": ["success", "partial", "failed"],
+  "default_ocr_mode": "only-preflight-selected-pages",
+  "low_confidence_ocr_percent": 50,
+  "table_policy": "geometry candidates; no guessed rowspan or colspan",
+  "external_policy": "definition and metadata only; never replace PDF facts",
+  "sample_selector": "order-index-evenly-spaced",
+  "requirements": {
+    "python_minimum": "3.10",
+    "mandatory_executables": ["pdfinfo", "pdftotext", "pdftoppm", "pdffonts", "pdfimages"],
+    "optional_executables": ["tesseract", "java"]
+  }
+}

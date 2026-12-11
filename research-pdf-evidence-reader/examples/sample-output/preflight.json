@@ -1,0 +1,218 @@
+{
+  "schema_version": "1.0",
+  "status": "success",
+  "source_file": "synthetic-layout-fixture.pdf",
+  "sha256": "c8023bf18da6e3edc71ecb05d8e2af6ae9228a6f80c55d515c4d855acfb5df1e",
+  "page_count": 2,
+  "encrypted": false,
+  "pdf_version": "1.4",
+  "page_sizes": {},
+  "pages": [
+    {
+      "page": 1,
+      "source_file": "synthetic-layout-fixture.pdf",
+      "bbox": [
+        0.0,
+        0.0,
+        612.0,
+        792.0
+      ],
+      "block_id": null,
+      "width": 612.0,
+      "height": 792.0,
+      "page_area_points2": 484704.0,
+      "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA\nSynthetic running header | page 1\n1. Layout methods\n2. Formula and layout observations\nL1-alpha left column first line.\nR1-gamma right column first line.\nL2-beta left column second line.\nR2-delta right column second line.\nThe entries below are layout tokens only.\nPlain Unicode formula in the PDF text layer:\nTable 1: Synthetic layout tokens\nItem\nValue\nUnit\nL-row-1\n11\ntoken\nL-row-2\n12\ntoken\nSynthetic footer: table continues on page 2.\nE₀ = α² + β₁\nThese symbols test only extraction and conversion.",
+      "text_layer_characters": 459,
+      "text_layer_nonspace_characters": 459,
+      "text_layer_words": 89,
+      "text_risk": {
+        "characters": 459,
+        "replacement_characters": 0,
+        "control_characters": 0,
+        "private_use_characters": 0,
+        "garble_ratio": 0.0
+      },
+      "fonts": [
+        {
+          "name": "BMQQDV+DejaVuSans",
+          "type": "CID TrueType",
+          "encoding": "Identity-H",
+          "embedded": true,
+          "subset": true,
+          "unicode_mapping": true,
+          "object": [
+            19,
+            0
+          ]
+        },
+        {
+          "name": "FJGZKM+DejaVuSansMono",
+          "type": "CID TrueType",
+          "encoding": "Identity-H",
+          "embedded": true,
+          "subset": true,
+          "unicode_mapping": true,
+          "object": [
+            26,
+            0
+          ]
+        }
+      ],
+      "fonts_without_unicode": [],
+      "font_unicode_risk": false,
+      "images": [],
+      "nominal_image_area_points2_heuristic": 0.0,
+      "nominal_image_area_ratio_heuristic": 0.0,
+      "image_area_method": "sum((intrinsic_width/x_ppi*72)*(intrinsic_height/y_ppi*72))/page_area; no clipping, visibility, mask, or overlap resolution",
+      "sparse_text_layer": false,
+      "suspected_scan": false,
+      "severe_garble_risk": false,
+      "ocr_recommended": false,
+      "inspection_incomplete": false,
+      "readable": true,
+      "needs_ocr": false,
+      "needs_manual_review": false,
+      "status": "reported",
+      "confidence": 0.98,
+      "source": {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 1,
+        "bbox": [
+          0.0,
+          0.0,
+          612.0,
+          792.0
+        ],
+        "block_id": null,
+        "quote": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA Synthetic running header | page 1 1. Layout methods 2. Formula and layout observations L1-alpha left column first line. R1-gamma right column first line. L2-beta left column second line. R2-de…",
+        "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA\nSynthetic running header | page 1\n1. Layout methods\n2. Formula and layout observations\nL1-alpha left column first line.\nR1-gamma right column first line.\nL2-beta left column second line.\nR2-delta right column second line.\nThe entries below are layout tokens only.\nPlain Unicode formula in the PDF text layer:\nTable 1: Synthetic layout tokens\nItem\nValue\nUnit\nL-row-1\n11\ntoken\nL-row-2\n12\ntoken\nSynthetic footer: table continues on page 2.\nE₀ = α² + β₁\nThese symbols test only extraction and conversion.",
+        "status": "reported",
+        "confidence": 0.98
+      }
+    },
+    {
+      "page": 2,
+      "source_file": "synthetic-layout-fixture.pdf",
+      "bbox": [
+        0.0,
+        0.0,
+        612.0,
+        792.0
+      ],
+      "block_id": null,
+      "width": 612.0,
+      "height": 792.0,
+      "page_area_points2": 484704.0,
+      "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA\nSynthetic running header | page 2\n3. Continued layout observations\n4. Non-scientific notice\nL3-epsilon page two left first line.\nR3-eta page two right first line.\nL4-zeta page two left second line.\nR4-theta page two right second line.\nTable 1 (continued): no repeated header\nNo commercial or scientific conclusion is supplied.\nL-row-3\n13\ntoken\nL-row-4\n14\ntoken\nNumbers 11–14 only identify synthetic table rows.\nSynthetic footer: end of layout fixture.",
+      "text_layer_characters": 423,
+      "text_layer_nonspace_characters": 423,
+      "text_layer_words": 76,
+      "text_risk": {
+        "characters": 423,
+        "replacement_characters": 0,
+        "control_characters": 0,
+        "private_use_characters": 0,
+        "garble_ratio": 0.0
+      },
+      "fonts": [
+        {
+          "name": "BMQQDV+DejaVuSans",
+          "type": "CID TrueType",
+          "encoding": "Identity-H",
+          "embedded": true,
+          "subset": true,
+          "unicode_mapping": true,
+          "object": [
+            19,
+            0
+          ]
+        },
+        {
+          "name": "FJGZKM+DejaVuSansMono",
+          "type": "CID TrueType",
+          "encoding": "Identity-H",
+          "embedded": true,
+          "subset": true,
+          "unicode_mapping": true,
+          "object": [
+            26,
+            0
+          ]
+        }
+      ],
+      "fonts_without_unicode": [],
+      "font_unicode_risk": false,
+      "images": [],
+      "nominal_image_area_points2_heuristic": 0.0,
+      "nominal_image_area_ratio_heuristic": 0.0,
+      "image_area_method": "sum((intrinsic_width/x_ppi*72)*(intrinsic_height/y_ppi*72))/page_area; no clipping, visibility, mask, or overlap resolution",
+      "sparse_text_layer": false,
+      "suspected_scan": false,
+      "severe_garble_risk": false,
+      "ocr_recommended": false,
+      "inspection_incomplete": false,
+      "readable": true,
+      "needs_ocr": false,
+      "needs_manual_review": false,
+      "status": "reported",
+      "confidence": 0.98,
+      "source": {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 2,
+        "bbox": [
+          0.0,
+          0.0,
+          612.0,
+          792.0
+        ],
+        "block_id": null,
+        "quote": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA Synthetic running header | page 2 3. Continued layout observations 4. Non-scientific notice L3-epsilon page two left first line. R3-eta page two right first line. L4-zeta page two left second…",
+        "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA\nSynthetic running header | page 2\n3. Continued layout observations\n4. Non-scientific notice\nL3-epsilon page two left first line.\nR3-eta page two right first line.\nL4-zeta page two left second line.\nR4-theta page two right second line.\nTable 1 (continued): no repeated header\nNo commercial or scientific conclusion is supplied.\nL-row-3\n13\ntoken\nL-row-4\n14\ntoken\nNumbers 11–14 only identify synthetic table rows.\nSynthetic footer: end of layout fixture.",
+        "status": "reported",
+        "confidence": 0.98
+      }
+    }
+  ],
+  "readable": [
+    1,
+    2
+  ],
+  "needs_ocr": [],
+  "needs_manual_review": [],
+  "warnings": [],
+  "errors": [],
+  "tools": {
+    "pdfinfo": {
+      "available": true,
+      "version": "pdfinfo version 24.02.0",
+      "path": "/usr/bin/pdfinfo"
+    },
+    "pdftotext": {
+      "available": true,
+      "version": "pdftotext version 24.02.0",
+      "path": "/usr/bin/pdftotext"
+    },
+    "pdftoppm": {
+      "available": true,
+      "version": "pdftoppm version 24.02.0",
+      "path": "/usr/bin/pdftoppm"
+    },
+    "pdffonts": {
+      "available": true,
+      "version": "pdffonts version 24.02.0",
+      "path": "/usr/bin/pdffonts"
+    },
+    "pdfimages": {
+      "available": true,
+      "version": "pdfimages version 24.02.0",
+      "path": "/usr/bin/pdfimages"
+    },
+    "pdftohtml": {
+      "available": true,
+      "version": "pdftohtml version 24.02.0",
+      "path": "/usr/bin/pdftohtml"
+    }
+  },
+  "heuristic_notice": "Nominal image area is a screening heuristic, not measured visible coverage. Scan and OCR labels require confirmation from extracted evidence or page rendering.",
+  "password_notice": "No password or command line containing a password is stored in this report."
+}

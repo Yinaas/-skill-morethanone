@@ -1,0 +1,25 @@
+Research PDF Evidence Reader
+Copyright 2026 research-pdf-evidence-reader contributors
+
+The original code and documentation in this directory are distributed under
+Apache License, Version 2.0. See LICENSE for the complete text retrieved from
+the Apache Software Foundation.
+
+Third-party terminology example:
+- Source: United States National Library of Medicine (NLM), MeSH, accessed
+  through NCBI E-utilities.
+- Query: sample size
+- Retrieval date: 2026-12-10
+- Actual returned identifiers: MeSH UID 68018401; descriptor D018401.
+- Artifact: references/external-search.example.json
+- Terms: https://www.nlm.nih.gov/databases/download/terms_and_conditions_mesh.html
+
+NLM is the source of these MeSH data. NLM does not endorse this project.
+This is a retrieval-date snapshot, not a representation that the redistributed
+record is the current MeSH release at any later reading time. No claim is made
+that the external definitions override any paper-reported data.
+
+Poppler is an external runtime requirement and is not redistributed as part of
+this directory. External projects mentioned in references/RESEARCH.md are
+research and integration references, not bundled source or installed modules.
+Each optional engine's code, model and runtime terms remain separate.

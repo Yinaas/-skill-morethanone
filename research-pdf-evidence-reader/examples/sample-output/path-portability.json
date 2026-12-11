@@ -1,0 +1,14 @@
+{
+  "scope": "Packaging-time metadata path portability only; the comparison uses the preserved unmodified text copy outside this package and does not package the original PDF",
+  "source_provenance_sha256": "c8694738759d799654e0ced41efe5ff12ae3f298e4799213ee86ee245015b8a2",
+  "source_pdf_sha256": "c8023bf18da6e3edc71ecb05d8e2af6ae9228a6f80c55d515c4d855acfb5df1e",
+  "mapping_counts_by_logical_field": {
+    "runtime_output_root": 28,
+    "runtime_cache_root": 3,
+    "source_package_root": 16,
+    "source_pdf_path": 839,
+    "python_invocation": 10
+  },
+  "verified_unchanged": "All block text/original_text, formula original_text, table page/bbox, reading-card source_quote/original_quote, and included physical pages and bboxes",
+  "leftover_local_prefixes": []
+}

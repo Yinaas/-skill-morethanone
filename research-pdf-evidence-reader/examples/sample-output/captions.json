@@ -1,0 +1,74 @@
+[
+  {
+    "caption_id": "caption-p0001-s000010",
+    "kind": "table",
+    "label": "Table 1",
+    "text": "Table 1: Synthetic layout tokens",
+    "original_text": "Table 1: Synthetic layout tokens",
+    "page": 1,
+    "bbox": [
+      39.78,
+      231.9437,
+      199.71,
+      243.5938
+    ],
+    "subfigures": [],
+    "source_extraction": "derived_from_native_bbox",
+    "associated_block_ids": [
+      "p0001-s000010"
+    ],
+    "status": "derived",
+    "confidence": 0.9,
+    "source": {
+      "source_file": "synthetic-layout-fixture.pdf",
+      "page": 1,
+      "bbox": [
+        39.78,
+        231.9437,
+        199.71,
+        243.5938
+      ],
+      "block_id": "p0001-s000010",
+      "quote": "Table 1: Synthetic layout tokens",
+      "original_text": "Table 1: Synthetic layout tokens",
+      "status": "derived",
+      "confidence": 0.9
+    }
+  },
+  {
+    "caption_id": "caption-p0002-s000031",
+    "kind": "table",
+    "label": "Table 1",
+    "text": "Table 1 (continued): no repeated header",
+    "original_text": "Table 1 (continued): no repeated header",
+    "page": 2,
+    "bbox": [
+      39.78,
+      192.3438,
+      241.695,
+      203.9938
+    ],
+    "subfigures": [],
+    "source_extraction": "derived_from_native_bbox",
+    "associated_block_ids": [
+      "p0002-s000031"
+    ],
+    "status": "derived",
+    "confidence": 0.9,
+    "source": {
+      "source_file": "synthetic-layout-fixture.pdf",
+      "page": 2,
+      "bbox": [
+        39.78,
+        192.3438,
+        241.695,
+        203.9938
+      ],
+      "block_id": "p0002-s000031",
+      "quote": "Table 1 (continued): no repeated header",
+      "original_text": "Table 1 (continued): no repeated header",
+      "status": "derived",
+      "confidence": 0.9
+    }
+  }
+]

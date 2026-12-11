@@ -1,0 +1,229 @@
+{
+  "title": {
+    "value": null,
+    "status": "missing",
+    "confidence": 0.0,
+    "sources": [
+      {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 1,
+        "bbox": null,
+        "block_id": null,
+        "quote": "No sufficiently supported title candidate",
+        "original_text": "No sufficiently supported title candidate",
+        "status": "missing",
+        "confidence": 0.0
+      }
+    ]
+  },
+  "authors": {
+    "value": null,
+    "status": "missing",
+    "confidence": 0.0,
+    "sources": [
+      {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 1,
+        "bbox": null,
+        "block_id": null,
+        "quote": "Not established without inference",
+        "original_text": "Not established without inference",
+        "status": "missing",
+        "confidence": 0.0
+      }
+    ]
+  },
+  "affiliations": {
+    "value": null,
+    "status": "missing",
+    "confidence": 0.0,
+    "sources": [
+      {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 1,
+        "bbox": null,
+        "block_id": null,
+        "quote": "Not established without inference",
+        "original_text": "Not established without inference",
+        "status": "missing",
+        "confidence": 0.0
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "1. Layout methods",
+      "original_text": "1. Layout methods",
+      "level": 1,
+      "imrad": "Unknown",
+      "semantic_responsibility": "No reliable semantic responsibility assigned.",
+      "block_id": "p0001-s000002",
+      "page": 1,
+      "status": "inferred",
+      "confidence": 0.42,
+      "source": {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 1,
+        "bbox": [
+          39.78,
+          81.4638,
+          133.51,
+          93.1137
+        ],
+        "block_id": "p0001-s000002",
+        "quote": "1. Layout methods",
+        "original_text": "1. Layout methods",
+        "status": "reported",
+        "confidence": 0.98
+      },
+      "children": []
+    },
+    {
+      "title": "2. Formula and layout observations",
+      "original_text": "2. Formula and layout observations",
+      "level": 1,
+      "imrad": "Unknown",
+      "semantic_responsibility": "No reliable semantic responsibility assigned.",
+      "block_id": "p0001-s000003",
+      "page": 1,
+      "status": "inferred",
+      "confidence": 0.42,
+      "source": {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 1,
+        "bbox": [
+          339.66,
+          81.4638,
+          516.7644,
+          93.1137
+        ],
+        "block_id": "p0001-s000003",
+        "quote": "2. Formula and layout observations",
+        "original_text": "2. Formula and layout observations",
+        "status": "reported",
+        "confidence": 0.98
+      },
+      "children": []
+    },
+    {
+      "title": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+      "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+      "level": 1,
+      "imrad": "Unknown",
+      "semantic_responsibility": "No reliable semantic responsibility assigned.",
+      "block_id": "p0001-s000000",
+      "page": 1,
+      "status": "inferred",
+      "confidence": 0.32,
+      "source": {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 1,
+        "bbox": [
+          131.9531,
+          25.518,
+          480.2144,
+          40.663
+        ],
+        "block_id": "p0001-s000000",
+        "quote": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+        "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+        "status": "reported",
+        "confidence": 0.98
+      },
+      "children": []
+    },
+    {
+      "title": "3. Continued layout observations",
+      "original_text": "3. Continued layout observations",
+      "level": 1,
+      "imrad": "Unknown",
+      "semantic_responsibility": "No reliable semantic responsibility assigned.",
+      "block_id": "p0002-s000025",
+      "page": 2,
+      "status": "inferred",
+      "confidence": 0.42,
+      "source": {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 2,
+        "bbox": [
+          39.78,
+          81.4638,
+          205.75,
+          93.1137
+        ],
+        "block_id": "p0002-s000025",
+        "quote": "3. Continued layout observations",
+        "original_text": "3. Continued layout observations",
+        "status": "reported",
+        "confidence": 0.98
+      },
+      "children": []
+    },
+    {
+      "title": "4. Non-scientific notice",
+      "original_text": "4. Non-scientific notice",
+      "level": 1,
+      "imrad": "Unknown",
+      "semantic_responsibility": "No reliable semantic responsibility assigned.",
+      "block_id": "p0002-s000026",
+      "page": 2,
+      "status": "inferred",
+      "confidence": 0.42,
+      "source": {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 2,
+        "bbox": [
+          339.66,
+          81.4638,
+          454.4,
+          93.1137
+        ],
+        "block_id": "p0002-s000026",
+        "quote": "4. Non-scientific notice",
+        "original_text": "4. Non-scientific notice",
+        "status": "reported",
+        "confidence": 0.98
+      },
+      "children": []
+    },
+    {
+      "title": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+      "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+      "level": 1,
+      "imrad": "Unknown",
+      "semantic_responsibility": "No reliable semantic responsibility assigned.",
+      "block_id": "p0002-s000023",
+      "page": 2,
+      "status": "inferred",
+      "confidence": 0.32,
+      "source": {
+        "source_file": "synthetic-layout-fixture.pdf",
+        "page": 2,
+        "bbox": [
+          131.9531,
+          25.518,
+          480.2144,
+          40.663
+        ],
+        "block_id": "p0002-s000023",
+        "quote": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+        "original_text": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+        "status": "reported",
+        "confidence": 0.98
+      },
+      "children": []
+    }
+  ],
+  "section_semantics": {
+    "Title": "Identify the work; no authorship or affiliation is inferred from proximity alone.",
+    "Abstract": "Summarize the work as stated by the source.",
+    "Introduction": "Present context, motivation, or the stated research question.",
+    "Methods": "Describe materials, procedures, measurements, or analysis.",
+    "Results": "Report observations, measurements, and findings.",
+    "Discussion": "Interpret findings, compare evidence, and state limitations.",
+    "Conclusion": "State the source's concluding claims or implications.",
+    "References": "List cited works.",
+    "Supplementary": "Contain appendices or supporting material identified by the source.",
+    "Unknown": "No reliable semantic responsibility assigned."
+  }
+}

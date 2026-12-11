@@ -1,0 +1,547 @@
+[
+  {
+    "table_id": "table-0001",
+    "caption_id": "caption-p0001-s000010",
+    "label": "Table 1",
+    "table_number": "1",
+    "continued": true,
+    "caption_text": "Table 1: Synthetic layout tokens",
+    "caption_source": {
+      "source_file": "synthetic-layout-fixture.pdf",
+      "page": 1,
+      "bbox": [
+        39.78,
+        231.9437,
+        199.71,
+        243.5938
+      ],
+      "block_id": "p0001-s000010",
+      "quote": "Table 1: Synthetic layout tokens",
+      "original_text": "Table 1: Synthetic layout tokens",
+      "status": "derived",
+      "confidence": 0.9
+    },
+    "page_start": 1,
+    "page_end": 2,
+    "pages": [
+      1,
+      2
+    ],
+    "header_rows": [
+      [
+        {
+          "cell_id": "table-0001:r0001:c0001:p0001",
+          "row_index": 1,
+          "column_index": 1,
+          "text": "Item",
+          "status": "reported",
+          "column_relation_status": "reported",
+          "source": {
+            "source_file": "synthetic-layout-fixture.pdf",
+            "page": 1,
+            "bbox": [
+              39.78,
+              262.2656,
+              61.452,
+              272.7506
+            ],
+            "block_id": "spatial-table-candidate-0001",
+            "quote": "Item",
+            "status": "reported",
+            "confidence": 0.98
+          },
+          "is_header": true
+        },
+        {
+          "cell_id": "table-0001:r0001:c0002:p0002",
+          "row_index": 1,
+          "column_index": 2,
+          "text": "Value",
+          "status": "reported",
+          "column_relation_status": "reported",
+          "source": {
+            "source_file": "synthetic-layout-fixture.pdf",
+            "page": 1,
+            "bbox": [
+              99.378,
+              262.2656,
+              126.468,
+              272.7506
+            ],
+            "block_id": "spatial-table-candidate-0001",
+            "quote": "Value",
+            "status": "reported",
+            "confidence": 0.98
+          },
+          "is_header": true
+        },
+        {
+          "cell_id": "table-0001:r0001:c0003:p0003",
+          "row_index": 1,
+          "column_index": 3,
+          "text": "Unit",
+          "status": "reported",
+          "column_relation_status": "reported",
+          "source": {
+            "source_file": "synthetic-layout-fixture.pdf",
+            "page": 1,
+            "bbox": [
+              153.558,
+              262.2656,
+              175.23,
+              272.7506
+            ],
+            "block_id": "spatial-table-candidate-0001",
+            "quote": "Unit",
+            "status": "reported",
+            "confidence": 0.98
+          },
+          "is_header": true
+        }
+      ]
+    ],
+    "rows": [
+      {
+        "cells": [
+          {
+            "cell_id": "table-0001:r0002:c0001:p0001",
+            "row_index": 2,
+            "column_index": 1,
+            "text": "L-row-1",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 1,
+              "bbox": [
+                39.78,
+                276.5437,
+                77.706,
+                287.0288
+              ],
+              "block_id": "spatial-table-candidate-0001",
+              "quote": "L-row-1",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          },
+          {
+            "cell_id": "table-0001:r0002:c0002:p0002",
+            "row_index": 2,
+            "column_index": 2,
+            "text": "11",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 1,
+              "bbox": [
+                99.378,
+                276.5437,
+                110.214,
+                287.0288
+              ],
+              "block_id": "spatial-table-candidate-0001",
+              "quote": "11",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          },
+          {
+            "cell_id": "table-0001:r0002:c0003:p0003",
+            "row_index": 2,
+            "column_index": 3,
+            "text": "token",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 1,
+              "bbox": [
+                153.558,
+                276.5437,
+                180.648,
+                287.0288
+              ],
+              "block_id": "spatial-table-candidate-0001",
+              "quote": "token",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          }
+        ],
+        "row_id": "table-0001:r0002",
+        "status": "reported",
+        "missing_columns": []
+      },
+      {
+        "cells": [
+          {
+            "cell_id": "table-0001:r0003:c0001:p0001",
+            "row_index": 3,
+            "column_index": 1,
+            "text": "L-row-2",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 1,
+              "bbox": [
+                39.78,
+                290.8219,
+                77.706,
+                301.3069
+              ],
+              "block_id": "spatial-table-candidate-0001",
+              "quote": "L-row-2",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          },
+          {
+            "cell_id": "table-0001:r0003:c0002:p0002",
+            "row_index": 3,
+            "column_index": 2,
+            "text": "12",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 1,
+              "bbox": [
+                99.378,
+                290.8219,
+                110.214,
+                301.3069
+              ],
+              "block_id": "spatial-table-candidate-0001",
+              "quote": "12",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          },
+          {
+            "cell_id": "table-0001:r0003:c0003:p0003",
+            "row_index": 3,
+            "column_index": 3,
+            "text": "token",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 1,
+              "bbox": [
+                153.558,
+                290.8219,
+                180.648,
+                301.3069
+              ],
+              "block_id": "spatial-table-candidate-0001",
+              "quote": "token",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          }
+        ],
+        "row_id": "table-0001:r0003",
+        "status": "reported",
+        "missing_columns": []
+      },
+      {
+        "cells": [
+          {
+            "cell_id": "table-0002:r0001:c0001:p0001",
+            "row_index": 1,
+            "column_index": 1,
+            "text": "L-row-3",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 2,
+              "bbox": [
+                39.78,
+                232.1696,
+                77.706,
+                242.6546
+              ],
+              "block_id": "spatial-table-candidate-0002",
+              "quote": "L-row-3",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          },
+          {
+            "cell_id": "table-0002:r0001:c0002:p0002",
+            "row_index": 1,
+            "column_index": 2,
+            "text": "13",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 2,
+              "bbox": [
+                99.378,
+                232.1696,
+                110.214,
+                242.6546
+              ],
+              "block_id": "spatial-table-candidate-0002",
+              "quote": "13",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          },
+          {
+            "cell_id": "table-0002:r0001:c0003:p0003",
+            "row_index": 1,
+            "column_index": 3,
+            "text": "token",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 2,
+              "bbox": [
+                153.558,
+                232.1696,
+                180.648,
+                242.6546
+              ],
+              "block_id": "spatial-table-candidate-0002",
+              "quote": "token",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          }
+        ],
+        "row_id": "table-0002:r0001",
+        "status": "reported",
+        "missing_columns": [],
+        "continuation_page": 2,
+        "merged_row_index": 3
+      },
+      {
+        "cells": [
+          {
+            "cell_id": "table-0002:r0002:c0001:p0001",
+            "row_index": 2,
+            "column_index": 1,
+            "text": "L-row-4",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 2,
+              "bbox": [
+                39.78,
+                246.4478,
+                77.706,
+                256.9327
+              ],
+              "block_id": "spatial-table-candidate-0002",
+              "quote": "L-row-4",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          },
+          {
+            "cell_id": "table-0002:r0002:c0002:p0002",
+            "row_index": 2,
+            "column_index": 2,
+            "text": "14",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 2,
+              "bbox": [
+                99.378,
+                246.4478,
+                110.214,
+                256.9327
+              ],
+              "block_id": "spatial-table-candidate-0002",
+              "quote": "14",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          },
+          {
+            "cell_id": "table-0002:r0002:c0003:p0003",
+            "row_index": 2,
+            "column_index": 3,
+            "text": "token",
+            "status": "reported",
+            "column_relation_status": "reported",
+            "source": {
+              "source_file": "synthetic-layout-fixture.pdf",
+              "page": 2,
+              "bbox": [
+                153.558,
+                246.4478,
+                180.648,
+                256.9327
+              ],
+              "block_id": "spatial-table-candidate-0002",
+              "quote": "token",
+              "status": "reported",
+              "confidence": 0.98
+            }
+          }
+        ],
+        "row_id": "table-0002:r0002",
+        "status": "reported",
+        "missing_columns": [],
+        "continuation_page": 2,
+        "merged_row_index": 4
+      }
+    ],
+    "row_count_before_merge": 2,
+    "row_count": 4,
+    "continuation_of": null,
+    "continuation_caption_ids": [
+      "caption-p0002-s000031"
+    ],
+    "merge_actions": [
+      {
+        "action": "copy_primary_header_to_continuation",
+        "caption_id": "caption-p0002-s000031",
+        "page": 2,
+        "header_origin_page": 1,
+        "status": "derived",
+        "review_note": "需要人工复核"
+      },
+      {
+        "action": "append_body_rows",
+        "caption_id": "caption-p0002-s000031",
+        "page": 2,
+        "row_count": 2,
+        "status": "reported"
+      }
+    ],
+    "header_restorations": [
+      {
+        "page": 2,
+        "status": "derived",
+        "header_origin_page": 1,
+        "review_note": "需要人工复核",
+        "header_rows": [
+          [
+            {
+              "cell_id": "table-0001:derived:p1:table-0001:r0001:c0001:p0001",
+              "row_index": 1,
+              "column_index": 1,
+              "text": "Item",
+              "status": "derived",
+              "column_relation_status": "reported",
+              "source": {
+                "source_file": "synthetic-layout-fixture.pdf",
+                "page": 1,
+                "bbox": [
+                  39.78,
+                  262.2656,
+                  61.452,
+                  272.7506
+                ],
+                "block_id": "spatial-table-candidate-0001",
+                "quote": "Item",
+                "status": "reported",
+                "confidence": 0.98
+              },
+              "is_header": true,
+              "header_origin_page": 1,
+              "review_note": "需要人工复核：续表未重复表头，此表头复制自第一页，不是续表原文"
+            },
+            {
+              "cell_id": "table-0001:derived:p1:table-0001:r0001:c0002:p0002",
+              "row_index": 1,
+              "column_index": 2,
+              "text": "Value",
+              "status": "derived",
+              "column_relation_status": "reported",
+              "source": {
+                "source_file": "synthetic-layout-fixture.pdf",
+                "page": 1,
+                "bbox": [
+                  99.378,
+                  262.2656,
+                  126.468,
+                  272.7506
+                ],
+                "block_id": "spatial-table-candidate-0001",
+                "quote": "Value",
+                "status": "reported",
+                "confidence": 0.98
+              },
+              "is_header": true,
+              "header_origin_page": 1,
+              "review_note": "需要人工复核：续表未重复表头，此表头复制自第一页，不是续表原文"
+            },
+            {
+              "cell_id": "table-0001:derived:p1:table-0001:r0001:c0003:p0003",
+              "row_index": 1,
+              "column_index": 3,
+              "text": "Unit",
+              "status": "derived",
+              "column_relation_status": "reported",
+              "source": {
+                "source_file": "synthetic-layout-fixture.pdf",
+                "page": 1,
+                "bbox": [
+                  153.558,
+                  262.2656,
+                  175.23,
+                  272.7506
+                ],
+                "block_id": "spatial-table-candidate-0001",
+                "quote": "Unit",
+                "status": "reported",
+                "confidence": 0.98
+              },
+              "is_header": true,
+              "header_origin_page": 1,
+              "review_note": "需要人工复核：续表未重复表头，此表头复制自第一页，不是续表原文"
+            }
+          ]
+        ]
+      }
+    ],
+    "machine_candidate": true,
+    "requires_visual_review": true,
+    "review_reasons": [
+      "续表表头为复制所得 derived，需要人工复核"
+    ],
+    "pairing": {
+      "same_baseline": false,
+      "cross_column_words_removed": false
+    },
+    "column_candidates": [
+      {
+        "column_index": 1,
+        "x0": 39.78,
+        "status": "derived"
+      },
+      {
+        "column_index": 2,
+        "x0": 99.378,
+        "status": "derived"
+      },
+      {
+        "column_index": 3,
+        "x0": 153.558,
+        "status": "derived"
+      }
+    ],
+    "column_relation_status": "reported",
+    "candidate_method": "caption_adjacent_whitespace_columns",
+    "body_block_id": "spatial-table-candidate-0001",
+    "body_source_file": "synthetic-layout-fixture.pdf",
+    "fragment_table_ids": [
+      "table-0001",
+      "table-0002"
+    ],
+    "machine_readable_nonheader_rows": 4
+  }
+]

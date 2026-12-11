@@ -1,0 +1,40 @@
+{
+  "run_status": "partial",
+  "table_count": 1,
+  "candidate_fragment_count": 2,
+  "machine_candidate_count": 1,
+  "requires_visual_review_count": 1,
+  "tables": [
+    {
+      "table_id": "table-0001",
+      "caption_id": "caption-p0001-s000010",
+      "table_number": "1",
+      "pages": [
+        1,
+        2
+      ],
+      "row_count_before_merge": 2,
+      "row_count": 4,
+      "machine_candidate": true,
+      "requires_visual_review": true,
+      "continuation_caption_ids": [
+        "caption-p0002-s000031"
+      ]
+    }
+  ],
+  "continuations": [
+    {
+      "table_number": "1",
+      "primary_table_id": "table-0001",
+      "primary_caption_id": "caption-p0001-s000010",
+      "continuation_caption_id": "caption-p0002-s000031",
+      "continuation_page": 2,
+      "relationship_status": "reported"
+    }
+  ],
+  "warnings": [],
+  "notes": [
+    "derived 表头不是续表原文，均需视觉复核",
+    "未推测合并单元格的 rowspan/colspan"
+  ]
+}

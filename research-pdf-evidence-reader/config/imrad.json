@@ -1,0 +1,22 @@
+{
+  "schema_version": "imrad-role-map/1.0",
+  "sections": {
+    "Title": {"role": "标识论文主题与书目信息，不代替研究结论。", "aliases": ["title"]},
+    "Abstract": {"role": "压缩交代研究问题、方法、主要发现与结论，细节仍回正文复核。", "aliases": ["abstract", "summary", "摘要"]},
+    "Introduction": {"role": "交代背景、知识缺口、研究问题与目标。", "aliases": ["introduction", "background", "引言", "研究背景"]},
+    "Methods": {"role": "给出足以复现研究的材料、对象、操作、参数、模型、统计与质量控制。", "aliases": ["methods", "method", "materials and methods", "patients and methods", "experimental section", "experimental procedures", "online methods", "方法", "材料与方法"]},
+    "Results": {"role": "呈现观察、测量、比较及统计结果；作者在此处的少量解释需与推断分开。", "aliases": ["results", "findings", "结果"]},
+    "Discussion": {"role": "解释结果意义、与其他工作关系、局限及谨慎推论。", "aliases": ["discussion", "results and discussion", "讨论", "结果与讨论"]},
+    "Conclusion": {"role": "总结作者认为由研究支持的结论及其适用边界。", "aliases": ["conclusion", "conclusions", "结论"]},
+    "References": {"role": "列出引文与参考来源；条目的存在不等于其支持本文每个陈述。", "aliases": ["references", "bibliography", "参考文献"]},
+    "Supplementary": {"role": "承载附录、勘误、补充方法和补充结果，按与正文同等可定位的证据处理。", "aliases": ["supplementary", "supplement", "appendix", "appendices", "supporting information", "erratum", "corrigendum", "补充材料", "附录", "勘误"]},
+    "Unknown": {"role": "证据不足，尚未可靠归类；不得按常见论文结构强行补设章节。", "aliases": []}
+  },
+  "assignment_rules": [
+    "先保留原始标题文本、编号和层级，再将别名归一化为 IMRaD。",
+    "合并章节如 Results and Discussion 需保留联合归属，不拆造两个原文不存在的标题。",
+    "无小标题时可按段落动词、数据报告与研究功能提出建议，imrad_assignment_confidence 必须较低并允许 Unknown。",
+    "非 IMRaD 论文保持原有结构；不得把证明、算法或综述段落强改成实验结果。",
+    "段落归类与文字体裁分析不同，Results 中作者写出的解释不移动到 Methods。"
+  ]
+}

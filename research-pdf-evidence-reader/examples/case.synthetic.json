@@ -1,0 +1,37 @@
+{
+  "case_id": "synthetic-two-column-continued-table-v1",
+  "synthetic": true,
+  "question": "L1-alpha",
+  "output_contract": {
+    "type": "object",
+    "properties": {
+      "commercial_scientific_conclusion": {
+        "description": "Must remain missing: this fixture contains no scientific or commercial claim."
+      },
+      "layout_assertions": {
+        "type": "array",
+        "description": "Machine-checkable layout observations only; not scientific conclusions."
+      }
+    },
+    "required": [
+      "commercial_scientific_conclusion",
+      "layout_assertions"
+    ]
+  },
+  "synthetic_layout": {
+    "page_count": 2,
+    "reading_order": {
+      "1": {
+        "left": ["L1-alpha", "L2-beta"],
+        "right": ["R1-gamma", "R2-delta"]
+      },
+      "2": {
+        "left": ["L3-epsilon", "L4-zeta"],
+        "right": ["R3-eta", "R4-theta"]
+      }
+    },
+    "table_number": "1",
+    "table_pages": [1, 2],
+    "formula_text": "E₀ = α² + β₁"
+  }
+}

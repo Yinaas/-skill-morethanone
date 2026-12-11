@@ -1,0 +1,23 @@
+2026-12-10 12:08:03,233Z INFO change initialize_result {"contract_fields": ["commercial_scientific_conclusion", "layout_assertions"]}
+2026-12-10 12:08:03,302Z INFO step document-0001 preflight command=python3 ./scripts/preflight.py synthetic-layout-fixture.pdf --out output/documents/document-0001/preflight.json
+2026-12-10 12:08:03,485Z INFO change finish_step {"name": "preflight", "document_id": "document-0001", "status": "success"}
+2026-12-10 12:08:03,487Z INFO step document-0001 preflight status=success exit=0 error=None
+2026-12-10 12:08:03,489Z INFO step document-0001 parse command=python3 ./scripts/parse.py synthetic-layout-fixture.pdf --preflight output/documents/document-0001/preflight.json --outdir output/documents/document-0001/parse --work work/document-0001
+2026-12-10 12:08:04,134Z INFO change finish_step {"name": "parse", "document_id": "document-0001", "status": "success"}
+2026-12-10 12:08:04,135Z INFO step document-0001 parse status=success exit=0 error=None
+2026-12-10 12:08:04,137Z INFO step document-0001 ocr_fallback not invoked: No OCR was needed or performed; native text was retained.
+2026-12-10 12:08:04,137Z INFO change finish_step {"name": "ocr_fallback", "document_id": "document-0001", "status": "success"}
+2026-12-10 12:08:04,139Z INFO step document-0001 ocr_fallback status=success exit=None error=None
+2026-12-10 12:08:04,139Z INFO step document-0001 tables command=python3 ./scripts/tables.py --blocks output/documents/document-0001/parse/blocks.jsonl --captions output/documents/document-0001/parse/captions.jsonl --pages output/documents/document-0001/parse/pages.json --out output/documents/document-0001/tables/tables.jsonl --index output/documents/document-0001/tables/table-index.json
+2026-12-10 12:08:04,221Z INFO change finish_step {"name": "tables", "document_id": "document-0001", "status": "partial"}
+2026-12-10 12:08:04,223Z INFO step document-0001 tables status=partial exit=0 error=None
+2026-12-10 12:08:04,223Z INFO step document-0001 reading_cards command=python3 ./scripts/reading_cards.py --case ./examples/case.synthetic.json --blocks output/documents/document-0001/parse/blocks.jsonl --out output/documents/document-0001/reading-cards.json
+2026-12-10 12:08:04,279Z INFO change finish_step {"name": "reading_cards", "document_id": "document-0001", "status": "success"}
+2026-12-10 12:08:04,281Z INFO step document-0001 reading_cards status=success exit=0 error=None
+2026-12-10 12:08:04,281Z INFO change document_processed {"document_id": "document-0001"}
+2026-12-10 12:08:04,301Z INFO change assembled_result {"documents": 1, "reading_cards": 1, "audit_blocks": 41}
+2026-12-10 12:08:04,303Z INFO step all-documents audit command=python3 ./scripts/audit.py --result output/result.json --case ./examples/case.synthetic.json --blocks output/execution/audit-blocks.jsonl --out output/audit.json --sample-size 12
+2026-12-10 12:08:04,359Z INFO change finish_step {"name": "audit", "document_id": "all-documents", "status": "partial"}
+2026-12-10 12:08:04,361Z INFO step all-documents audit status=partial exit=0 error=None
+2026-12-10 12:08:04,368Z INFO change finalize {"status": "partial", "artifact_count": 19}
+2026-12-10 12:08:04,370Z INFO run finished status=partial result=output/result.json

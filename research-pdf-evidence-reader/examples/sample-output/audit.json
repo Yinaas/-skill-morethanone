@@ -1,0 +1,243 @@
+{
+  "case_id": "synthetic-two-column-continued-table-v1",
+  "run_status": "partial",
+  "mechanical_check": {
+    "status": "success",
+    "performed": true,
+    "visual_review_performed": false,
+    "scientific_correctness_assessed": false,
+    "failed_event_count": 0
+  },
+  "human_visual_review_required": true,
+  "overall_verification_complete": false,
+  "contract_fields_checked": [
+    "commercial_scientific_conclusion",
+    "layout_assertions"
+  ],
+  "counts": {
+    "blocks_total": 41,
+    "contract_fields_total": 2,
+    "anchors_total": 1,
+    "anchors_passed": 1,
+    "anchors_failed": 0,
+    "numeric_tokens_total": 0,
+    "numeric_tokens_sourced": 0,
+    "numeric_tokens_unresolved": 0,
+    "sampled_blocks_total": 12,
+    "sampled_blocks_passed": 12,
+    "sampled_blocks_failed": 0,
+    "pages_checked": 2,
+    "geometry_events_total": 1,
+    "evidence_events_total": 15,
+    "fatal_issues_total": 0,
+    "missing_items_total": 0,
+    "warnings_total": 0
+  },
+  "sampled_block_ids": [
+    "document-0001:p0001-s000002",
+    "document-0001:p0001-s000010",
+    "document-0001:p0001-s000013",
+    "document-0001:p0001-s000017",
+    "document-0001:p0001-s000001",
+    "document-0001:p0001-s000007",
+    "document-0001:p0001-s000000",
+    "document-0001:p0002-s000029",
+    "document-0001:p0002-s000035",
+    "document-0001:p0002-s000040",
+    "document-0001:p0002-s000028",
+    "document-0001:p0002-s000023"
+  ],
+  "evidence_audit": [
+    {
+      "check_type": "anchor",
+      "path": "result.reading_cards[0].original_quote",
+      "block_id": "document-0001:p0001-s000004",
+      "page": 1,
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "短引不超过 25 个 Unicode 字符，且为对应 block 原文的连续逐字片段"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0001-s000002",
+      "page": 1,
+      "order_index": 0,
+      "text_preview": "1. Layout methods",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0001-s000010",
+      "page": 1,
+      "order_index": 4,
+      "text_preview": "Table 1: Synthetic layout tokens",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0001-s000013",
+      "page": 1,
+      "order_index": 7,
+      "text_preview": "Unit",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0001-s000017",
+      "page": 1,
+      "order_index": 11,
+      "text_preview": "L-row-2",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0001-s000001",
+      "page": 1,
+      "order_index": 15,
+      "text_preview": "Synthetic running header | page 1",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0001-s000007",
+      "page": 1,
+      "order_index": 18,
+      "text_preview": "R2-delta right column second line.",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0001-s000000",
+      "page": 1,
+      "order_index": 22,
+      "text_preview": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0002-s000029",
+      "page": 2,
+      "order_index": 25,
+      "text_preview": "L4-zeta page two left second line.",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0002-s000035",
+      "page": 2,
+      "order_index": 29,
+      "text_preview": "token",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0002-s000040",
+      "page": 2,
+      "order_index": 33,
+      "text_preview": "Synthetic footer: end of layout fixture.",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0002-s000028",
+      "page": 2,
+      "order_index": 36,
+      "text_preview": "R3-eta page two right first line.",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "equidistant_block",
+      "block_id": "document-0001:p0002-s000023",
+      "page": 2,
+      "order_index": 40,
+      "text_preview": "SYNTHETIC LAYOUT FIXTURE — NOT SCIENTIFIC DATA",
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "真实抽样块的页码、bbox、text 和 lines 机械可读；未进行视觉复核"
+      ]
+    },
+    {
+      "check_type": "page",
+      "page": 1,
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "本页已记录的几何/锚点机械事件通过；不代表视觉复核"
+      ],
+      "event_count": 9
+    },
+    {
+      "check_type": "page",
+      "page": 2,
+      "pass": true,
+      "result": "pass",
+      "reasons": [
+        "本页已记录的几何/锚点机械事件通过；不代表视觉复核"
+      ],
+      "event_count": 5
+    }
+  ],
+  "fatal_issues": [],
+  "missing_items": [],
+  "warnings": [],
+  "next_actions": [
+    "由人工逐页执行视觉复核，重点覆盖表格、图像、版面和 requires_visual_review 对象。",
+    "当前仅机械检查通过；完成并另行记录人工视觉复核前，不将结果视为全面验证。"
+  ],
+  "limitations": [
+    "机械验证不等于视觉复核，也不证明科学正确性或数值推导自洽。",
+    "数值检查只保守确认数字字符串及所写单位是否出现在证据块或同页相邻块中。",
+    "复杂 output_contract 不能机械展开时只给 warning，不猜测字段。"
+  ],
+  "scientific_correctness_assessment": {
+    "status": "missing",
+    "reason": "本脚本未执行科学评审、视觉复核或统计复算。"
+  }
+}

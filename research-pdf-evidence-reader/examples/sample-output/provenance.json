@@ -1,0 +1,82 @@
+{
+  "description": "Filtered text-only artifacts from the actual synthetic run identified below.",
+  "synthetic": true,
+  "case_id": "synthetic-two-column-continued-table-v1",
+  "generator_command": "python3 examples/make_synthetic_pdf.py --out synthetic-layout-fixture.pdf",
+  "reproduction_command": "python3 scripts/reproduce.py --case examples/case.synthetic.json --pdf synthetic-layout-fixture.pdf --output output --work work",
+  "working_directory": ".",
+  "run_started_at_utc": "2026-12-10T12:08:03.233063+00:00",
+  "run_finished_at_utc": "2026-12-10T12:08:04.362356+00:00",
+  "run_status": "partial",
+  "source_pdf_sha256": "c8023bf18da6e3edc71ecb05d8e2af6ae9228a6f80c55d515c4d855acfb5df1e",
+  "run_steps": [
+    {
+      "name": "preflight",
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "name": "parse",
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "name": "ocr_fallback",
+      "status": "success",
+      "exit_code": null
+    },
+    {
+      "name": "tables",
+      "status": "partial",
+      "exit_code": 0
+    },
+    {
+      "name": "reading_cards",
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "name": "audit",
+      "status": "partial",
+      "exit_code": 0
+    }
+  ],
+  "ocr_performed": false,
+  "external_search_performed": false,
+  "visual_review_performed_during_packaging": false,
+  "selection_notice": "Only selected UTF-8 text artifacts were copied. PDF, PNG, work previews, caches and other run files were not packaged; result.artifacts describes the complete original run.",
+  "jsonl_to_json_array_conversions": [
+    {
+      "source_suffix": "documents/document-0001/parse/blocks.jsonl",
+      "sample_file": "blocks.json",
+      "conversion": "JSON Lines records to one JSON array; record values unchanged",
+      "record_count": 41
+    },
+    {
+      "source_suffix": "documents/document-0001/parse/captions.jsonl",
+      "sample_file": "captions.json",
+      "conversion": "JSON Lines records to one JSON array; record values unchanged",
+      "record_count": 2
+    },
+    {
+      "source_suffix": "documents/document-0001/parse/formulas.jsonl",
+      "sample_file": "formulas.json",
+      "conversion": "JSON Lines records to one JSON array; record values unchanged",
+      "record_count": 1
+    },
+    {
+      "source_suffix": "documents/document-0001/parse/extras.jsonl",
+      "sample_file": "extras.json",
+      "conversion": "JSON Lines records to one JSON array; record values unchanged",
+      "record_count": 6
+    },
+    {
+      "source_suffix": "documents/document-0001/tables/tables.jsonl",
+      "sample_file": "tables.json",
+      "conversion": "JSON Lines records to one JSON array; record values unchanged",
+      "record_count": 1
+    }
+  ],
+  "scientific_notice": "Synthetic numbers are layout tokens only. commercial_scientific_conclusion remains null with status missing. No scientific or external records were added.",
+  "audit_notice": "audit.json is the module output from this run. Mechanical checks passed; its run_status remains partial because human visual review and scientific assessment were not performed."
+}

@@ -1,0 +1,327 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "output.schema.json",
+  "title": "PDF evidence reproduction result",
+  "description": "A deliberately permissive envelope for source-grounded extraction. Unknown contract-specific scientific values may remain null; null and empty containers are not scientific measurements.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "case_id",
+    "case",
+    "status",
+    "output_contract",
+    "evidence_states",
+    "sources",
+    "uncertainty",
+    "change_record",
+    "preflight",
+    "artifacts",
+    "reading_cards",
+    "execution",
+    "audit"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "case_id": {
+      "type": ["string", "number", "null"],
+      "description": "Copied from case.case_id without replacing it with a filename-derived identifier."
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["case_id"],
+      "properties": {
+        "case_id": {
+          "type": ["string", "number", "null"]
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "question": {},
+        "source_case_file": {
+          "type": "string"
+        }
+      }
+    },
+    "status": {
+      "$ref": "#/$defs/runStatus"
+    },
+    "output_contract": {
+      "description": "The original case.output_contract, retained without claiming that complex nested requirements were satisfied."
+    },
+    "contract_fields_initialized": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "evidence_states": {
+      "type": "object",
+      "description": "Definitions of all seven evidence states used by the pipeline.",
+      "required": ["reported", "derived", "inferred", "external", "missing", "conflicting", "unreadable"],
+      "properties": {
+        "reported": {"$ref": "#/$defs/stateDescription"},
+        "derived": {"$ref": "#/$defs/stateDescription"},
+        "inferred": {"$ref": "#/$defs/stateDescription"},
+        "external": {"$ref": "#/$defs/stateDescription"},
+        "missing": {"$ref": "#/$defs/stateDescription"},
+        "conflicting": {"$ref": "#/$defs/stateDescription"},
+        "unreadable": {"$ref": "#/$defs/stateDescription"}
+      },
+      "additionalProperties": true
+    },
+    "sources": {
+      "type": ["array", "object"],
+      "description": "Original PDF identities and other source records; each PDF record retains its actual SHA256 when readable.",
+      "items": {
+        "$ref": "#/$defs/sourceIdentity"
+      }
+    },
+    "uncertainty": {
+      "type": ["array", "string", "object"],
+      "description": "Known limitations, degraded stages, unresolved semantics and contract warnings."
+    },
+    "change_record": {
+      "type": ["array", "object", "string"],
+      "description": "Actions actually performed; initialization alone is not represented as scientific completion.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "preflight": {
+      "type": ["object", "array"],
+      "description": "Per-document native text, page, OCR-selection and manual-review screening summary, with links to full preflight artifacts.",
+      "additionalProperties": true
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "document_id": {"type": "string"},
+          "source_file": {"type": "string"},
+          "sha256": {"$ref": "#/$defs/sha256OrNull"}
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    },
+    "reading_cards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/readingCard"
+      }
+    },
+    "layout_assertions": {
+      "type": ["array", "null"],
+      "description": "Optional mechanical fixture observations. These are not replacements for unknown science fields.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "status": {"$ref": "#/$defs/evidenceStatus"},
+          "outcome": {"type": "string"}
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["run_log", "steps", "errors"],
+      "properties": {
+        "run_log": {
+          "$ref": "#/$defs/relativeOutputPath"
+        },
+        "started_at_utc": {"type": ["string", "null"]},
+        "finished_at_utc": {"type": ["string", "null"]},
+        "duration_seconds": {"type": ["number", "null"], "minimum": 0},
+        "python": {"type": "string"},
+        "tools": {"type": "object", "additionalProperties": true},
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {"type": "object", "additionalProperties": true}
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Mechanical audit summary; visual review and scientific correctness remain distinct.",
+      "properties": {
+        "run_status": {
+          "type": "string",
+          "enum": ["success", "partial", "failed", "missing"]
+        },
+        "artifact": {"$ref": "#/$defs/relativeOutputPath"},
+        "mechanical_check": {"type": "object", "additionalProperties": true},
+        "human_visual_review_required": {"type": "boolean"},
+        "overall_verification_complete": {"type": "boolean"},
+        "counts": {"type": "object", "additionalProperties": true}
+      }
+    }
+  },
+  "$defs": {
+    "runStatus": {
+      "type": "string",
+      "enum": ["success", "partial", "failed"]
+    },
+    "evidenceStatus": {
+      "type": "string",
+      "enum": ["reported", "derived", "inferred", "external", "missing", "conflicting", "unreadable"]
+    },
+    "stateDescription": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256OrNull": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"},
+        {"type": "null"}
+      ]
+    },
+    "sourceIdentity": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "document_id": {"type": "string"},
+        "source_file": {"type": ["string", "null"]},
+        "sha256": {"$ref": "#/$defs/sha256OrNull"},
+        "status": {"$ref": "#/$defs/evidenceStatus"},
+        "page": {"type": ["integer", "null"], "minimum": 0},
+        "block_id": {"type": ["string", "null"]},
+        "bbox": {"$ref": "#/$defs/bbox"}
+      }
+    },
+    "relativeOutputPath": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$",
+      "description": "A path relative to the output directory, not an absolute path or parent traversal."
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["path"],
+      "properties": {
+        "path": {"$ref": "#/$defs/relativeOutputPath"},
+        "kind": {"type": "string"},
+        "status": {
+          "anyOf": [
+            {"$ref": "#/$defs/evidenceStatus"},
+            {"$ref": "#/$defs/runStatus"}
+          ]
+        },
+        "bytes": {"type": ["integer", "null"], "minimum": 0},
+        "sha256": {"$ref": "#/$defs/sha256OrNull"}
+      }
+    },
+    "bbox": {
+      "anyOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            {"type": "number"}, {"type": "number"},
+            {"type": "number"}, {"type": "number"}
+          ],
+          "items": false,
+          "minItems": 4,
+          "maxItems": 4
+        },
+        {"type": "null"}
+      ]
+    },
+    "evidenceAnchor": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Physical one-based page and PDF-point upper-left-origin region supporting an item. A null bbox means no faithful region is available.",
+      "properties": {
+        "source_file": {"type": ["string", "null"]},
+        "filename": {"type": ["string", "null"]},
+        "page": {"type": ["integer", "null"], "minimum": 0},
+        "block_id": {"type": ["string", "null"]},
+        "matched_block_id": {"type": ["string", "null"]},
+        "bbox": {"$ref": "#/$defs/bbox"},
+        "quote": {"type": ["string", "null"]},
+        "original_quote": {"type": ["string", "null"]},
+        "status": {"$ref": "#/$defs/evidenceStatus"},
+        "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1}
+      }
+    },
+    "readingCard": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["query", "source", "original_quote"],
+      "properties": {
+        "document_id": {"type": "string"},
+        "query": {"type": "string"},
+        "matched_block_id": {"type": ["string", "null"]},
+        "matched_terms": {"type": "array", "items": {"type": "string"}},
+        "match_score": {"type": ["number", "null"]},
+        "section_imrad": {},
+        "section_role": {},
+        "imrad_assignment_confidence": {},
+        "source": {"$ref": "#/$defs/evidenceAnchor"},
+        "sources": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/evidenceAnchor"}
+        },
+        "original_quote": {"type": "string"},
+        "original_quote_status": {"$ref": "#/$defs/evidenceStatus"},
+        "professional_explanation": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "status": {"$ref": "#/$defs/evidenceStatus"},
+            "content": {}
+          }
+        },
+        "relation_to_conclusion": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "status": {"$ref": "#/$defs/evidenceStatus"}
+          }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["name", "status", "started_at_utc", "finished_at_utc", "command", "artifacts"],
+      "properties": {
+        "name": {"type": "string"},
+        "document_id": {"type": "string"},
+        "status": {"$ref": "#/$defs/runStatus"},
+        "started_at_utc": {"type": "string"},
+        "finished_at_utc": {"type": "string"},
+        "duration_seconds": {"type": ["number", "null"], "minimum": 0},
+        "command": {
+          "type": "array",
+          "description": "Actual argv; an empty array means the stage was deliberately not invoked.",
+          "items": {"type": "string"}
+        },
+        "exit_code": {"type": ["integer", "null"]},
+        "artifacts": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/relativeOutputPath"}
+        },
+        "error": {},
+        "uncertainty": {}
+      }
+    }
+  }
+}

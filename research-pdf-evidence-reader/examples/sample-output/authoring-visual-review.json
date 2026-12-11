@@ -1,0 +1,18 @@
+{
+  "scope": "Supplemental visual inspection of the two PNG previews produced by the recorded synthetic run; this is separate from the earlier mechanical audit",
+  "reviewed_at_utc": "2026-12-10T12:09:17+00:00",
+  "source_sha256": "c8023bf18da6e3edc71ecb05d8e2af6ae9228a6f80c55d515c4d855acfb5df1e",
+  "physical_pages_reviewed": [1, 2],
+  "checks": [
+    {"check": "page_1_reading_order", "observed": "L1-alpha and L2-beta precede right-column R1-gamma and R2-delta in the source layout", "outcome": "consistent with generated reading-order assertions"},
+    {"check": "page_2_reading_order", "observed": "L3-epsilon and L4-zeta precede R3-eta and R4-theta in the source layout", "outcome": "consistent with generated reading-order assertions"},
+    {"check": "table_continuation", "observed": "Page 1 has Item/Value/Unit with L-row-1 and L-row-2; page 2 explicitly reads Table 1 (continued): no repeated header and shows L-row-3 and L-row-4", "outcome": "continuation and derived-header review still distinguished from verbatim header extraction"},
+    {"check": "formula", "observed": "The displayed formula is E₀ = α² + β₁", "outcome": "original extracted symbols match the preview; restricted LaTeX remains derived"}
+  ],
+  "not_established": [
+    "No real scientific article was reviewed",
+    "No OCR recognition was reviewed",
+    "No merged-cell or multi-level-header case was established",
+    "No external statement can change the synthetic tokens or any PDF-reported scientific value"
+  ]
+}
