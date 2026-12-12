@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "sources": [
+    {"source_id": "synthetic-primary", "doi": "10.0000/synthetic.primary", "title": "Synthetic primary material — not a real publication", "authors": ["Example Author P"], "license": "Synthetic example; no external license claimed"},
+    {"source_id": "synthetic-secondary", "doi": "10.0000/synthetic.secondary", "title": "Synthetic secondary material — an independent nonexistent publication", "authors": ["Example Author S"], "license": "Synthetic example; no external license claimed"}
+  ]
+}

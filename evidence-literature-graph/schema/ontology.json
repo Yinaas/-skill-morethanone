@@ -1,0 +1,42 @@
+{
+  "schema_version": "evidence-literature-graph/ontology-1.0",
+  "entity_types": {
+    "researcher": "A researcher explicitly named in an indexed body paragraph; do not infer authorship into a body claim.",
+    "material": "A material, chemical system, biological material, specimen, dataset or model instance explicitly mentioned; keep physical instances scope-separated.",
+    "method": "An experimental, computational, processing, characterization or analysis method explicitly mentioned.",
+    "task": "A research objective, experimental task, prediction task or evaluation task explicitly stated.",
+    "metric": "A reported metric occurrence. Keep name, value, unit, comparator, sample and conditions; equal metric names with different scopes are not automatically the same observation.",
+    "conclusion": "A result, interpretation or conclusion explicitly stated in the source, preserving hedging and attribution."
+  },
+  "relation_types": {
+    "uses": {"head": ["researcher", "task", "method"], "tail": ["material", "method"], "meaning": "An explicit use relation in the stated scope."},
+    "performs": {"head": ["researcher", "method", "material"], "tail": ["task"], "meaning": "An explicitly stated execution of a task; authorship alone is insufficient."},
+    "measures": {"head": ["method", "task"], "tail": ["metric"], "meaning": "An explicit measurement or evaluation relation."},
+    "compares": {"head": ["material", "method", "metric", "conclusion"], "tail": ["material", "method", "metric", "conclusion"], "meaning": "An explicit comparison without a required superiority direction."},
+    "outperforms": {"head": ["material", "method", "metric"], "tail": ["material", "method", "metric"], "meaning": "An explicit beneficial direction with metric, baseline and applicable conditions preserved."},
+    "supports": {"head": ["metric", "conclusion", "method", "task"], "tail": ["conclusion"], "meaning": "Evidence or analysis explicitly stated to support a conclusion; co-occurrence is insufficient."},
+    "contradicts": {"head": ["conclusion", "metric"], "tail": ["conclusion", "metric"], "meaning": "An explicit incompatibility or contrary result; retain both claims and their scopes."}
+  },
+  "assertion_roles": [
+    "direct_author_claim",
+    "authors_report_about_others",
+    "quoted_or_background",
+    "unclear"
+  ],
+  "evidence_strength": {
+    "direct": "The paragraph explicitly asserts the relation for the current study; accepted when direction and conditions are supported.",
+    "secondary": "The authors attribute the relation to other work; accepted only with that attribution retained.",
+    "tentative": "Speculation, proposal or hedged possibility; do not materialize as an established edge.",
+    "co_occurrence_only": "Mere co-occurrence; do not materialize as an edge."
+  },
+  "alignment_decisions": ["merge", "keep_separate", "undetermined"],
+  "alignment_basis": [
+    "explicit_full_name_abbreviation",
+    "explicit_alias_in_text",
+    "exact_typed_name_same_scope",
+    "reviewed_cross_source_alias",
+    "same_name_different_scope",
+    "homonym_or_distinct_instance",
+    "insufficient_evidence"
+  ]
+}

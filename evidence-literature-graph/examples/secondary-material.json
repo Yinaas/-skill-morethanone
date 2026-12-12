@@ -1,0 +1,12 @@
+{
+  "source_id": "synthetic-secondary",
+  "title": "Synthetic secondary material — an independent nonexistent publication",
+  "doi": "10.0000/synthetic.secondary",
+  "authors": ["Example Author S"],
+  "paragraphs": [
+    {"paragraph_id": "p-101", "section": "Methods", "text": "In this independent synthetic study, the method MA was applied to Material X sample S for Task U."},
+    {"paragraph_id": "p-102", "section": "Results", "text": "Method MA yielded 75 synthetic-units on Metric Q under Condition D."},
+    {"paragraph_id": "p-103", "section": "Discussion", "text": "Conclusion B was stated as provisional and requires further validation."}
+  ],
+  "synthetic": true
+}

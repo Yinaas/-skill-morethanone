@@ -1,0 +1,19 @@
+{
+  "case_id": "SYNTHETIC-INTERFACE-EXAMPLE",
+  "title": "SYNTHETIC primary title — not a real paper",
+  "doi": "10.0000/synthetic.root.primary",
+  "authors": ["Synthetic Root Author — primary only"],
+  "output_contract": {
+    "case_id": "string",
+    "entities": "array",
+    "relations": "array",
+    "evidence_index": "array",
+    "queries": "array",
+    "status": "string",
+    "uncertainties": "array",
+    "change_records": "array",
+    "report_path": "string"
+  },
+  "synthetic": true,
+  "notice": "Entire example is fabricated only to test the interface; it is not a scientific or official-case result."
+}

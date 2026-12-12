@@ -1,0 +1,18 @@
+{
+  "schema_version": "evidence-literature-graph/query-request-1.0",
+  "available_templates": {
+    "entity_lookup": {"q": "Exact name or alias; multiple scoped matches return ambiguous, never an arbitrary merge."},
+    "neighborhood": {"entity_id": "node_id or exact alias", "type": "optional relation type", "direction": "out | in | both"},
+    "relation_filter": {"type": "optional relation type", "source_id": "optional independent source"},
+    "evidence_lookup": {"node_id": "or edge_id", "edge_id": "or node_id"},
+    "shortest_path": {"start": "node_id", "goal": "node_id", "directed": false},
+    "pair_relation": {"head": "node_id", "tail": "node_id", "type": "directed relation to test; no match means undetermined"}
+  },
+  "queries": [
+    {"query_id": "q1", "template": "entity_lookup", "parameters": {"q": "REPLACE exact surface form"}},
+    {"query_id": "q2", "template": "neighborhood", "parameters": {"entity_id": "REPLACE node_id", "direction": "both"}},
+    {"query_id": "q3", "template": "relation_filter", "parameters": {"type": "outperforms"}},
+    {"query_id": "q4", "template": "pair_relation", "parameters": {"head": "REPLACE node_id", "tail": "REPLACE node_id", "type": "outperforms"}}
+  ],
+  "note": "If queries.request.json is absent, the engine creates at least three graph-derived queries plus an undetermined-pair check when possible."
+}

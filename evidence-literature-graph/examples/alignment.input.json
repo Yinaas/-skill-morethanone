@@ -1,0 +1,8 @@
+{
+  "synthetic_example": true,
+  "decisions": [
+    {"entity_ids": ["p1-ma", "p2-ma"], "decision": "merge", "basis": "reviewed_cross_source_alias", "justification": "Only the general method concept is merged: primary p-001 explicitly binds Method Alpha to MA; secondary p-101 uses MA. Sample-specific nodes and all measurements remain scoped."},
+    {"entity_ids": ["p1-mat-x", "p2-mat-x"], "decision": "keep_separate", "basis": "same_name_different_scope", "justification": "Primary p-001 identifies sample P whereas secondary p-101 identifies sample S; the shared generic name does not establish an identical physical sample."},
+    {"entity_ids": ["p1-q90", "p1-q80", "p2-q75"], "decision": "keep_separate", "basis": "same_name_different_scope", "justification": "The three metric occurrences report different subjects/values/conditions in p-002 and p-102 and must remain distinct observations."}
+  ]
+}

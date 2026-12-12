@@ -1,0 +1,1445 @@
+{
+  "schema_version": "evidence-literature-graph/result-1.0",
+  "synthetic_example": true,
+  "example_notice": "Illustrative interface test only; all papers and claims are synthetic and this is not an official-case answer.",
+  "case_id": "SYNTHETIC-INTERFACE-EXAMPLE",
+  "status": "success",
+  "status_reason": "All implemented integrity checks passed; scientific coverage remains bounded by the supplied paragraphs and extraction review.",
+  "generated_at": "2026-12-12T15:07:21+00:00",
+  "reading_result": {
+    "node_count": 11,
+    "edge_count": 10,
+    "source_count": 2,
+    "manifest_source_count": 2,
+    "executed_query_count": 4,
+    "graph": "graph.json",
+    "editable_graph": "graph.graphml",
+    "preview": "graph-preview.png",
+    "report": "report.md",
+    "query_results": "query-results.json",
+    "position_semantics": "organizer JATS paragraph_id; no PDF page asserted"
+  },
+  "sources": [
+    {
+      "source_id": "synthetic-primary",
+      "title": "Synthetic primary material — not a real publication",
+      "doi": "10.0000/synthetic.primary",
+      "authors": [
+        "Example Author P"
+      ],
+      "license": "Synthetic example; no external license claimed",
+      "metadata_file": "corpus-manifest.json",
+      "body_files": [
+        "primary-material.json"
+      ]
+    },
+    {
+      "source_id": "synthetic-secondary",
+      "title": "Synthetic secondary material — an independent nonexistent publication",
+      "doi": "10.0000/synthetic.secondary",
+      "authors": [
+        "Example Author S"
+      ],
+      "license": "Synthetic example; no external license claimed",
+      "metadata_file": "corpus-manifest.json",
+      "body_files": [
+        "secondary-material.json"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "node_id": "n_1813805c11464d",
+      "type": "metric",
+      "name": "Metric Q",
+      "aliases": [
+        "Metric Q"
+      ],
+      "identity_scope": [
+        "Method Beta under Condition C"
+      ],
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "member_entity_ids": [
+        "p1-q80"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [
+        {
+          "value": "80",
+          "unit": "synthetic-units",
+          "condition": "Condition C",
+          "subject": "Method Beta",
+          "member_entity_id": "p1-q80"
+        }
+      ],
+      "certainty": [
+        "stated"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Beta achieved 80 synthetic-units on Metric Q under Condition C",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "node_id": "n_2166c75f46dc09",
+      "type": "metric",
+      "name": "Metric Q",
+      "aliases": [
+        "Metric Q"
+      ],
+      "identity_scope": [
+        "Method Alpha under Condition C"
+      ],
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "member_entity_ids": [
+        "p1-q90"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [
+        {
+          "value": "90",
+          "unit": "synthetic-units",
+          "condition": "Condition C",
+          "subject": "Method Alpha",
+          "member_entity_id": "p1-q90"
+        }
+      ],
+      "certainty": [
+        "stated"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Alpha achieved 90 synthetic-units on Metric Q",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "node_id": "n_535acfa735e8b1",
+      "type": "metric",
+      "name": "Metric Q",
+      "aliases": [
+        "Metric Q"
+      ],
+      "identity_scope": [
+        "Method Alpha under Condition D"
+      ],
+      "source_ids": [
+        "synthetic-secondary"
+      ],
+      "member_entity_ids": [
+        "p2-q75"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [
+        {
+          "value": "75",
+          "unit": "synthetic-units",
+          "condition": "Condition D",
+          "subject": "MA",
+          "member_entity_id": "p2-q75"
+        }
+      ],
+      "certainty": [
+        "stated"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-102",
+          "quote": "Method MA yielded 75 synthetic-units on Metric Q under Condition D",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "node_id": "n_653755097e4327",
+      "type": "conclusion",
+      "name": "Conclusion B",
+      "aliases": [
+        "Conclusion B"
+      ],
+      "identity_scope": [
+        "secondary synthetic study; provisional"
+      ],
+      "source_ids": [
+        "synthetic-secondary"
+      ],
+      "member_entity_ids": [
+        "p2-conclusion-b"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [],
+      "certainty": [
+        "hedged_provisional"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-103",
+          "quote": "Conclusion B was stated as provisional",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "node_id": "n_6fcd0933691d12",
+      "type": "method",
+      "name": "Method Alpha",
+      "aliases": [
+        "MA",
+        "Method Alpha"
+      ],
+      "identity_scope": [
+        "general method concept; not a physical sample"
+      ],
+      "source_ids": [
+        "synthetic-primary",
+        "synthetic-secondary"
+      ],
+      "member_entity_ids": [
+        "p1-ma",
+        "p2-ma"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [],
+      "certainty": [
+        "stated"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Method Alpha (MA) was used",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "the method MA was applied",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "node_id": "n_71f10526d88e34",
+      "type": "task",
+      "name": "Task T",
+      "aliases": [
+        "Task T"
+      ],
+      "identity_scope": [
+        "primary synthetic processing task"
+      ],
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "member_entity_ids": [
+        "p1-task-t"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [],
+      "certainty": [
+        "stated"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "for Task T",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "node_id": "n_7f1e8f72d2cdce",
+      "type": "method",
+      "name": "Method Beta",
+      "aliases": [
+        "Method Beta"
+      ],
+      "identity_scope": [
+        "primary synthetic comparator"
+      ],
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "member_entity_ids": [
+        "p1-mb"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [],
+      "certainty": [
+        "stated"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Beta achieved 80 synthetic-units",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "node_id": "n_cc6b476232fc62",
+      "type": "material",
+      "name": "Material X",
+      "aliases": [
+        "Material X"
+      ],
+      "identity_scope": [
+        "sample P"
+      ],
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "member_entity_ids": [
+        "p1-mat-x"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [
+        {
+          "sample": "P",
+          "member_entity_id": "p1-mat-x"
+        }
+      ],
+      "certainty": [
+        "stated"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Material X sample P",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "node_id": "n_e15dc9984b147c",
+      "type": "task",
+      "name": "Task U",
+      "aliases": [
+        "Task U"
+      ],
+      "identity_scope": [
+        "secondary synthetic processing task"
+      ],
+      "source_ids": [
+        "synthetic-secondary"
+      ],
+      "member_entity_ids": [
+        "p2-task-u"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [],
+      "certainty": [
+        "stated"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "for Task U",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "node_id": "n_e4a46aa6bfda71",
+      "type": "conclusion",
+      "name": "Conclusion A",
+      "aliases": [
+        "Conclusion A"
+      ],
+      "identity_scope": [
+        "Material X sample P under Condition C"
+      ],
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "member_entity_ids": [
+        "p1-conclusion-a"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [],
+      "certainty": [
+        "stated"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-003",
+          "quote": "support Conclusion A for Material X sample P under Condition C",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "node_id": "n_ff7c1381434c13",
+      "type": "material",
+      "name": "Material X",
+      "aliases": [
+        "Material X"
+      ],
+      "identity_scope": [
+        "sample S"
+      ],
+      "source_ids": [
+        "synthetic-secondary"
+      ],
+      "member_entity_ids": [
+        "p2-mat-x"
+      ],
+      "assertion_roles": [
+        "direct_author_claim"
+      ],
+      "attributes": [
+        {
+          "sample": "S",
+          "member_entity_id": "p2-mat-x"
+        }
+      ],
+      "certainty": [
+        "stated"
+      ],
+      "evidence": [
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "Material X sample S",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "edge_id": "e_12e757a866d3b2",
+      "type": "uses",
+      "head": "n_e15dc9984b147c",
+      "tail": "n_6fcd0933691d12",
+      "source_ids": [
+        "synthetic-secondary"
+      ],
+      "source_relation_ids": [
+        "r-008"
+      ],
+      "conditions": [
+        "secondary synthetic study",
+        "Material X sample S"
+      ],
+      "evidence_strength": "direct",
+      "assertion_role": "direct_author_claim",
+      "direction_verified": true,
+      "uncertainty": null,
+      "evidence": [
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "the method MA was applied to Material X sample S for Task U",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        }
+      ]
+    },
+    {
+      "edge_id": "e_1af1f448097e65",
+      "type": "supports",
+      "head": "n_2166c75f46dc09",
+      "tail": "n_e4a46aa6bfda71",
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "source_relation_ids": [
+        "r-006"
+      ],
+      "conditions": [
+        "Material X sample P under Condition C"
+      ],
+      "evidence_strength": "direct",
+      "assertion_role": "direct_author_claim",
+      "direction_verified": true,
+      "uncertainty": null,
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-003",
+          "quote": "These synthetic measurements support Conclusion A for Material X sample P under Condition C",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        }
+      ]
+    },
+    {
+      "edge_id": "e_3b6106f37d08b0",
+      "type": "outperforms",
+      "head": "n_6fcd0933691d12",
+      "tail": "n_7f1e8f72d2cdce",
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "source_relation_ids": [
+        "r-003"
+      ],
+      "conditions": [
+        "Metric Q",
+        "Condition C",
+        "synthetic-units: 90 versus 80"
+      ],
+      "evidence_strength": "direct",
+      "assertion_role": "direct_author_claim",
+      "direction_verified": true,
+      "uncertainty": null,
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Alpha outperformed Method Beta on Metric Q under Condition C. Method Alpha achieved 90 synthetic-units on Metric Q, and Method Beta achieved 80 synthetic-units on Metric Q under Condition C",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        }
+      ]
+    },
+    {
+      "edge_id": "e_6b23241eb55c06",
+      "type": "uses",
+      "head": "n_71f10526d88e34",
+      "tail": "n_6fcd0933691d12",
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "source_relation_ids": [
+        "r-001"
+      ],
+      "conditions": [
+        "primary synthetic study",
+        "Material X sample P"
+      ],
+      "evidence_strength": "direct",
+      "assertion_role": "direct_author_claim",
+      "direction_verified": true,
+      "uncertainty": null,
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Method Alpha (MA) was used to process Material X sample P for Task T",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        }
+      ]
+    },
+    {
+      "edge_id": "e_6f581786883302",
+      "type": "supports",
+      "head": "n_1813805c11464d",
+      "tail": "n_e4a46aa6bfda71",
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "source_relation_ids": [
+        "r-007"
+      ],
+      "conditions": [
+        "Material X sample P under Condition C"
+      ],
+      "evidence_strength": "direct",
+      "assertion_role": "direct_author_claim",
+      "direction_verified": true,
+      "uncertainty": null,
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-003",
+          "quote": "These synthetic measurements support Conclusion A for Material X sample P under Condition C",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        }
+      ]
+    },
+    {
+      "edge_id": "e_7aefe0bda92203",
+      "type": "measures",
+      "head": "n_6fcd0933691d12",
+      "tail": "n_535acfa735e8b1",
+      "source_ids": [
+        "synthetic-secondary"
+      ],
+      "source_relation_ids": [
+        "r-010"
+      ],
+      "conditions": [
+        "Condition D"
+      ],
+      "evidence_strength": "direct",
+      "assertion_role": "direct_author_claim",
+      "direction_verified": true,
+      "uncertainty": null,
+      "evidence": [
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-102",
+          "quote": "Method MA yielded 75 synthetic-units on Metric Q under Condition D",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        }
+      ]
+    },
+    {
+      "edge_id": "e_c05df89deb8d6a",
+      "type": "uses",
+      "head": "n_e15dc9984b147c",
+      "tail": "n_ff7c1381434c13",
+      "source_ids": [
+        "synthetic-secondary"
+      ],
+      "source_relation_ids": [
+        "r-009"
+      ],
+      "conditions": [
+        "secondary synthetic study"
+      ],
+      "evidence_strength": "direct",
+      "assertion_role": "direct_author_claim",
+      "direction_verified": true,
+      "uncertainty": null,
+      "evidence": [
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "Material X sample S for Task U",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        }
+      ]
+    },
+    {
+      "edge_id": "e_e2164c30b809b0",
+      "type": "uses",
+      "head": "n_71f10526d88e34",
+      "tail": "n_cc6b476232fc62",
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "source_relation_ids": [
+        "r-002"
+      ],
+      "conditions": [
+        "primary synthetic study"
+      ],
+      "evidence_strength": "direct",
+      "assertion_role": "direct_author_claim",
+      "direction_verified": true,
+      "uncertainty": null,
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "was used to process Material X sample P for Task T",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        }
+      ]
+    },
+    {
+      "edge_id": "e_e8e15c172532a9",
+      "type": "measures",
+      "head": "n_7f1e8f72d2cdce",
+      "tail": "n_1813805c11464d",
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "source_relation_ids": [
+        "r-005"
+      ],
+      "conditions": [
+        "Condition C"
+      ],
+      "evidence_strength": "direct",
+      "assertion_role": "direct_author_claim",
+      "direction_verified": true,
+      "uncertainty": null,
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Beta achieved 80 synthetic-units on Metric Q under Condition C",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        }
+      ]
+    },
+    {
+      "edge_id": "e_f80ea5a74ae59f",
+      "type": "measures",
+      "head": "n_6fcd0933691d12",
+      "tail": "n_2166c75f46dc09",
+      "source_ids": [
+        "synthetic-primary"
+      ],
+      "source_relation_ids": [
+        "r-004"
+      ],
+      "conditions": [
+        "Condition C"
+      ],
+      "evidence_strength": "direct",
+      "assertion_role": "direct_author_claim",
+      "direction_verified": true,
+      "uncertainty": null,
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Alpha achieved 90 synthetic-units on Metric Q",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        }
+      ]
+    }
+  ],
+  "alignment_decisions": [
+    {
+      "entity_ids": [
+        "p1-ma",
+        "p2-ma"
+      ],
+      "decision": "merge",
+      "basis": "reviewed_cross_source_alias",
+      "justification": "Only the general method concept is merged: primary p-001 explicitly binds Method Alpha to MA; secondary p-101 uses MA. Sample-specific nodes and all measurements remain scoped.",
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Method Alpha (MA) was used",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "the method MA was applied",
+          "assertion_role": "direct_author_claim"
+        }
+      ],
+      "automatic": false
+    },
+    {
+      "entity_ids": [
+        "p1-mat-x",
+        "p2-mat-x"
+      ],
+      "decision": "keep_separate",
+      "basis": "same_name_different_scope",
+      "justification": "Primary p-001 identifies sample P whereas secondary p-101 identifies sample S; the shared generic name does not establish an identical physical sample.",
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Material X sample P",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "Material X sample S",
+          "assertion_role": "direct_author_claim"
+        }
+      ],
+      "automatic": false
+    },
+    {
+      "entity_ids": [
+        "p1-q80",
+        "p1-q90",
+        "p2-q75"
+      ],
+      "decision": "keep_separate",
+      "basis": "same_name_different_scope",
+      "justification": "The three metric occurrences report different subjects/values/conditions in p-002 and p-102 and must remain distinct observations.",
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Beta achieved 80 synthetic-units on Metric Q under Condition C",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Alpha achieved 90 synthetic-units on Metric Q",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-102",
+          "quote": "Method MA yielded 75 synthetic-units on Metric Q under Condition D",
+          "assertion_role": "direct_author_claim"
+        }
+      ],
+      "automatic": false
+    }
+  ],
+  "conflicts": [
+    {
+      "entity_ids": [
+        "p1-mat-x",
+        "p2-mat-x"
+      ],
+      "decision": "keep_separate",
+      "basis": "same_name_different_scope",
+      "justification": "Primary p-001 identifies sample P whereas secondary p-101 identifies sample S; the shared generic name does not establish an identical physical sample.",
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Material X sample P",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "Material X sample S",
+          "assertion_role": "direct_author_claim"
+        }
+      ],
+      "automatic": false
+    },
+    {
+      "entity_ids": [
+        "p1-q80",
+        "p1-q90",
+        "p2-q75"
+      ],
+      "decision": "keep_separate",
+      "basis": "same_name_different_scope",
+      "justification": "The three metric occurrences report different subjects/values/conditions in p-002 and p-102 and must remain distinct observations.",
+      "evidence": [
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Beta achieved 80 synthetic-units on Metric Q under Condition C",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Alpha achieved 90 synthetic-units on Metric Q",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-102",
+          "quote": "Method MA yielded 75 synthetic-units on Metric Q under Condition D",
+          "assertion_role": "direct_author_claim"
+        }
+      ],
+      "automatic": false
+    }
+  ],
+  "queries": [
+    {
+      "query_id": "q1_entity_lookup",
+      "template": "entity_lookup",
+      "parameters": {
+        "q": "Method Alpha"
+      },
+      "executed_at": "2026-12-12T15:07:15+00:00",
+      "execution_engine": "query_graph.py deterministic in-memory traversal",
+      "status": "answered",
+      "explanation": "Query executed against graph.json.",
+      "answer": [
+        {
+          "node_id": "n_6fcd0933691d12",
+          "name": "Method Alpha",
+          "type": "method",
+          "source_ids": [
+            "synthetic-primary",
+            "synthetic-secondary"
+          ],
+          "aliases": [
+            "MA",
+            "Method Alpha"
+          ]
+        }
+      ],
+      "matched_node_count": 1,
+      "matched_edge_count": 0,
+      "subgraph_path": "query-subgraphs/q1_entity_lookup.json",
+      "supporting_evidence": [
+        {
+          "owner_kind": "node",
+          "owner_id": "n_6fcd0933691d12",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Method Alpha (MA) was used",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_6fcd0933691d12",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "the method MA was applied",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "query_id": "q2_neighborhood",
+      "template": "neighborhood",
+      "parameters": {
+        "entity_id": "n_6fcd0933691d12",
+        "direction": "both"
+      },
+      "executed_at": "2026-12-12T15:07:15+00:00",
+      "execution_engine": "query_graph.py deterministic in-memory traversal",
+      "status": "answered",
+      "explanation": "Query executed against graph.json.",
+      "answer": [
+        {
+          "edge_id": "e_12e757a866d3b2",
+          "type": "uses",
+          "head": "n_e15dc9984b147c",
+          "tail": "n_6fcd0933691d12"
+        },
+        {
+          "edge_id": "e_3b6106f37d08b0",
+          "type": "outperforms",
+          "head": "n_6fcd0933691d12",
+          "tail": "n_7f1e8f72d2cdce"
+        },
+        {
+          "edge_id": "e_6b23241eb55c06",
+          "type": "uses",
+          "head": "n_71f10526d88e34",
+          "tail": "n_6fcd0933691d12"
+        },
+        {
+          "edge_id": "e_7aefe0bda92203",
+          "type": "measures",
+          "head": "n_6fcd0933691d12",
+          "tail": "n_535acfa735e8b1"
+        },
+        {
+          "edge_id": "e_f80ea5a74ae59f",
+          "type": "measures",
+          "head": "n_6fcd0933691d12",
+          "tail": "n_2166c75f46dc09"
+        }
+      ],
+      "matched_node_count": 6,
+      "matched_edge_count": 5,
+      "subgraph_path": "query-subgraphs/q2_neighborhood.json",
+      "supporting_evidence": [
+        {
+          "owner_kind": "edge",
+          "owner_id": "e_12e757a866d3b2",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "the method MA was applied to Material X sample S for Task U",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        },
+        {
+          "owner_kind": "edge",
+          "owner_id": "e_3b6106f37d08b0",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Alpha outperformed Method Beta on Metric Q under Condition C. Method Alpha achieved 90 synthetic-units on Metric Q, and Method Beta achieved 80 synthetic-units on Metric Q under Condition C",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        },
+        {
+          "owner_kind": "edge",
+          "owner_id": "e_6b23241eb55c06",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Method Alpha (MA) was used to process Material X sample P for Task T",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        },
+        {
+          "owner_kind": "edge",
+          "owner_id": "e_7aefe0bda92203",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-102",
+          "quote": "Method MA yielded 75 synthetic-units on Metric Q under Condition D",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        },
+        {
+          "owner_kind": "edge",
+          "owner_id": "e_f80ea5a74ae59f",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Alpha achieved 90 synthetic-units on Metric Q",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_2166c75f46dc09",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Alpha achieved 90 synthetic-units on Metric Q",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_535acfa735e8b1",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-102",
+          "quote": "Method MA yielded 75 synthetic-units on Metric Q under Condition D",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_6fcd0933691d12",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Method Alpha (MA) was used",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_6fcd0933691d12",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "the method MA was applied",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_71f10526d88e34",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "for Task T",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_7f1e8f72d2cdce",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Beta achieved 80 synthetic-units",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_e15dc9984b147c",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "for Task U",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "query_id": "q3_relation_filter",
+      "template": "relation_filter",
+      "parameters": {
+        "type": "uses"
+      },
+      "executed_at": "2026-12-12T15:07:15+00:00",
+      "execution_engine": "query_graph.py deterministic in-memory traversal",
+      "status": "answered",
+      "explanation": "Query executed against graph.json.",
+      "answer": [
+        {
+          "edge_id": "e_12e757a866d3b2",
+          "type": "uses",
+          "head": "n_e15dc9984b147c",
+          "tail": "n_6fcd0933691d12",
+          "conditions": [
+            "secondary synthetic study",
+            "Material X sample S"
+          ]
+        },
+        {
+          "edge_id": "e_6b23241eb55c06",
+          "type": "uses",
+          "head": "n_71f10526d88e34",
+          "tail": "n_6fcd0933691d12",
+          "conditions": [
+            "primary synthetic study",
+            "Material X sample P"
+          ]
+        },
+        {
+          "edge_id": "e_c05df89deb8d6a",
+          "type": "uses",
+          "head": "n_e15dc9984b147c",
+          "tail": "n_ff7c1381434c13",
+          "conditions": [
+            "secondary synthetic study"
+          ]
+        },
+        {
+          "edge_id": "e_e2164c30b809b0",
+          "type": "uses",
+          "head": "n_71f10526d88e34",
+          "tail": "n_cc6b476232fc62",
+          "conditions": [
+            "primary synthetic study"
+          ]
+        }
+      ],
+      "matched_node_count": 5,
+      "matched_edge_count": 4,
+      "subgraph_path": "query-subgraphs/q3_relation_filter.json",
+      "supporting_evidence": [
+        {
+          "owner_kind": "edge",
+          "owner_id": "e_12e757a866d3b2",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "the method MA was applied to Material X sample S for Task U",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        },
+        {
+          "owner_kind": "edge",
+          "owner_id": "e_6b23241eb55c06",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Method Alpha (MA) was used to process Material X sample P for Task T",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        },
+        {
+          "owner_kind": "edge",
+          "owner_id": "e_c05df89deb8d6a",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "Material X sample S for Task U",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        },
+        {
+          "owner_kind": "edge",
+          "owner_id": "e_e2164c30b809b0",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "was used to process Material X sample P for Task T",
+          "assertion_role": "direct_author_claim",
+          "strength": "direct"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_6fcd0933691d12",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Method Alpha (MA) was used",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_6fcd0933691d12",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "the method MA was applied",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_71f10526d88e34",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "for Task T",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_cc6b476232fc62",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-001",
+          "quote": "Material X sample P",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_e15dc9984b147c",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "for Task U",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_ff7c1381434c13",
+          "source_id": "synthetic-secondary",
+          "paragraph_id": "p-101",
+          "quote": "Material X sample S",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    },
+    {
+      "query_id": "q_unknown_pair",
+      "template": "pair_relation",
+      "parameters": {
+        "head": "n_1813805c11464d",
+        "tail": "n_2166c75f46dc09",
+        "type": "outperforms"
+      },
+      "executed_at": "2026-12-12T15:07:15+00:00",
+      "execution_engine": "query_graph.py deterministic in-memory traversal",
+      "status": "undetermined",
+      "explanation": "No asserted edge of this directed type exists in the validated graph; this is not evidence that the papers deny the relation.",
+      "answer": [],
+      "matched_node_count": 2,
+      "matched_edge_count": 0,
+      "subgraph_path": "query-subgraphs/q_unknown_pair.json",
+      "supporting_evidence": [
+        {
+          "owner_kind": "node",
+          "owner_id": "n_1813805c11464d",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Beta achieved 80 synthetic-units on Metric Q under Condition C",
+          "assertion_role": "direct_author_claim"
+        },
+        {
+          "owner_kind": "node",
+          "owner_id": "n_2166c75f46dc09",
+          "source_id": "synthetic-primary",
+          "paragraph_id": "p-002",
+          "quote": "Method Alpha achieved 90 synthetic-units on Metric Q",
+          "assertion_role": "direct_author_claim"
+        }
+      ]
+    }
+  ],
+  "evidence_index": [
+    {
+      "owner_kind": "node",
+      "owner_id": "n_1813805c11464d",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-002",
+      "quote": "Method Beta achieved 80 synthetic-units on Metric Q under Condition C",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_2166c75f46dc09",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-002",
+      "quote": "Method Alpha achieved 90 synthetic-units on Metric Q",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_535acfa735e8b1",
+      "source_id": "synthetic-secondary",
+      "paragraph_id": "p-102",
+      "quote": "Method MA yielded 75 synthetic-units on Metric Q under Condition D",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_653755097e4327",
+      "source_id": "synthetic-secondary",
+      "paragraph_id": "p-103",
+      "quote": "Conclusion B was stated as provisional",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_6fcd0933691d12",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-001",
+      "quote": "Method Alpha (MA) was used",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_6fcd0933691d12",
+      "source_id": "synthetic-secondary",
+      "paragraph_id": "p-101",
+      "quote": "the method MA was applied",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_71f10526d88e34",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-001",
+      "quote": "for Task T",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_7f1e8f72d2cdce",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-002",
+      "quote": "Method Beta achieved 80 synthetic-units",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_cc6b476232fc62",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-001",
+      "quote": "Material X sample P",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_e15dc9984b147c",
+      "source_id": "synthetic-secondary",
+      "paragraph_id": "p-101",
+      "quote": "for Task U",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_e4a46aa6bfda71",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-003",
+      "quote": "support Conclusion A for Material X sample P under Condition C",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "node",
+      "owner_id": "n_ff7c1381434c13",
+      "source_id": "synthetic-secondary",
+      "paragraph_id": "p-101",
+      "quote": "Material X sample S",
+      "assertion_role": "direct_author_claim"
+    },
+    {
+      "owner_kind": "edge",
+      "owner_id": "e_12e757a866d3b2",
+      "source_id": "synthetic-secondary",
+      "paragraph_id": "p-101",
+      "quote": "the method MA was applied to Material X sample S for Task U",
+      "assertion_role": "direct_author_claim",
+      "strength": "direct"
+    },
+    {
+      "owner_kind": "edge",
+      "owner_id": "e_1af1f448097e65",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-003",
+      "quote": "These synthetic measurements support Conclusion A for Material X sample P under Condition C",
+      "assertion_role": "direct_author_claim",
+      "strength": "direct"
+    },
+    {
+      "owner_kind": "edge",
+      "owner_id": "e_3b6106f37d08b0",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-002",
+      "quote": "Method Alpha outperformed Method Beta on Metric Q under Condition C. Method Alpha achieved 90 synthetic-units on Metric Q, and Method Beta achieved 80 synthetic-units on Metric Q under Condition C",
+      "assertion_role": "direct_author_claim",
+      "strength": "direct"
+    },
+    {
+      "owner_kind": "edge",
+      "owner_id": "e_6b23241eb55c06",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-001",
+      "quote": "Method Alpha (MA) was used to process Material X sample P for Task T",
+      "assertion_role": "direct_author_claim",
+      "strength": "direct"
+    },
+    {
+      "owner_kind": "edge",
+      "owner_id": "e_6f581786883302",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-003",
+      "quote": "These synthetic measurements support Conclusion A for Material X sample P under Condition C",
+      "assertion_role": "direct_author_claim",
+      "strength": "direct"
+    },
+    {
+      "owner_kind": "edge",
+      "owner_id": "e_7aefe0bda92203",
+      "source_id": "synthetic-secondary",
+      "paragraph_id": "p-102",
+      "quote": "Method MA yielded 75 synthetic-units on Metric Q under Condition D",
+      "assertion_role": "direct_author_claim",
+      "strength": "direct"
+    },
+    {
+      "owner_kind": "edge",
+      "owner_id": "e_c05df89deb8d6a",
+      "source_id": "synthetic-secondary",
+      "paragraph_id": "p-101",
+      "quote": "Material X sample S for Task U",
+      "assertion_role": "direct_author_claim",
+      "strength": "direct"
+    },
+    {
+      "owner_kind": "edge",
+      "owner_id": "e_e2164c30b809b0",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-001",
+      "quote": "was used to process Material X sample P for Task T",
+      "assertion_role": "direct_author_claim",
+      "strength": "direct"
+    },
+    {
+      "owner_kind": "edge",
+      "owner_id": "e_e8e15c172532a9",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-002",
+      "quote": "Method Beta achieved 80 synthetic-units on Metric Q under Condition C",
+      "assertion_role": "direct_author_claim",
+      "strength": "direct"
+    },
+    {
+      "owner_kind": "edge",
+      "owner_id": "e_f80ea5a74ae59f",
+      "source_id": "synthetic-primary",
+      "paragraph_id": "p-002",
+      "quote": "Method Alpha achieved 90 synthetic-units on Metric Q",
+      "assertion_role": "direct_author_claim",
+      "strength": "direct"
+    }
+  ],
+  "uncertainties": [],
+  "change_records": [
+    {
+      "operation": "baseline_created",
+      "reason": "No previous graph was supplied; no incremental preservation claim is made."
+    }
+  ],
+  "limitations": [
+    "Only supplied original text is evidence; external knowledge is not used to complete missing facts.",
+    "Empty or undetermined query results do not establish literature-level absence."
+  ],
+  "report_path": "report.md"
+}

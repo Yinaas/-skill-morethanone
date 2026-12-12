@@ -1,0 +1,10 @@
+{
+  "decisions": [
+    {
+      "entity_ids": ["REPLACE_local_entity_id_1", "REPLACE_local_entity_id_2"],
+      "decision": "merge | keep_separate | undetermined",
+      "basis": "explicit_full_name_abbreviation | explicit_alias_in_text | exact_typed_name_same_scope | reviewed_cross_source_alias | same_name_different_scope | homonym_or_distinct_instance | insufficient_evidence",
+      "justification": "REPLACE with evidence-specific reason, including source and scope; never use name similarity alone for a cross-paper merge"
+    }
+  ]
+}

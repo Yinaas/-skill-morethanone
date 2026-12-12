@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidence.schema.json",
+  "title": "Evidence object",
+  "type": "object",
+  "required": ["source_id", "paragraph_id", "quote"],
+  "properties": {
+    "source_id": {"type": "string", "minLength": 1},
+    "paragraph_id": {"type": "string", "minLength": 1},
+    "quote": {"type": "string", "minLength": 3},
+    "section": {"type": ["string", "null"]},
+    "assertion_role": {"enum": ["direct_author_claim", "authors_report_about_others", "quoted_or_background", "unclear"]},
+    "strength": {"enum": ["direct", "secondary", "tentative", "co_occurrence_only"]}
+  },
+  "additionalProperties": true,
+  "description": "A quote must be a substring of the referenced organization JATS paragraph after whitespace normalization. paragraph_id is not a PDF page number."
+}

@@ -1,0 +1,12 @@
+{
+  "source_id": "synthetic-primary",
+  "title": "Synthetic primary material — not a real publication",
+  "doi": "10.0000/synthetic.primary",
+  "authors": ["Example Author P"],
+  "paragraphs": [
+    {"paragraph_id": "p-001", "section": "Methods", "text": "In this synthetic study, Method Alpha (MA) was used to process Material X sample P for Task T."},
+    {"paragraph_id": "p-002", "section": "Results", "text": "Method Alpha outperformed Method Beta on Metric Q under Condition C. Method Alpha achieved 90 synthetic-units on Metric Q, and Method Beta achieved 80 synthetic-units on Metric Q under Condition C."},
+    {"paragraph_id": "p-003", "section": "Discussion", "text": "These synthetic measurements support Conclusion A for Material X sample P under Condition C."}
+  ],
+  "synthetic": true
+}
