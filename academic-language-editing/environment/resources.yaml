@@ -1,0 +1,13 @@
+resources:
+  - name: academic-language-editing-skill
+    path: /skills/weekly-skill/SKILL.md
+    description: Preinstalled evaluator entry point for the submitted academic language editing Skill; no download or installation is required.
+  - name: controlled-editing-rules
+    path: /skills/weekly-skill/references/editing-rules.md
+    description: Preinstalled controlled rule library cited by edit reasons and semantic checks.
+  - name: preservation-audit-script
+    path: /skills/weekly-skill/scripts/audit_preservation.py
+    description: Preinstalled optional Python 3 standard-library audit script; failure falls back to the manual comparison protocol in SKILL.md.
+  - name: minimal-interface-example
+    path: /skills/weekly-skill/examples/minimal-example.md
+    description: Synthetic interface example bundled with the Skill; it is not an official test case or prepared answer.
