@@ -1,0 +1,78 @@
+version: "1.0.0"
+resource_root: "."
+runtime:
+  network_required: false
+  input_case: "/input/case.json"
+  input_task: "/input/task.md"
+  work_directory: "/app/work"
+  output_result: "/app/output/result.json"
+  installation_target_expected_by_evaluator: "/skills/weekly-skill"
+  supported_platforms: ["Linux with Bash and Python 3.10+"]
+  resource_limits:
+    model_requests_per_case: 64
+    wall_seconds_per_case: 900
+    model_response_tokens_including_reasoning: 16384
+    pipeline_soft_model_request_budget: 32
+dependencies:
+  - name: python3
+    type: preinstalled_runtime
+    version: "3.10 or newer"
+    required: true
+    purpose: Standard-library pipeline, verification, QC, and validation.
+  - name: pymupdf
+    type: python_package
+    import_names: [pymupdf, fitz]
+    tested_version: "installed in authoring self-test; runtime should use the pinned image version"
+    required: false
+    install: "python3 -m pip install pymupdf"
+    purpose: Preferred PDF text-layer/metadata/image extraction; no network use at run time after installation.
+  - name: pypdf
+    type: python_package
+    required: false
+    install: "python3 -m pip install pypdf"
+    purpose: First fallback when PyMuPDF is unavailable or fails.
+  - name: poppler-utils
+    type: system_package
+    executable: pdftotext
+    tested_version: "24.02.0"
+    required: false
+    install_debian: "apt-get install poppler-utils"
+    purpose: Second text-layer fallback using Poppler reading-order analysis.
+  - name: jsonschema
+    type: python_package
+    required: false
+    install: "python3 -m pip install jsonschema"
+    purpose: Additional draft-2020-12 validation. validate_result.py retains full standard-library structural checks without it.
+  - name: bash
+    type: preinstalled_runtime
+    required: true
+    purpose: run_pipeline.sh orchestration.
+bundled_resources:
+  - path: "../resources/relation_vocabulary.yaml"
+    kind: controlled_vocabulary
+    source: Author-defined task vocabulary, version 1.0.0.
+  - path: "../resources/qc_checklist.yaml"
+    kind: quality_rules
+    source: Author-defined deterministic QC and exception rules.
+  - path: "../resources/confidence_rubric.yaml"
+    kind: confidence_rules
+    source: Author-defined evidence-strength rubric.
+  - path: "../resources/result.schema.json"
+    kind: json_schema
+    source: Author-defined draft-2020-12 schema with dynamic contract fields allowed.
+  - path: "../examples/sample_assertions_20.json"
+    kind: reusable_real_paper_examples
+    source: Wilkinson et al., Scientific Data 2016, DOI 10.1038/sdata.2016.18, CC BY 4.0 as printed in the original PDF.
+  - path: "../examples/fair_verification_corpus.txt"
+    kind: verification_corpus
+    source: Text extracted from the above open-access PDF with pdftotext 24.02.0; NFC and whitespace-folded, with physical-page markers.
+usage_conditions:
+  - Supply actual local PDF material; do not use a filename or label as paper content.
+  - If neither extractor yields sufficient text, return cannot_determine/NO_TEXT_LAYER unless real OCR output is separately available.
+  - OCR engines are not bundled. Do not claim OCR execution merely because a PDF contains images.
+  - Figure/table extraction is limited to detected captions and embedded-image placement unless an available runtime tool actually reads the visual region.
+  - Skills are installed before evaluation; install Python dependencies during image/preparation, not by requesting network access during a timed case.
+maintenance:
+  skill_version: "nanopub-deterministic-1.0.0"
+  update_rule: Increment skill_version when schemas, ID normalization, locators, vocabularies, or deterministic verification semantics change. Re-run all self-tests and update examples in the same revision.
+  no_credentials: No account tokens, passwords, API keys, or private runtime paths are required or bundled.

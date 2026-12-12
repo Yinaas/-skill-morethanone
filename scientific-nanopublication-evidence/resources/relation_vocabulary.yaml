@@ -1,0 +1,154 @@
+version: "1.0.0"
+purpose: >-
+  Closed relation inventory for atomic scientific assertions. Preserve the source
+  verb in relation_raw. Choose the weakest relation fully licensed by the quote;
+  never infer direction from domain priors.
+entity_type_guidance: >-
+  Use gene, drug, disease, method, metric, material, organism, or other when the
+  case requires that compact inventory. The JSON representation also permits a
+  precise ontology label (for example publication or metadata); unknown is null.
+relations:
+  reports:
+    definition: A source explicitly communicates an observation or finding without licensing a stronger mechanism.
+    triggers_en: [report, describe, observe, find, show, state]
+    triggers_zh: [报告, 描述, 观察到, 发现, 表明]
+    positive_example: "The authors report X in cohort Y."
+    negative_example: "X causes Y; use causes if the causal statement is explicit."
+    mapping_rule: Default for explicit findings when no more specific relation applies.
+  causes:
+    definition: The subject explicitly produces or contributes to the object outcome.
+    triggers_en: [cause, induce, lead to, result in, drive, mediate]
+    triggers_zh: [导致, 引起, 促成, 驱动, 介导]
+    positive_example: "A caused B in the mouse model."
+    negative_example: "A preceded B; temporal order alone is not causes."
+    mapping_rule: Require an explicit causal predicate and retain causal qualifier/hedging.
+  increases:
+    definition: The subject raises the object level, rate, magnitude, probability, or activity.
+    triggers_en: [increase, increased, elevate, enhance, raise, upregulate, improve]
+    triggers_zh: [增加, 升高, 提升, 上调, 改善]
+    positive_example: "A increased B by 20% under condition C."
+    negative_example: "A was higher than B; use outperforms only for performance, otherwise reports."
+    mapping_rule: Subject is the agent or compared arm acting on the object; set direction=increase.
+  decreases:
+    definition: The subject lowers the object level, rate, magnitude, probability, or activity.
+    triggers_en: [decrease, reduce, lower, suppress, downregulate, attenuate]
+    triggers_zh: [减少, 降低, 下降, 抑制性下调, 减弱]
+    positive_example: "A reduced B from baseline."
+    negative_example: "No significant reduction was detected; preserve negation, not a positive decrease."
+    mapping_rule: Use decreases for an explicit reduction; inhibitory binding alone is insufficient.
+  correlates_with:
+    definition: A statistical or reported association is stated without a causal claim.
+    triggers_en: [correlate, associate, covary, related to, linked with]
+    triggers_zh: [相关, 关联, 共变, 相联系]
+    positive_example: "A correlated positively with B (r=0.4)."
+    negative_example: "A activated B; use activates."
+    mapping_rule: Preserve sign, effect estimate, interval, cohort, and significance in qualifiers/object.
+  no_association:
+    definition: The study reports absence of a detected association within its design and statistical scope.
+    triggers_en: [no association, not associated, no correlation, unrelated]
+    triggers_zh: [无关联, 未见相关, 没有相关性]
+    positive_example: "No association between A and B was observed in cohort C."
+    negative_example: "The association disappeared after adjustment; use no_association with adjusted condition."
+    mapping_rule: Do not translate failure to detect into universal absence; set negation=true.
+  outperforms:
+    definition: The subject performs better than the object comparator on a stated metric and condition.
+    triggers_en: [outperform, superior, better than, exceed, surpass]
+    triggers_zh: [优于, 超过, 表现更好, 胜于]
+    positive_example: "Model A outperformed model B on F1 in dataset C."
+    negative_example: "A achieved 90% accuracy with no stated comparator; use measured_as."
+    mapping_rule: The comparator is object and the metric/dataset must remain in qualifiers or object context.
+  equivalent_to:
+    definition: Two entities, interventions, or results are stated to be equivalent or not meaningfully different within scope.
+    triggers_en: [equivalent, equal to, same as, comparable, noninferior]
+    triggers_zh: [等同于, 相等, 相当, 非劣于]
+    positive_example: "A was equivalent to B under protocol C."
+    negative_example: "A similar trend is not proof of equivalence."
+    mapping_rule: Preserve equivalence margin and noninferiority scope; do not equate non-significance with equivalence.
+  inhibits:
+    definition: The subject explicitly inhibits a target, process, or activity.
+    triggers_en: [inhibit, block, antagonize, suppress]
+    triggers_zh: [抑制, 阻断, 拮抗]
+    positive_example: "A inhibited kinase B at dose D."
+    negative_example: "A lowered outcome B without an inhibitory mechanism; use decreases."
+    mapping_rule: Target is object; retain dose, assay, system, and magnitude.
+  activates:
+    definition: The subject explicitly activates a target, pathway, or process.
+    triggers_en: [activate, agonize, stimulate, trigger]
+    triggers_zh: [激活, 激动, 刺激, 触发]
+    positive_example: "A activated receptor B in cells C."
+    negative_example: "A increased B expression; use increases unless activation is explicit."
+    mapping_rule: Preserve direct versus downstream activation and experimental condition.
+  binds:
+    definition: The subject physically binds or directly interacts with the object.
+    triggers_en: [bind, bind to, ligate, interact physically, affinity for]
+    triggers_zh: [结合, 键合, 亲和结合, 物理互作]
+    positive_example: "A bound B with Kd=5 nM."
+    negative_example: "A regulates B; binding is not thereby established."
+    mapping_rule: Record affinity in value/unit or qualifiers and retain assay condition.
+  expresses:
+    definition: A biological source expresses a gene, transcript, protein, or marker.
+    triggers_en: [express, transcribe, produce protein, positive for]
+    triggers_zh: [表达, 转录表达, 产生蛋白, 阳性表达]
+    positive_example: "Cell type A expressed marker B."
+    negative_example: "B was detected in tissue A without an expression claim; use located_in or reports."
+    mapping_rule: Subject is the expressing biological source; object is the expressed entity.
+  located_in:
+    definition: An entity is explicitly located in a tissue, compartment, material, dataset, or document component.
+    triggers_en: [located in, localize to, reside in, found in, present in]
+    triggers_zh: [位于, 定位于, 存在于, 见于]
+    positive_example: "Protein A localized to nucleus B."
+    negative_example: "A and B co-occurred without a location relation."
+    mapping_rule: Object is the location; preserve subcellular or anatomical qualifiers.
+  part_of:
+    definition: The subject is explicitly a component, member, or subset of the object whole.
+    triggers_en: [part of, component of, member of, belongs to, subset of]
+    triggers_zh: [属于, 是...的一部分, 组成于, 子集]
+    positive_example: "Principle A is part of framework B."
+    negative_example: "A uses B or A relates to B; neither entails part_of."
+    mapping_rule: Membership must be explicit, not inferred from shared acronyms.
+  has_property:
+    definition: The subject has a stated attribute, role, requirement, or qualitative property.
+    triggers_en: [has property, is, require, exhibit, characterized by, enables]
+    triggers_zh: [具有, 具有属性, 需要, 表现为, 使得能够]
+    positive_example: "Material A has property B under condition C."
+    negative_example: "A causes B; use the more specific causes."
+    mapping_rule: Use for descriptive properties not licensed for a narrower relation.
+  measured_as:
+    definition: An entity or intervention has a reported quantitative or categorical measurement.
+    triggers_en: [measured, was, were, yielded, reached, achieved, value of]
+    triggers_zh: [测得, 为, 达到, 取得了, 数值是]
+    positive_example: "Method A achieved 92% accuracy on dataset B."
+    negative_example: "A improved accuracy relative to B; use outperforms or increases."
+    mapping_rule: Put numeric result in object.value/unit and retain metric, denominator, and uncertainty.
+  treats:
+    definition: The subject is explicitly used to treat or prevent a disease or condition.
+    triggers_en: [treat, therapy for, therapeutic, prevent disease, prophylaxis]
+    triggers_zh: [治疗, 用于治疗, 预防, 防治]
+    positive_example: "Drug A treated disease B in patients C."
+    negative_example: "Drug A reduced biomarker B; do not infer clinical treatment efficacy."
+    mapping_rule: Object is condition; distinguish treatment use from demonstrated clinical benefit.
+  predicts:
+    definition: The subject predicts, forecasts, or stratifies the object outcome in an stated evaluation scope.
+    triggers_en: [predict, forecast, anticipate, prognostic, classify]
+    triggers_zh: [预测, 预示, 预后预测, 分层预测]
+    positive_example: "Marker A predicted outcome B with AUC C."
+    negative_example: "A correlated with B without a predictive evaluation."
+    mapping_rule: Retain cohort, validation set, prediction horizon, and performance metric.
+  contradicts:
+    definition: The subject evidence or assertion explicitly conflicts with the object evidence or assertion in the same supplied material.
+    triggers_en: [contradict, conflict with, inconsistent with, contrary to]
+    triggers_zh: [矛盾, 冲突, 不一致, 相反于]
+    positive_example: "Result A contradicted the earlier statement B."
+    negative_example: "Different conditions produce different results; conditional difference alone is not contradiction."
+    mapping_rule: Keep both source quotes and add CONFLICTING_EVIDENCE uncertainty; never silently pick one.
+  inferred_from:
+    definition: An agent-derived relation is explicitly reasoned from supplied direct evidence rather than stated verbatim.
+    triggers_en: [therefore inferred, implies, deduced from, consistent with inference]
+    triggers_zh: [据此推断, 可推得, 推理自, 推论]
+    positive_example: "B decreases C is inferred from the explicitly stated causal chain A activates B and B mediates C."
+    negative_example: "The paper explicitly says X causes Y; use causes with direct evidence instead."
+    mapping_rule: Use only with linked_from and an inference chain in confidence.rationale; confidence must be low.
+normalization:
+  relation_raw: Preserve the exact surface verb or compact verb phrase; do not discard hedges.
+  negation: Negation is independent of relation; never map no significant effect to decreases or no_association unless stated.
+  fallback: If no entry covers the statement, use reports or mark partial for agent review; never invent a new closed relation.

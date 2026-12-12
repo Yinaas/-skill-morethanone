@@ -1,0 +1,43 @@
+version: "1.0.0"
+meaning: Confidence describes evidential and extraction support, not statistical significance or probability that the scientific claim is universally true.
+levels:
+  high:
+    requirements:
+      - status=success
+      - at least one direct evidence item with evidence_type=direct
+      - every retained evidence quote verified=true against the normalized corpus
+      - the supporting direct quote is minimal_sufficient and independently establishes subject, relation, object, direction, negation, and qualifiers
+      - source locators and required provenance are complete
+      - confidence.rationale identifies why the direct quote is sufficient
+      - no unresolved atomicity, subject, relation, conflict, or provenance QC flag
+    exclusions:
+      - OCR-only or unreadable source text
+      - partial or scattered evidence
+      - indirect inference
+      - unresolved pronoun, layout, figure value, or entity ambiguity
+    rationale_example: "One verified direct sentence names A as the agent and B as the decreased outcome and retains the cohort, dose, and 30% magnitude."
+  medium:
+    requirements:
+      - The principal relation is supported but evidence is scattered across continuous passages, a qualifier remains partly implicit, caption/figure/table readout needs visual context, or source parsing has limited uncertainty.
+      - All available evidence is preserved with locators and every limitation is named in rationale or uncertainty.
+      - A hedged author conclusion may be medium even with a direct quote; keep polarity/hedging in the assertion and rationale.
+    exclusions:
+      - No material evidence
+      - Fabricated or unverifiable quotation presented as verified
+    rationale_example: "Two verified passages jointly establish the population and effect; sufficiency=scattered and neither passage alone contains all qualifiers."
+  low:
+    requirements:
+      - only indirect_inference evidence supports the assertion, or the referent/support remains materially incomplete
+      - indirect inference includes linked_from and a human-readable inference chain in confidence.rationale
+      - unresolved items are explicit and status is not represented as an unqualified success
+    exclusions:
+      - Low confidence must not be used to launder a claim that has no material support; move such candidates to EVIDENCE_NOT_FOUND instead.
+    rationale_example: "Inferred from a-db123456 and a-e789abcd: the text states A activates B and B decreases C, but never states the combined causal relation directly."
+automatic_caps:
+  scattered_or_partial_evidence: medium
+  author_hedging_or_limited_layout: medium
+  OCR_or_unreadable_figure_readout: medium_at_best_and_partial_until_reviewed
+  indirect_inference: low
+  EVIDENCE_NOT_FOUND: low
+  CONFLICTING_EVIDENCE: low_or_medium_with_conflict_record
+validation: qc_check.py rejects high when deterministic eligibility checks fail; validate_result.py checks vocabulary and evidence references independently.

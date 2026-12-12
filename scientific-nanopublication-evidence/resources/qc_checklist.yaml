@@ -1,0 +1,90 @@
+version: "1.0.0"
+execution_order:
+  - literal_verification
+  - structural_validation
+  - deterministic_quality_checks
+  - duplicate_consolidation
+  - bounded_llm_adjudication_when_needed
+  - full_revalidation
+checks:
+  assertion_overwide:
+    criterion: One output record encodes at least two independently falsifiable predicates, a causal chain presented as one predicate, or a parallel list of outcomes.
+    deterministic_evidence: MULTI_PREDICATE, OVERWIDE_ASSERTION, PARALLEL_CONCLUSION_REVIEW from qc_check.py.
+    execution: Regex and cue checks are recall aids; the agent must review the original sentence because coordination inside an entity name is not a violation.
+    action: Split Stage 3 record. Preserve shared qualifiers in every child. Link causal children with linked_from. A source-reviewed regex false positive may be dismissed only through qc_adjudications.json with reason and exact source_quote; hard evidence flags are never dismissible.
+    severity: critical_when_two_predicates_confirmed
+  evidence_not_verbatim:
+    criterion: NFC-and-whitespace-normalized quote is not a continuous corpus substring or does not fall within one source paragraph.
+    deterministic_evidence: verified=false, EVIDENCE_NOT_VERBATIM, locator mismatch.
+    execution: verify_evidence.py and validate_result.py; no model request.
+    action: Agent reselects a source substring once. Never patch the quote merely to pass; after a second failure mark partial and identify the human review point.
+    severity: critical
+  evidence_insufficient:
+    criterion: Quote is partial, omitted qualifiers change the claim, multiple passages are needed, or support is indirect.
+    deterministic_evidence: sufficiency=partial/scattered, evidence_type=indirect_inference, missing verified direct/supporting quote.
+    execution: Deterministic flags followed by agent comparison of subject, relation, object, qualifiers, negation, and direction.
+    action: Select the shortest sufficient continuous passage, bind additional passages as scattered with at most medium confidence, or mark EVIDENCE_NOT_FOUND.
+    severity: critical_for_success
+  subject_confusion:
+    criterion: subject.text does not occur in any verified supporting quote, or the quote's grammatical subject differs from the asserted subject.
+    deterministic_evidence: SUBJECT_NOT_IN_SUPPORTING_QUOTE.
+    execution: Script enforces surface-form presence; agent determines grammatical role and resolves pronouns before binding.
+    action: Correct the subject or evidence; if the referent remains unresolved, use AMBIGUOUS_REFERENCE, not a guessed entity.
+    severity: critical
+  relation_type_error:
+    criterion: relation is outside resources/relation_vocabulary.yaml, or its semantics/direction conflict with relation_raw and quote.
+    deterministic_evidence: RELATION_OUTSIDE_VOCABULARY and agent adjudication record.
+    execution: Closed vocabulary check plus bounded Stage 5 batch review for direction and relation semantics.
+    action: Map to the weakest supported relation; record original predicate in relation_raw. Do not flip comparator or causal direction.
+    severity: critical
+  missing_provenance:
+    criterion: Required provenance key is absent, or title/author/year/journal/DOI/extraction/run identity is unavailable.
+    deterministic_evidence: PROVENANCE_MISSING and null fields.
+    execution: qc_check.py; values are accepted only from case metadata, PDF metadata, or identified original text.
+    action: Fill from the original material with a locator where possible. Otherwise retain null and add uncertainty; never obtain or invent identifiers from memory.
+    severity: critical_for_complete_run
+  insufficient_locator:
+    criterion: A verified quote lacks physical page, paragraph ID, exact half-open character offsets, or sentence/figure/table information where applicable.
+    deterministic_evidence: EVIDENCE_INCOMPLETE or validator reference error.
+    execution: Recompute locators with verify_evidence.py; do not manually estimate offsets.
+    action: Re-run extraction/verification. Figure and table captions additionally require figure_id/table_id.
+    severity: critical
+  confidence_overstated:
+    criterion: high is assigned without successful status, complete qualifiers, verified direct minimal-sufficient evidence, and a rationale.
+    deterministic_evidence: HIGH_CONFIDENCE_NOT_ELIGIBLE.
+    execution: resources/confidence_rubric.yaml plus qc_check.py.
+    action: Downgrade to medium/low or repair evidence; OCR, partial, scattered, and indirect inference cannot be high.
+    severity: critical_for_confidence_claim
+  duplicate_assertions:
+    criterion: Normalized (subject, relation, object, qualifiers, negation) records encode the same assertion across chunks.
+    deterministic_evidence: Shared dedup key; merged_from contains original IDs.
+    execution: Stable grouping and evidence union in qc_check.py; conflicting negation is never silently merged into one polarity.
+    action: Retain all distinct evidence locators. DEDUP_NEGATION_CONFLICT requires adjudication and CONFLICTING_EVIDENCE where both readings are source-supported.
+    severity: informational_for_clean_merge
+  conflicting_evidence:
+    criterion: Two material passages support incompatible values, polarity, direction, or conclusions under the same qualifiers.
+    deterministic_evidence: Both verified evidence records and qualifier comparison; different experimental conditions alone are not conflict.
+    execution: Agent records both passages in /app/work/uncertainty.json with code CONFLICTING_EVIDENCE.
+    action: Preserve both claims/quotes, lower confidence, identify affected assertion IDs, and return partial unless the task itself can resolve the conflict from supplied errata.
+    severity: critical_for_unqualified_success
+  budget_or_coverage_limit:
+    criterion: Some sections/chunks were not processed, output values are missing, or retry/model/time budget stopped completion.
+    deterministic_evidence: plan/chunk audit, model_calls.jsonl, elapsed_seconds, uncovered chunk IDs.
+    execution: Deterministic inventory, not an additional model call.
+    action: Keep verified partial output, mark BUDGET_EXHAUSTED or FIELD_MISSING, and name omitted sections/chunks and human takeover file.
+    severity: partial
+status_reason_codes:
+  NO_TEXT_LAYER: No usable extracted text layer; OCR was not actually performed or was insufficient.
+  PDF_UNAVAILABLE: Declared source file is absent, unreadable, encrypted without authorization, or inaccessible locally.
+  EVIDENCE_NOT_FOUND: No candidate quote was bound or the material does not support the assertion.
+  EVIDENCE_NOT_VERBATIM: A candidate quote failed normalized literal verification.
+  CONFLICTING_EVIDENCE: Source-supported incompatibility remains unresolved.
+  FIELD_MISSING: A required contract or provenance value has no material-grounded value.
+  BUDGET_EXHAUSTED: Time/model/token limits prevented further coverage or repair.
+  AMBIGUOUS_REFERENCE: A pronoun, entity, duplicated quote, or layout reference cannot be resolved reliably.
+human_takeover:
+  - "/app/work/retry_queue.jsonl for literal evidence failures"
+  - "/app/work/retry_queue_qc.jsonl for semantic and atomicity review"
+  - "/app/work/extraction.json and figures_tables.md for sparse pages/captions"
+  - "/app/work/uncertainty.json for conflicts and unresolved references"
+  - "/app/work/run_manifest.json for input hashes, coverage, and reproducibility"

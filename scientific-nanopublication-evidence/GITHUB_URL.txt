@@ -1,0 +1,4 @@
+https://github.com/Yinaas/-skill-morethanone/tree/main/scientific-nanopublication-evidence
+SKILL.md
+# 第一行为本作品的 GitHub 公开目录；第二行为该目录中的主 Skill 相对路径。
+# 发布与提交前通过不携带账号凭证的 HTTPS 请求核验公开可读性；本文件不包含 Token 或其他凭证。

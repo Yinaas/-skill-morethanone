@@ -1,0 +1,123 @@
+{
+  "_notice": "THIS IS AN EXAMPLE, NOT AN OFFICIAL CASE RESULT. All scientific content is synthetic and demonstrates schema_shape_only.",
+  "case_id": "example-synthetic-001",
+  "answer": "Example only: Algorithm A outperformed Algorithm B for accuracy on dataset C; formal metadata were not supplied, so the run is partial.",
+  "nanopublications": [
+    {
+      "id": "a-e748f02b",
+      "assertion": {
+        "subject": {"text": "Algorithm A", "normalized": "algorithm a", "entity_type": "method"},
+        "relation": "outperforms",
+        "relation_raw": "outperformed",
+        "object": {"text": "Algorithm B", "normalized": "algorithm b", "entity_type": "method", "value": null, "unit": null},
+        "qualifiers": {
+          "population": null,
+          "condition": "accuracy on dataset C",
+          "dose": null,
+          "time": null,
+          "magnitude": "92% versus 85%",
+          "direction": null
+        },
+        "negation": false,
+        "statement_text": "Algorithm A outperformed Algorithm B on dataset C (accuracy 92% versus 85%).",
+        "linked_from": []
+      },
+      "evidence": [
+        {
+          "quote": "Algorithm A outperformed Algorithm B on dataset C (accuracy 92% versus 85%).",
+          "evidence_type": "direct",
+          "locator": {
+            "page": 1,
+            "section": "Results",
+            "paragraph_id": "p1-k1",
+            "sentence_id": "example-synthetic-001-p1-s1",
+            "char_start": 0,
+            "char_end": 76,
+            "figure_id": null,
+            "table_id": null
+          },
+          "verified": true,
+          "sufficiency": "minimal_sufficient"
+        }
+      ],
+      "provenance": {
+        "paper_title": "Synthetic example; not a scientific publication",
+        "authors": null,
+        "year": null,
+        "journal": null,
+        "doi": null,
+        "version": "example-only",
+        "extracted_at": "2026-01-01T00:00:00Z",
+        "skill_version": "nanopub-deterministic-1.0.0",
+        "pipeline_run_id": "run-example-not-an-official-run"
+      },
+      "confidence": {
+        "level": "medium",
+        "rationale": "The synthetic sentence directly supports the comparison, but no real paper metadata are claimed."
+      },
+      "status": "partial",
+      "status_reason": "PROVENANCE_MISSING",
+      "merged_from": ["a-e748f02b"],
+      "qc_flags": ["PROVENANCE_MISSING"]
+    }
+  ],
+  "run_status": {
+    "status": "partial",
+    "reason": "QC_FLAGS_PRESENT",
+    "stages_completed": [0, 1, 2, 3, 4, 5, 6],
+    "started_at": "2026-01-01T00:00:00Z",
+    "finished_at": "2026-01-01T00:00:02Z",
+    "model_calls_used": 2,
+    "elapsed_seconds": 2.0,
+    "pipeline_run_id": "run-example-not-an-official-run"
+  },
+  "sources": [
+    {
+      "path": "/input/synthetic_material.pdf",
+      "sha256": null,
+      "extractor": "illustrative_only",
+      "status": "EXAMPLE_NOT_AN_ACTUAL_EXTRACTION",
+      "reason": "No real PDF is bundled with this synthetic example.",
+      "page_count": 1,
+      "metadata": {"title": "Synthetic example; not a scientific publication"}
+    }
+  ],
+  "uncertainty": [
+    {
+      "item": "FIELD_MISSING",
+      "description": "Synthetic example intentionally has no real authors, year, journal, or DOI; these remain null rather than fabricated values.",
+      "affected_assertion_ids": ["a-e748f02b"],
+      "code": "FIELD_MISSING",
+      "message": "Synthetic example intentionally has no real authors, year, journal, or DOI; these remain null rather than fabricated values.",
+      "fields": ["provenance.authors", "provenance.year", "provenance.journal", "provenance.doi"],
+      "assertion_ids": ["a-e748f02b"]
+    }
+  ],
+  "change_records": [
+    {
+      "stage": 0,
+      "name": "contract",
+      "at": "2026-01-01T00:00:00Z",
+      "action": "parse_contract_and_initialize_result",
+      "artifact_path": "plan.json",
+      "pipeline_run_id": "run-example-not-an-official-run",
+      "detail": "Illustrative contract initialization."
+    },
+    {
+      "stage": 6,
+      "name": "export",
+      "at": "2026-01-01T00:00:02Z",
+      "action": "export_contract_result_and_self_check",
+      "artifact_path": "/app/output/result.json",
+      "pipeline_run_id": "run-example-not-an-official-run",
+      "detail": "Illustrative partial export, not a real extraction."
+    }
+  ],
+  "metrics": {
+    "assertion_count": 1,
+    "verified_quote_ratio": 1.0,
+    "direct_evidence_ratio": 1.0,
+    "qc_flags": ["PROVENANCE_MISSING"],
+    "model_calls_used": 2
+  }
+}

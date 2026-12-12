@@ -1,0 +1,24 @@
+{
+  "_notice": "THIS IS AN EXAMPLE, NOT AN OFFICIAL CASE INPUT OR AN OFFICIAL CASE RESULT.",
+  "case_id": "example-synthetic-001",
+  "task_type": "knowledge_structuring",
+  "output_contract": {
+    "type": "object",
+    "required": ["answer"],
+    "properties": {
+      "answer": {
+        "type": "string",
+        "description": "A concise response grounded in the supplied material."
+      }
+    }
+  },
+  "materials": [
+    {
+      "path": "/input/synthetic_material.pdf",
+      "role": "main_article",
+      "note": "Illustrative path only. Replace with a real local PDF; this example does not assert that the file exists."
+    }
+  ],
+  "illustrative_source_sentence": "Algorithm A outperformed Algorithm B on dataset C (accuracy 92% versus 85%).",
+  "invocation": "bash /skills/weekly-skill/scripts/run_pipeline.sh init --case /input/case.json --task /input/task.md --work /app/work --output /app/output/result.json"
+}

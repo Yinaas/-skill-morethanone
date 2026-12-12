@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nanopublication-skill:result.schema.json",
+  "title": "Deterministic Nanopublication Skill result",
+  "description": "Fixed nanopublication/run fields plus additional dynamic fields required by output_contract.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "case_id",
+    "nanopublications",
+    "run_status",
+    "sources",
+    "uncertainty",
+    "change_records",
+    "metrics"
+  ],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "nanopublications": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/nanopublication"}
+    },
+    "run_status": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status", "reason", "stages_completed", "started_at", "finished_at", "model_calls_used", "elapsed_seconds"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "reason": {"type": ["string", "null"]},
+        "stages_completed": {
+          "type": "array",
+          "items": {"type": "integer", "minimum": 0, "maximum": 6},
+          "uniqueItems": true
+        },
+        "started_at": {"type": "string", "format": "date-time"},
+        "finished_at": {"type": ["string", "null"], "format": "date-time"},
+        "model_calls_used": {"type": "integer", "minimum": 0},
+        "elapsed_seconds": {"type": "number", "minimum": 0},
+        "pipeline_run_id": {"type": "string"}
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "path": {"type": ["string", "null"]},
+          "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+          "status": {"type": ["string", "null"]},
+          "reason": {"type": ["string", "null"]},
+          "extractor": {"type": ["string", "null"]},
+          "page_count": {"type": ["integer", "null"], "minimum": 0},
+          "metadata": {"type": ["object", "null"], "additionalProperties": true}
+        }
+      }
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["item", "description", "affected_assertion_ids", "code", "message", "fields", "assertion_ids"],
+        "properties": {
+          "item": {"type": "string", "minLength": 1},
+          "description": {"type": "string"},
+          "affected_assertion_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "code": {"type": "string", "minLength": 1},
+          "message": {"type": "string"},
+          "fields": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "assertion_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+        }
+      }
+    },
+    "change_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["stage", "at", "action", "artifact_path"],
+        "properties": {
+          "stage": {"type": "integer", "minimum": 0, "maximum": 6},
+          "name": {"type": "string"},
+          "at": {"type": "string", "format": "date-time"},
+          "action": {"type": "string", "minLength": 1},
+          "artifact_path": {"type": ["string", "null"]},
+          "pipeline_run_id": {"type": ["string", "null"]},
+          "detail": {"type": "string"}
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assertion_count", "verified_quote_ratio", "direct_evidence_ratio", "qc_flags", "model_calls_used"],
+      "properties": {
+        "assertion_count": {"type": "integer", "minimum": 0},
+        "verified_quote_ratio": {"type": "number", "minimum": 0, "maximum": 1},
+        "direct_evidence_ratio": {"type": "number", "minimum": 0, "maximum": 1},
+        "qc_flags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "model_calls_used": {"type": "integer", "minimum": 0}
+      }
+    }
+  },
+  "$defs": {
+    "status": {"type": "string", "enum": ["success", "partial", "cannot_determine", "refused"]},
+    "nullableString": {"type": ["string", "null"]},
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "normalized", "entity_type"],
+      "properties": {
+        "text": {"type": "string"},
+        "normalized": {"type": "string"},
+        "entity_type": {"$ref": "#/$defs/nullableString"}
+      }
+    },
+    "objectEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "normalized", "entity_type", "value", "unit"],
+      "properties": {
+        "text": {"type": "string"},
+        "normalized": {"type": "string"},
+        "entity_type": {"$ref": "#/$defs/nullableString"},
+        "value": true,
+        "unit": {"$ref": "#/$defs/nullableString"}
+      }
+    },
+    "qualifiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["population", "condition", "dose", "time", "magnitude", "direction"],
+      "properties": {
+        "population": {"$ref": "#/$defs/nullableString"},
+        "condition": {"$ref": "#/$defs/nullableString"},
+        "dose": {"$ref": "#/$defs/nullableString"},
+        "time": {"$ref": "#/$defs/nullableString"},
+        "magnitude": {"$ref": "#/$defs/nullableString"},
+        "direction": {"$ref": "#/$defs/nullableString"}
+      }
+    },
+    "assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "relation", "relation_raw", "object", "qualifiers", "negation", "statement_text", "linked_from"],
+      "properties": {
+        "subject": {"$ref": "#/$defs/entity"},
+        "relation": {"type": "string", "minLength": 1},
+        "relation_raw": {"type": "string"},
+        "object": {"$ref": "#/$defs/objectEntity"},
+        "qualifiers": {"$ref": "#/$defs/qualifiers"},
+        "negation": {"type": "boolean"},
+        "statement_text": {"type": "string"},
+        "linked_from": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    },
+    "locator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["page", "section", "paragraph_id", "sentence_id", "char_start", "char_end", "figure_id", "table_id"],
+      "properties": {
+        "page": {"type": ["integer", "null"], "minimum": 1},
+        "section": {"$ref": "#/$defs/nullableString"},
+        "paragraph_id": {"$ref": "#/$defs/nullableString"},
+        "sentence_id": {"$ref": "#/$defs/nullableString"},
+        "char_start": {"type": ["integer", "null"], "minimum": 0},
+        "char_end": {"type": ["integer", "null"], "minimum": 0},
+        "figure_id": {"$ref": "#/$defs/nullableString"},
+        "table_id": {"$ref": "#/$defs/nullableString"}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["quote", "evidence_type", "locator", "verified", "sufficiency"],
+      "properties": {
+        "quote": {"type": "string"},
+        "evidence_type": {"type": "string", "enum": ["direct", "indirect_inference", "figure", "table", "supplementary"]},
+        "locator": {"$ref": "#/$defs/locator"},
+        "verified": {"type": "boolean"},
+        "sufficiency": {"type": "string", "enum": ["minimal_sufficient", "partial", "scattered"]},
+        "verification_status": {"$ref": "#/$defs/status"},
+        "status_reason": {"$ref": "#/$defs/nullableString"}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paper_title", "authors", "year", "journal", "doi", "version", "extracted_at", "skill_version", "pipeline_run_id"],
+      "properties": {
+        "paper_title": {"$ref": "#/$defs/nullableString"},
+        "authors": {"type": ["array", "null"], "items": {"type": "string"}},
+        "year": {"type": ["integer", "null"]},
+        "journal": {"$ref": "#/$defs/nullableString"},
+        "doi": {"$ref": "#/$defs/nullableString"},
+        "version": {"$ref": "#/$defs/nullableString"},
+        "extracted_at": {"type": ["string", "null"], "format": "date-time"},
+        "skill_version": {"type": "string", "minLength": 1},
+        "pipeline_run_id": {"type": ["string", "null"]}
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "rationale"],
+      "properties": {
+        "level": {"type": "string", "enum": ["high", "medium", "low"]},
+        "rationale": {"type": "string"}
+      }
+    },
+    "nanopublication": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "assertion", "evidence", "provenance", "confidence", "status", "status_reason"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^a-[0-9a-f]{8}$"},
+        "assertion": {"$ref": "#/$defs/assertion"},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
+        "provenance": {"$ref": "#/$defs/provenance"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "status": {"$ref": "#/$defs/status"},
+        "status_reason": {"$ref": "#/$defs/nullableString"},
+        "merged_from": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "draft_sources": {"type": "array", "items": {"type": "string"}},
+        "qc_flags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    }
+  }
+}
