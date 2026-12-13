@@ -1,0 +1,52 @@
+{
+  "bibtex": {
+    "author": "authors", "editor": "editors", "title": "title", "year": "year",
+    "date": "date", "journaltitle": "container_title", "journal": "container_title",
+    "booktitle": "container_title", "volume": "volume", "number": "issue",
+    "issue": "issue", "pages": "pages", "publisher": "publisher",
+    "address": "place", "location": "place", "edition": "edition",
+    "school": "institution", "institution": "institution", "doi": "doi",
+    "url": "url", "eprint": "arxiv_id", "isbn": "isbn", "abstract": "abstract",
+    "keywords": "keywords", "language": "language", "urldate": "access_date",
+    "related": "related_dois", "note": "notes"
+  },
+  "ris": {
+    "AU": "authors", "A1": "authors", "A2": "editors", "TI": "title", "T1": "title",
+    "T2": "container_title", "JF": "container_title", "JO": "container_title",
+    "JA": "container_title", "PY": "year", "Y1": "date", "DA": "date",
+    "VL": "volume", "IS": "issue", "SP": "start_page", "EP": "end_page",
+    "PG": "pages", "PB": "publisher", "CY": "place", "ET": "edition",
+    "DO": "doi", "UR": "url", "SN": "isbn", "AB": "abstract", "N2": "abstract",
+    "KW": "keywords", "LA": "language", "Y2": "access_date", "N1": "notes"
+  },
+  "endnote": {
+    "%A": "authors", "%E": "editors", "%T": "title", "%J": "container_title",
+    "%B": "container_title", "%D": "year", "%8": "date", "%V": "volume",
+    "%N": "issue", "%P": "pages", "%I": "publisher", "%C": "place",
+    "%7": "edition", "%R": "doi", "%U": "url", "%@": "isbn",
+    "%X": "abstract", "%K": "keywords", "%G": "language", "%Z": "notes"
+  },
+  "cnki": {
+    "A1": "authors", "AU": "authors", "T1": "title", "TI": "title",
+    "JF": "container_title", "JO": "container_title", "T2": "container_title",
+    "YR": "year", "PY": "year", "Y1": "date", "VL": "volume", "IS": "issue",
+    "OP": "pages", "SP": "start_page", "EP": "end_page", "PB": "publisher",
+    "CY": "place", "DO": "doi", "UR": "url", "SN": "isbn", "AB": "abstract",
+    "N2": "abstract", "K1": "keywords", "KW": "keywords", "LA": "language",
+    "N1": "notes"
+  },
+  "json": {
+    "author": "authors", "authors": "authors", "creator": "authors",
+    "title": "title", "title_zh": "title_zh", "title_en": "title_en",
+    "year": "year", "issued": "date", "date": "date", "container-title": "container_title",
+    "container_title": "container_title", "journal": "container_title",
+    "booktitle": "container_title", "volume": "volume", "issue": "issue",
+    "number": "issue", "page": "pages", "pages": "pages", "publisher": "publisher",
+    "publisher-place": "place", "place": "place", "DOI": "doi", "doi": "doi",
+    "URL": "url", "url": "url", "arxiv_id": "arxiv_id", "eprint": "arxiv_id",
+    "ISBN": "isbn", "isbn": "isbn", "abstract": "abstract", "keyword": "keywords",
+    "keywords": "keywords", "language": "language", "type": "type", "id": "citekey",
+    "citekey": "citekey", "related_dois": "related_dois", "preprint_doi": "preprint_doi",
+    "published_doi": "published_doi", "school": "institution", "institution": "institution"
+  }
+}

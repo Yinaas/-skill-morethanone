@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "priority": [
+    "valid identical DOI",
+    "identical normalized arXiv identifier",
+    "explicit preprint/published DOI relation plus compatible creators",
+    "normalized title plus year plus first creator",
+    "high title similarity plus same first creator and compatible year"
+  ],
+  "title_similarity_auto": 0.96,
+  "title_similarity_review": 0.72,
+  "different_title_veto": 0.55,
+  "candidate_limit": 10000,
+  "never_auto_merge": [
+    "same creator surname only",
+    "same year only",
+    "conference and journal versions without an explicit relation",
+    "title-incompatible records",
+    "conflicting valid DOIs"
+  ],
+  "field_preference": [
+    "record with verified DOI metadata",
+    "formal journal version over preprint",
+    "record with more populated required fields",
+    "lexicographically smallest raw_id as deterministic tie breaker"
+  ]
+}

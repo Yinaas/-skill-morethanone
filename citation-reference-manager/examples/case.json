@@ -1,0 +1,9 @@
+{
+  "case_id": "synthetic-citation-demo",
+  "manuscript": "manuscript.md",
+  "library_files": ["library.bib", "library.ris", "library.enw", "library.cnki.txt"],
+  "output_contract": {
+    "fields": ["case_id", "manuscript", "references", "fact_source_map", "change_records", "status", "sources", "uncertainty"]
+  },
+  "note": "SYNTHETIC EXAMPLE ONLY; not an official test case or prepared answer."
+}

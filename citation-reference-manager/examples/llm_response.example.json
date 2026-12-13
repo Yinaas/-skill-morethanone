@@ -1,0 +1,96 @@
+{
+  "batch_id": "batch_001",
+  "claim_decisions": [
+    {
+      "claim_id": "C1a211d1c9c73",
+      "needs_citation": true,
+      "insert_after": "sentence",
+      "citation_ids": ["ref_67a09c2e27a9ecf1"],
+      "assessments": [
+        {
+          "entry_id": "ref_67a09c2e27a9ecf1",
+          "support": "supported",
+          "reason": "合成摘要直接陈述温和条件下提高选择性。",
+          "evidence_locator": "library.bib#record=1;field=abstract"
+        }
+      ],
+      "fact_spans": [{"text": "Alpha 催化方法", "kind": "term"}, {"text": "温和条件下提高选择性", "kind": "claim"}],
+      "reason": "该句陈述外部方法的已知效果，引用置于论断句末。",
+      "confidence": 0.98
+    },
+    {
+      "claim_id": "C8ceecdff84b5",
+      "needs_citation": true,
+      "insert_after": "sentence",
+      "citation_ids": ["ref_fed6f5e3f75d09b1", "ref_67a09c2e27a9ecf1"],
+      "assessments": [
+        {
+          "entry_id": "ref_fed6f5e3f75d09b1",
+          "support": "supported",
+          "reason": "合成综述摘要直接将 Alpha 归类为低温路线。",
+          "evidence_locator": "library.enw#record=1;field=abstract"
+        },
+        {
+          "entry_id": "ref_67a09c2e27a9ecf1",
+          "support": "partial",
+          "reason": "原始摘要支持温和条件，但不能替代综述的分类结论。",
+          "evidence_locator": "library.bib#record=1;field=abstract"
+        }
+      ],
+      "fact_spans": [{"text": "Alpha 方法", "kind": "term"}, {"text": "低温路线", "kind": "term"}],
+      "reason": "一句多引用于区分综述分类与原始研究证据。",
+      "confidence": 0.95
+    },
+    {
+      "claim_id": "C583848e9b623",
+      "needs_citation": true,
+      "insert_after": "sentence",
+      "citation_ids": ["ref_b46bf3a61d089eba"],
+      "assessments": [
+        {
+          "entry_id": "ref_b46bf3a61d089eba",
+          "support": "supported",
+          "reason": "合成摘要逐项给出 1200 个样本和三种工况。",
+          "evidence_locator": "library.cnki.txt#record=1;field=abstract"
+        }
+      ],
+      "fact_spans": [{"text": "1200 个样本", "kind": "number"}, {"text": "三种工况", "kind": "number"}],
+      "reason": "样本规模与覆盖范围属于需要原始数据来源的数字论断。",
+      "confidence": 0.99
+    },
+    {
+      "claim_id": "Ca9aa50d6463b",
+      "needs_citation": true,
+      "insert_after": "sentence",
+      "citation_ids": ["ref_67a09c2e27a9ecf1"],
+      "assessments": [
+        {
+          "entry_id": "ref_67a09c2e27a9ecf1",
+          "support": "unsupported",
+          "reason": "摘要明确未建立所有工业体系的普遍适用性。",
+          "evidence_locator": "library.bib#record=1;field=abstract"
+        }
+      ],
+      "fact_spans": [{"text": "必然适用于所有工业体系", "kind": "claim"}],
+      "reason": "保留原论断并标记所引文献不支持，避免静默改写用户稿件。",
+      "confidence": 0.99
+    },
+    {
+      "claim_id": "C9202c464f001",
+      "needs_citation": false,
+      "insert_after": "sentence",
+      "citation_ids": [],
+      "assessments": [],
+      "fact_spans": [{"text": "550 °C", "kind": "number"}],
+      "reason": "该句陈述本稿后续实验设定，而非需要外部来源的既有事实。",
+      "confidence": 0.96
+    }
+  ],
+  "dedup_decisions": [
+    {
+      "pair_id": "D0a3e1ef5cc4834",
+      "merge": true,
+      "reason": "作者与年份一致，中英文题名及摘要均指向同一合成 Beta 数据集，样本数和三种工况完全对应。"
+    }
+  ]
+}

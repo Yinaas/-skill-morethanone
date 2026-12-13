@@ -1,0 +1,22 @@
+{
+  "case_id": "synthetic-citation-demo",
+  "status": "partial",
+  "status_reason": "真实合成运行已完成六类动作；离线 DOI 均未冒充核验通过，因此保持 partial。",
+  "manuscript": "manuscript.md",
+  "references": "references.md",
+  "fact_source_map": "fact_source_map.json",
+  "sources": ["见实际运行的 sources.json；此处为示意摘录"],
+  "uncertainty": ["有效 DOI 在离线模式下未核验", "一条合成记录含无效 DOI"],
+  "change_records": ["见实际运行的 change_records.json；此处为示意摘录"],
+  "coverage_excerpt_from_synthetic_run": {
+    "claims_total": 5,
+    "claims_assessed": 5,
+    "citation_points": 4,
+    "citation_links": 5,
+    "library_input_records": 9,
+    "library_canonical_records": 6,
+    "unresolved_citations": 0
+  },
+  "example_only": true,
+  "note": "这是合成示例实际运行的节选，不是正式案例答案，也不是完整 result.json。"
+}

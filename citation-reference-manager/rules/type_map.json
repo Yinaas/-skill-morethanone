@@ -1,0 +1,26 @@
+{
+  "gbt": {
+    "article": "J", "journal article": "J", "journal": "J", "J": "J",
+    "article-journal": "J", "article-magazine": "J", "article-newspaper": "N",
+    "inproceedings": "C", "conference": "C", "conference paper": "C", "C": "C",
+    "paper-conference": "C", "chapter": "M", "entry-encyclopedia": "M",
+    "proceedings": "C", "book": "M", "monograph": "M", "M": "M",
+    "phdthesis": "D", "mastersthesis": "D", "thesis": "D", "dissertation": "D", "D": "D",
+    "techreport": "R", "report": "R", "R": "R", "standard": "S", "S": "S",
+    "patent": "P", "P": "P", "online": "EB/OL", "webpage": "EB/OL", "electronic": "EB/OL",
+    "EB/OL": "EB/OL", "preprint": "EB/OL", "misc": "EB/OL", "dataset": "DS", "software": "CP"
+  },
+  "ris": {
+    "JOUR": "article", "JFULL": "article", "CONF": "inproceedings", "CPAPER": "inproceedings",
+    "BOOK": "book", "CHAP": "inbook", "THES": "thesis", "RPRT": "techreport",
+    "STAND": "standard", "PAT": "patent", "ELEC": "online", "WEB": "online",
+    "DATA": "dataset", "COMP": "software", "GEN": "misc", "PREPRINT": "preprint"
+  },
+  "endnote": {
+    "Journal Article": "article", "Conference Paper": "inproceedings",
+    "Conference Proceedings": "proceedings", "Book": "book", "Book Section": "inbook",
+    "Thesis": "thesis", "Report": "techreport", "Web Page": "online",
+    "Electronic Article": "online", "Patent": "patent", "Standard": "standard",
+    "Dataset": "dataset", "Computer Program": "software", "Generic": "misc"
+  }
+}

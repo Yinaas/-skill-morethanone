@@ -1,0 +1,18 @@
+{
+  "reference_style": "gbt7714-2015",
+  "citation_mode": "numeric",
+  "numeric_style": "bracket",
+  "apa_version": "7",
+  "max_authors_gbt": 3,
+  "claim_batch_size": 12,
+  "candidate_entries_per_claim": 8,
+  "dedup_pairs_per_batch": 12,
+  "max_model_batches": 48,
+  "reserved_model_requests": 4,
+  "doi_timeout_seconds": 4,
+  "network_budget_seconds": 24,
+  "network": "auto",
+  "pdf_text_command": "pdftotext",
+  "mark_evidence_gaps": true,
+  "evidence_marker": "〔证据待核：{claim_id}〕"
+}

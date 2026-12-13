@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["case_id", "status", "sources", "uncertainty", "change_records", "artifacts"],
+  "properties": {
+    "case_id": {"type": ["string", "number"]},
+    "status": {"type": "string", "enum": ["success", "partial", "failed"]},
+    "sources": {"type": "array"},
+    "uncertainty": {"type": "array"},
+    "change_records": {"type": "array"},
+    "artifacts": {"type": "object"},
+    "coverage": {"type": "object"},
+    "verification": {"type": "object"},
+    "consistency": {"type": "array"}
+  }
+}

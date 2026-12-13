@@ -1,0 +1,22 @@
+RT Journal Article
+SR 1
+A1 李华
+A1 王芳
+T1 Beta 数据集及三种工况
+JF 合成数据学报
+YR 2023
+VL 7
+IS 3
+OP 55-63
+DO 10.1000/beta.2023
+AB 本合成数据集包含 1200 个样本，覆盖三种工况。
+K1 Beta；数据集；工况
+ER
+
+RT Journal Article
+SR 2
+A1 无名
+T1 无法核验的合成记录
+YR 2020
+DO not-a-doi
+ER
