@@ -13,6 +13,7 @@ import copy
 import hashlib
 import html
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -127,6 +128,54 @@ def replace_attr(opening: str, name: str, value: Any, expected: str | None = Non
         raise ValueError(f"Expected {name}={expected!r}, found {old!r}")
     encoded = html.escape(str(value), quote=True)
     return opening[:matches[0].start(3)] + encoded + opening[matches[0].end(3):], old
+
+
+def set_attribute(text: str, operation: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
+    """Change one existing visual attribute on an arbitrary uniquely identified SVG element.
+
+    This is a guarded primitive for source-preserving relation/data edits. Semantic
+    consistency still requires separate sourced operations for labels and legends.
+    """
+    target = operation.get("target_id")
+    attribute = operation.get("attribute")
+    allowed = {"fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "marker-end", "marker-start"}
+    if not isinstance(target, str) or not target or attribute not in allowed:
+        raise ValueError(f"set_attribute requires an exact target_id and one allowed visual attribute: {sorted(allowed)}")
+    for key in ("old", "new", "reason", "source_ref"):
+        if key not in operation:
+            raise ValueError(f"set_attribute requires {key}; old=null explicitly asserts attribute absence")
+    index = by_id(text)
+    candidates = index.get(target, [])
+    if len(candidates) != 1:
+        raise ValueError(f"Target {target!r} is missing or ambiguous; set_attribute does not infer prefixed IDs")
+    item = candidates[0]
+    opening = text[item["open_start"]:item["open_end"]]
+    pattern = re.compile(rf"(\s{re.escape(attribute)}\s*=\s*)([\"'])(.*?)\2", re.DOTALL)
+    matches = list(pattern.finditer(opening))
+    if len(matches) > 1:
+        raise ValueError(f"Target {target!r} contains duplicate {attribute!r} attributes")
+    actual = html.unescape(matches[0].group(3)) if matches else None
+    expected = operation["old"]
+    if (expected is None and actual is not None) or (expected is not None and actual != str(expected)):
+        raise ValueError(f"Old {attribute} mismatch for {target}: expected {expected!r}, found {actual!r}")
+    new = operation["new"]
+    if new is not None and not isinstance(new, (str, int, float)):
+        raise ValueError("set_attribute new value must be a string, finite number, or null for removal")
+    if isinstance(new, float) and not math.isfinite(new):
+        raise ValueError("set_attribute numeric value must be finite")
+    if matches:
+        match = matches[0]
+        if new is None:
+            updated = opening[:match.start()] + opening[match.end():]
+        else:
+            updated = opening[:match.start(3)] + esc(new) + opening[match.end(3):]
+    elif new is None:
+        raise ValueError("Cannot remove an attribute already asserted absent; no edit applied")
+    else:
+        insertion = f' {attribute}="{esc(new)}"'
+        updated = opening[:-2] + insertion + "/>" if opening.endswith("/>") else opening[:-1] + insertion + ">"
+    edited = apply_replacements(text, [{"start": item["open_start"], "end": item["open_end"], "new": updated}])
+    return edited, [{"target_id": target, "attribute": attribute, "span": [item["open_start"], item["open_end"]], "before": actual, "after": new, "description": "guarded visual attribute edit"}]
 
 
 def apply_replacements(text: str, replacements: list[dict[str, Any]]) -> str:
@@ -427,7 +476,7 @@ def parse_args() -> argparse.Namespace:
     inspect_parser = subparsers.add_parser("inspect", help="Write layers, IDs, and editable text inventory as JSON")
     inspect_parser.add_argument("--source", required=True, help="Existing SVG to inspect")
     inspect_parser.add_argument("--output", help="Optional inspection JSON path; stdout is always emitted")
-    apply_parser = subparsers.add_parser("apply", help="Apply replace_label, set_relation, and set_data operations atomically")
+    apply_parser = subparsers.add_parser("apply", help="Apply replace_label, set_relation, set_data, and guarded set_attribute operations atomically")
     apply_parser.add_argument("--source", required=True, help="Existing renderer-compatible SVG")
     apply_parser.add_argument("--operations", required=True, help="UTF-8 JSON file containing a list or {operations: [...]} object")
     apply_parser.add_argument("--style", required=True, help="Shared style JSON used for relation markers, labels, and line styles")
@@ -478,6 +527,8 @@ def main() -> int:
                 edited, changes = set_relation(edited, operation, style)
             elif operation_type == "set_data":
                 edited, changes = set_data(edited, operation)
+            elif operation_type == "set_attribute":
+                edited, changes = set_attribute(edited, operation)
             else:
                 raise ValueError(f"Operation {index + 1} has unsupported type: {operation_type}")
             parse_well_formed(edited)

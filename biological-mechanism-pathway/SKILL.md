@@ -70,7 +70,7 @@ python3 "$SKILL_ROOT/scripts/edit_svg.py" apply \
   --style "$SKILL_ROOT/config/style.json" --output /app/output/rendered
 ```
 
-保留所有未涉及的文本、ID、几何、样式和图层，禁止整图重序列化或重绘后冒充保源。普通 SVG 支持带旧值核验的唯一目标标签编辑；关系和数据编辑当前要求 renderer-compatible 结构。无法安全修改时保留原稿、记录限制并标 partial。
+保留所有未涉及的文本、ID、几何、样式和图层，禁止整图重序列化或重绘后冒充保源。普通 SVG 支持带旧值核验的唯一目标标签编辑；renderer-compatible 图稿可用高层 `set_relation`／`set_data`。其他 SVG 可用 `set_attribute` 对既有视觉属性做最小修改：必须提供精确 `target_id`、允许属性名、预期 `old`、`new`、理由和 source_ref；`old=null` 仅用于明确断言属性原不存在。关系或数据变化涉及的边、标签和图例须分别列出操作，不能自动假定原图例已同步。所需 marker 不存在或目标歧义时保留原稿并标 partial。
 
 ## 4. 真实导出、校验与预览
 

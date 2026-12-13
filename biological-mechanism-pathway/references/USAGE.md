@@ -74,7 +74,7 @@ python3 "$SKILL_ROOT/scripts/edit_svg.py" apply \
   --style "$SKILL_ROOT/config/style.json" --output /app/output/rendered
 ```
 
-`edit_svg apply` 只执行 operations 中明确列出的元素；这些操作必须与 IR `change_records` 对应。它保留未涉及的文本、图层、id、几何和样式，原文件另存为 `source.original.svg`，实际差异在 `edit-map.json` 和 `change-records.json`。删除或替换原元素必须给出 before/after 与来源。不得将整图栅格化后冒充源保留编辑，也不得以从零重绘掩盖差异。普通 SVG 可做有唯一目标和旧值核验的标签编辑；`set_relation`／`set_data` 目前要求 renderer-compatible 的元数据和路径结构，复杂原图不能安全修改时必须标 partial，不得重绘后冒充保源。
+`edit_svg apply` 只执行 operations 中明确列出的元素；这些操作必须与 IR `change_records` 对应。它保留未涉及的文本、图层、id、几何和样式，原文件另存为 `source.original.svg`，实际差异在 `edit-map.json` 和 `change-records.json`。删除或替换原元素必须给出 before/after 与来源。不得将整图栅格化后冒充源保留编辑，也不得以从零重绘掩盖差异。普通 SVG 可做有唯一目标和旧值核验的标签编辑；renderer-compatible 图稿支持高层 `set_relation`／`set_data`。其他 SVG 可用 `set_attribute` 修改 `fill`、`stroke`、`stroke-width`、`stroke-dasharray`、`opacity`、`marker-end` 或 `marker-start`：每项要求精确目标、预期旧值、新值、理由和 source_ref，旧值不符或目标歧义会原子失败。它只保证指定视觉属性改变，关系语义和图例仍须用独立的来源约束操作逐项同步；marker 不存在或无法安全操作时标 partial，不得重绘后冒充保源。
 
 保源模式使用独立校验命令，不强制原稿具有生成器的图层或 ID 约定：
 

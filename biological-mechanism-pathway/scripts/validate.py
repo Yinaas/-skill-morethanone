@@ -788,6 +788,17 @@ def validate_edit_svgs(paths: list[Path], edit_map_path: Path | None, ir: dict[s
                 if len(targets) == 1:
                     actual = "".join(targets[0].itertext())
                     report.check(f"edit.record.{index}.label_value", expected_text in actual, f"Edited label target {target} must contain the recorded new text")
+        if record.get("operation") == "set_attribute":
+            for change in record.get("changes", []):
+                target = change.get("target_id") if isinstance(change, dict) else None
+                attribute = change.get("attribute") if isinstance(change, dict) else None
+                expected_value = change.get("after") if isinstance(change, dict) else None
+                targets = ids.get(target, [])
+                report.check(f"edit.record.{index}.attribute_target", len(targets) == 1, f"Edited attribute target must remain uniquely addressable: {target}")
+                if len(targets) == 1:
+                    actual_value = targets[0].get(attribute)
+                    matches = actual_value is None if expected_value is None else actual_value == str(expected_value)
+                    report.check(f"edit.record.{index}.attribute_value", matches, f"Edited attribute {target}/@{attribute} must equal the recorded new value")
 
 
 def collect_svgs(values: list[str]) -> list[Path]:
