@@ -1,0 +1,30 @@
+# 示例：以下名称和数值均为虚构 mock 数据
+experiment:
+  seed: 7
+  repetitions: 3
+  command: python3 mock_pipeline.py --config mock_config.yaml
+  code_version: mock-commit-abc123
+  environment: python 3.11.9
+  hardware: 1 MOCK-DEVICE
+  data_access: bundled mock fixture
+dataset:
+  name: MOCK-DATA
+  version: v0.1
+  size: 300
+  preprocessing: normalize
+  split: 60/20/20
+  randomization: seeded shuffle
+  subset_purpose: train/validation/test
+baseline:
+  name: MOCK-BASELINE
+  version: v0.2
+  budget_equivalence: same_budget
+  metric: mock_score
+  statistics: mean and standard deviation
+  repetitions: 3
+training:
+  learning_rate: 0.01
+  batch_size: 32
+  framework: mockframe 1.2.3
+limitation:
+  fails: not applicable to inputs larger than 300 mock records

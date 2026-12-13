@@ -1,0 +1,27 @@
+schema_version: '1.0'
+skill_root: ..
+network_required: false
+publication:
+  repository_url: https://github.com/Yinaas/-skill-morethanone
+  skill_path: methods-experiments-writer/
+entrypoints:
+  inventory: ../scripts/discover_inputs.py
+  extraction: ../scripts/extract_elements.py
+  alignment: ../scripts/align_draft.py
+  gaps: ../scripts/find_gaps.py
+  assembly: ../scripts/assemble_output.py
+  preview: ../scripts/render_preview.py
+resources:
+  checklist: ../templates/element_checklist.md
+  parameter_table: ../templates/param_table.template.md
+  author_questions: ../templates/question_list.template.md
+  source_map_schema: ../templates/source_map.schema.json
+  usage: ../docs/USAGE.md
+  failure_modes: ../docs/FAILURE_MODES.md
+  minimal_example: ../examples/minimal/
+runtime_defaults:
+  python: 3
+  input_case: /input/case.json
+  input_task: /input/task.md
+  work_directory: /app/work
+  output_directory: /app/output

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fact-to-source JSONL record (one object per line)",
+  "type": "object",
+  "required": [
+    "fact_id",
+    "category",
+    "value",
+    "source_file",
+    "source_locator",
+    "confidence",
+    "status"
+  ],
+  "properties": {
+    "fact_id": {"type": ["string", "null"]},
+    "category": {"enum": ["steps", "setup", "parameters", "datasets", "baselines", "reproducibility"]},
+    "name": {"type": ["string", "null"]},
+    "value": {},
+    "unit": {"type": ["string", "null"]},
+    "applies_to": {"type": ["string", "null"]},
+    "source_file": {"type": ["string", "null"]},
+    "source_locator": {"type": ["string", "null"]},
+    "confidence": {"enum": ["confirmed", "inferred"]},
+    "status": {"enum": ["confirmed", "inferred", "missing", "conflict"]},
+    "evidence": {"type": ["string", "null"]}
+  },
+  "additionalProperties": true
+}

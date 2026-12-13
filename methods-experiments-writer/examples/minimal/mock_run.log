@@ -1,0 +1,6 @@
+Step 1: load the bundled MOCK-DATA fixture
+Step 2: normalize mock records
+Step 3: run mock_pipeline.py and evaluate mock_score
+experiment command: python3 mock_pipeline.py --config mock_config.yaml
+baseline same_budget: true
+baseline repetitions: 3
