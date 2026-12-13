@@ -1,0 +1,232 @@
+{
+  "version": "1.0.0",
+  "purpose": {
+    "zh": "把材料中的中英文短语映射为可审计的 IR 边；只作语义判定辅助，不补充材料没有的方向、类型、位点、因果或数值置信度。",
+    "en": "Map Chinese and English source phrases to auditable IR edges without inventing direction, type, sites, causality, or numeric confidence."
+  },
+  "global_decision_order": [
+    "先保留原句并识别否定、假设、推测、相关性和范围限定，再判断关系。",
+    "先拆分子句：磷酸化状态、激活作用与转运可以是不同边，不能因一个词覆盖整句。",
+    "确定语法主语、作用对象和被移动实体；被动句须还原施事，施事不明则不建立确定有向边，记录 uncertainty；不得用虚构实体或猜测补足端点。",
+    "只有原文或任务明确给出施事—受事方向才建立有向语义；A 与 B 相关、A/B 水平同变均不自动成为 activation。",
+    "类型不明用 modification 或 unknown；方向不明用 unknown 并将 modifier.direction 记为 unknown。",
+    "evidence 描述证据路径而非生物学重要性：直接相互作用陈述可为 direct；经由中间环节或表型推断为 indirect；推测、否定不足或表述含混为 uncertain。",
+    "confidence 使用 high/medium/low/unknown 及文字依据；仅复制材料实际报告的数值，不把语言判断转换成 0.87 等伪精确值。"
+  ],
+  "negation_and_caution": {
+    "zh": [
+      "不、未、无、并非、不能、抑制……的激活等否定词可能改变整句或局部语义，必须连同作用范围保存。",
+      "可能、提示、推测、疑似、尚不明确、相关、伴随、依赖性未知均触发 uncertain 或 unknown，而非确定因果。",
+      "“A 不影响 B”不是 inhibition；若材料陈述的是已检验的无效应，可保留为约束或不确定性说明，不画抑制边。",
+      "“A 必需于 B”不能单独证明 A 直接结合或磷酸化 B。"
+    ],
+    "en": [
+      "not, no, fails to, and neither may negate a whole clause or a local phrase; preserve their scope.",
+      "may, suggests, putative, associated with, correlates with, and unclear trigger uncertain or unknown rather than asserted causality.",
+      "A does not affect B is not inhibition; record a tested absence as a constraint or note, not an inhibitory edge.",
+      "A is required for B does not alone establish direct binding or phosphorylation."
+    ]
+  },
+  "relations": {
+    "activation": {
+      "label": { "zh": "激活／促进", "en": "activation / promotion" },
+      "phrases": {
+        "zh": ["A 激活 B", "A 促进 B", "A 上调 B", "A 增强 B 的活性", "A 依赖于 B 的活化"],
+        "en": ["A activates B", "A promotes B", "A upregulates B", "A enhances B activity"]
+      },
+      "direction_cues": {
+        "zh": "施事或上游因子 A → 被激活对象 B；“上调表达”靶点是材料所指表达量，不等同于酶活。",
+        "en": "Actor/upstream A points to activated B; expression upregulation is not silently equated with enzyme activity."
+      },
+      "examples": [
+        {
+          "source_text": "A activates B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "activation" },
+          "caution": "若为 A activates the B–C complex，靶点是复合物而非任选成员。"
+        },
+        {
+          "source_text": "磷酸化 A 激活 B。",
+          "interpretation": { "source": "A", "target": "B", "relation": "activation", "state": "phosphorylated" },
+          "caution": "此处 A 是激活者；不得仅因出现“磷酸化”就建成 A 磷酸化 B。"
+        }
+      ],
+      "visual": { "marker": "arrow", "style_key": "activation" },
+      "evidence_rules": "材料明确 A 对 B 的促进关系时可为 direct；仅由下游读数推断为 indirect；可能、提示等为 uncertain。"
+    },
+    "inhibition": {
+      "label": { "zh": "抑制／阻遏", "en": "inhibition / repression" },
+      "phrases": {
+        "zh": ["A 抑制 B", "A 阻遏 B", "A 下调 B", "A 阻断 B 的活性", "A 负调控 B"],
+        "en": ["A inhibits B", "A represses B", "A downregulates B", "A blocks B activity", "A negatively regulates B"]
+      },
+      "direction_cues": {
+        "zh": "抑制者 A → 被抑制对象 B；注意“抑制 B 的 A”在名词短语中仍须按句法确定谁修饰谁。",
+        "en": "Inhibitor A points to inhibited B; preserve negation and modifier scope."
+      },
+      "examples": [
+        {
+          "source_text": "A prevents B-mediated activation of C.",
+          "interpretation": { "source": "A", "target": "B-mediated activation of C", "relation": "inhibition" },
+          "caution": "优先记录被阻断的过程；不能同时臆造 A 直接抑制 C。"
+        }
+      ],
+      "visual": { "marker": "bar", "style_key": "inhibition" },
+      "evidence_rules": "直接抑制陈述可为 direct；通过中间因子或功能读数为 indirect；“不影响”不映射为 inhibition。"
+    },
+    "binding": {
+      "label": { "zh": "结合／缔合／募集", "en": "binding / association / recruitment" },
+      "phrases": {
+        "zh": ["A 结合 B", "A 与 B 相互作用", "A 与 B 形成复合物", "A 募集 B", "A 被募集到 B"],
+        "en": ["A binds B", "A associates with B", "A forms a complex with B", "A recruits B", "A is recruited to B"]
+      },
+      "direction_cues": {
+        "zh": "结合/缔合默认无因果方向，source/target 仅按原句顺序稳定存储，modifier.symmetric=true；募集是 A → 被募集者 B，但仍使用 circle 端点，不升级为 activation。",
+        "en": "Binding is stored in stable phrase order with modifier.symmetric=true; recruitment points recruiter to recruited entity but remains binding, not activation."
+      },
+      "examples": [
+        {
+          "source_text": "A recruits B to the membrane.",
+          "interpretation": { "source": "A", "target": "B", "relation": "binding", "modifier": { "recruitment": true, "to": "membrane" } },
+          "caution": "若句意主要是 B 的亚细胞转位，另建 transport；不要仅因出现 membrane 自动推断跨膜。"
+        },
+        {
+          "source_text": "A and B associate.",
+          "interpretation": { "source": "A", "target": "B", "relation": "binding", "modifier": { "symmetric": true } },
+          "caution": "不得将双向存储误读成两个激活方向。"
+        }
+      ],
+      "visual": { "marker": "circle", "style_key": "binding" },
+      "evidence_rules": "材料称物理结合可为 direct；共定位或遗传互作只支持 association 时通常为 indirect 或 uncertain。"
+    },
+    "phosphorylation": {
+      "label": { "zh": "磷酸化", "en": "phosphorylation" },
+      "phrases": {
+        "zh": ["A 磷酸化 B", "A 使 B 磷酸化", "B 被 A 磷酸化", "A 介导 B 的磷酸化"],
+        "en": ["A phosphorylates B", "A mediates phosphorylation of B", "B is phosphorylated by A"]
+      },
+      "direction_cues": {
+        "zh": "激酶/施事 A → 底物 B。修饰类别由谓语“磷酸化”决定，不由“磷酸化的 A”这一状态短语决定。",
+        "en": "Kinase/actor A points to substrate B. A phosphorylated-state adjective is not itself a phosphorylation edge."
+      },
+      "examples": [
+        {
+          "source_text": "A phosphorylates B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "phosphorylation" },
+          "caution": "A 是修饰施事，B 是底物。"
+        },
+        {
+          "source_text": "Phosphorylated A activates B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "activation", "state": "phosphorylated" },
+          "caution": "只有激活边；磷酸化 A 的施事未知，不创建 A→B 磷酸化边。"
+        }
+      ],
+      "visual": { "marker": "arrow", "style_key": "phosphorylation", "abbreviation": "P" },
+      "evidence_rules": "明确激酶—底物可为 direct；仅观察到磷酸化水平变化而施事未证实为 indirect/uncertain；位点仅在原文给出时记录。"
+    },
+    "ubiquitination": {
+      "label": { "zh": "泛素化", "en": "ubiquitination" },
+      "phrases": {
+        "zh": ["A 泛素化 B", "A 介导 B 的泛素化", "B 被 A 泛素化"],
+        "en": ["A ubiquitinates B", "A mediates B ubiquitination", "B is ubiquitinated by A"]
+      },
+      "direction_cues": {
+        "zh": "修饰施事 A → 底物 B；泛素化不自动等于降解，降解须另有依据。",
+        "en": "Modifier A points to substrate B; ubiquitination does not automatically imply degradation."
+      },
+      "examples": [
+        {
+          "source_text": "A promotes ubiquitination of B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "ubiquitination" },
+          "caution": "“promotes”保留修饰语义，不替换为 activation。"
+        }
+      ],
+      "visual": { "marker": "arrow", "style_key": "ubiquitination", "abbreviation": "Ub" },
+      "evidence_rules": "直接修饰证据为 direct；由泛素化读数间接归因于 A 为 indirect；链型、位点和降解结局无材料则不填。"
+    },
+    "acetylation": {
+      "label": { "zh": "乙酰化", "en": "acetylation" },
+      "phrases": {
+        "zh": ["A 乙酰化 B", "A 介导 B 的乙酰化", "B 被 A 乙酰化"],
+        "en": ["A acetylates B", "A mediates B acetylation", "B is acetylated by A"]
+      },
+      "direction_cues": {
+        "zh": "修饰施事 A → 底物 B；去乙酰化不是本关系，应记录材料支持的相反过程或 modification。",
+        "en": "Modifier A points to substrate B; deacetylation is not silently mapped to acetylation."
+      },
+      "examples": [
+        {
+          "source_text": "A acetylates B at the reported site.",
+          "interpretation": { "source": "A", "target": "B", "relation": "acetylation" },
+          "caution": "具体氨基酸与位点必须逐字来自材料。"
+        }
+      ],
+      "visual": { "marker": "arrow", "style_key": "acetylation", "abbreviation": "Ac" },
+      "evidence_rules": "明确修饰关系可为 direct；活性或定位读数的间接归因为 indirect；类型不清退回 modification。"
+    },
+    "modification": {
+      "label": { "zh": "一般修饰", "en": "generic modification" },
+      "phrases": {
+        "zh": ["A 修饰 B", "A 介导 B 的翻译后修饰", "B 发生 A 依赖性修饰"],
+        "en": ["A modifies B", "A mediates post-translational modification of B", "B undergoes A-dependent modification"]
+      },
+      "direction_cues": {
+        "zh": "已知施事和底物时 A → B，但修饰亚型保持未指定；若施事或对象不清则 relation=unknown。",
+        "en": "If actor and substrate are known, A points to B while subtype remains unspecified; otherwise use unknown."
+      },
+      "examples": [
+        {
+          "source_text": "A induces modification of B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "modification" },
+          "caution": "不得猜测 P、Ub 或 Ac；使用 M。"
+        }
+      ],
+      "visual": { "marker": "arrow", "style_key": "modification", "abbreviation": "M" },
+      "evidence_rules": "按材料对因果链的支持选 direct/indirect/uncertain；修饰类型未知本身也写入 uncertainty。"
+    },
+    "transport": {
+      "label": { "zh": "转运／转位", "en": "transport / translocation" },
+      "phrases": {
+        "zh": ["A 从胞质转位到细胞核", "A 转运 B", "A 促进 B 的核转位", "A 输出 B"],
+        "en": ["A translocates from cytoplasm to nucleus", "A transports B", "A promotes nuclear translocation of B", "A exports B"]
+      },
+      "direction_cues": {
+        "zh": "被移动实体是 transported_entity；from/to 是区室而非随意把区室当蛋白节点。A 促进 B 转位时，可建 A→B 的调控边与 B 的 transport 记录，二者不得混成结合。",
+        "en": "Track transported_entity and from/to compartments. A regulator of B translocation is not automatically a binding partner or the transported entity."
+      },
+      "examples": [
+        {
+          "source_text": "A translocates from cytoplasm to nucleus.",
+          "interpretation": { "source": "A", "target": "A", "relation": "transport", "modifier": { "transported_entity": "A", "from": "cytoplasm", "to": "nucleus" } },
+          "caution": "允许同一实体自环表达状态/位置变化；目标区室须明确。"
+        },
+        {
+          "source_text": "A recruits B to the membrane.",
+          "interpretation": { "source": "A", "target": "B", "relation": "binding", "possible_additional_relation": "transport only if movement is stated" },
+          "caution": "募集不必然等于已观察到的转运。"
+        }
+      ],
+      "visual": { "marker": "arrow", "style_key": "transport" },
+      "evidence_rules": "明确移动路径可为 direct；由间接定位读数推断为 indirect；只有“膜相关”不能推断跨膜或转位。"
+    },
+    "unknown": {
+      "label": { "zh": "未知关系／方向", "en": "unknown relation or direction" },
+      "phrases": {
+        "zh": ["A 与 B 有关", "A 影响 B，机制不明", "A 和 B 的关系尚不明确", "A 可能调控 B"],
+        "en": ["A is linked to B", "A affects B by an unknown mechanism", "the A–B relationship is unclear", "A may regulate B"]
+      },
+      "direction_cues": {
+        "zh": "类型未知或方向未知均使用 unknown；不得根据节点类型、常见通路、图中位置或名称猜箭头。",
+        "en": "Use unknown for unknown type or direction; never infer an arrow from node kinds, canonical pathways, layout, or names."
+      },
+      "examples": [
+        {
+          "source_text": "A is associated with B, but the mechanism is unknown.",
+          "interpretation": { "source": "A", "target": "B", "relation": "unknown", "modifier": { "direction": "unknown" }, "evidence": "uncertain" },
+          "caution": "若 association 仅指统计相关，也不能升级为 binding。"
+        }
+      ],
+      "visual": { "marker": "question", "style_key": "unknown" },
+      "evidence_rules": "默认 uncertain；保留原始短语和开放不确定性，禁止虚构方向、类型或置信度数值。"
+    }
+  }
+}

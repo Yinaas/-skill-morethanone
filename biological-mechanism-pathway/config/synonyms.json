@@ -1,0 +1,43 @@
+{
+  "version": "1.0.0",
+  "scope": "仅含通用词形和合成示例别名，供候选匹配与保留原文使用；不是生物实体权威同义词表，不得仅凭本表合并真实实体。",
+  "matching_policy": {
+    "normalization": "仅可对候选匹配做 Unicode 大小写折叠、首尾空白和连字符形式的保守比较；显示标签保持原样。",
+    "approval": "真实实体合并仍需材料明示或权威来源核验，并附 source_ref 与 change_record。",
+    "ambiguity": "一词多义、跨物种、基因/蛋白、家族/成员、复合物/亚基歧义均进入 uncertainty，不自动选词。",
+    "fictional_prefixes": "Ligand-X、Receptor-X、Kinase-Y、TF-Z、GENE-Q 等仅用于本提交合成示例，不对应任何真实分子。"
+  },
+  "generic_relation_aliases": {
+    "activation": ["激活", "促进", "活化", "activate", "activates", "activation", "promote", "promotes"],
+    "inhibition": ["抑制", "阻遏", "阻断", "inhibit", "inhibits", "repress", "represses", "block", "blocks"],
+    "binding": ["结合", "缔合", "募集", "bind", "binds", "associate", "associates", "recruit", "recruits"],
+    "phosphorylation": ["磷酸化", "phosphorylate", "phosphorylates", "phosphorylation"],
+    "ubiquitination": ["泛素化", "ubiquitinate", "ubiquitinates", "ubiquitination"],
+    "acetylation": ["乙酰化", "acetylate", "acetylates", "acetylation"],
+    "modification": ["修饰", "modify", "modifies", "modification"],
+    "transport": ["转运", "转位", "易位", "transport", "transports", "translocate", "translocates", "translocation"],
+    "unknown": ["关系不明", "机制未明", "unknown relation", "unclear mechanism"]
+  },
+  "generic_entity_aliases": {
+    "cellular_compartment": ["细胞区室", "亚细胞区室", "cellular compartment", "subcellular compartment"],
+    "cytoplasm": ["胞质", "细胞质", "cytoplasm", "cytosol"],
+    "nucleus": ["细胞核", "核内", "nucleus", "nuclear compartment"],
+    "extracellular": ["细胞外", "胞外", "extracellular", "outside the cell"],
+    "membrane": ["细胞膜", "质膜", "cell membrane", "plasma membrane"],
+    "complex": ["复合物", "复合体", "complex"],
+    "cell_type": ["细胞类型", "cell type"]
+  },
+  "illustrative_synthetic_aliases": {
+    "ligand_x": ["Ligand-X", "Ligand X", "配体-X"],
+    "receptor_x": ["Receptor-X", "Receptor X", "受体-X"],
+    "kinase_y": ["Kinase-Y", "Kinase Y", "激酶-Y"],
+    "tf_z": ["TF-Z", "TF Z", "转录因子-Z"],
+    "gene_q": ["GENE-Q", "Gene-Q"],
+    "protein_q": ["GENE-Q protein", "Protein-Q"]
+  },
+  "non_equivalence_warnings": [
+    "cytosol 与 cytoplasm 的精细范围可能因材料而异；若科学含义受影响须保留原文，不强求合并。",
+    "“家族”不等于“复合物”，“表达”不等于“蛋白丰度”，“相关”不等于“结合”。",
+    "中英文同现不保证指同一实体；需上下文与来源。"
+  ]
+}

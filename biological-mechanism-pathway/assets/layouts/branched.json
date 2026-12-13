@@ -1,0 +1,58 @@
+{
+  "version": "1.0.0",
+  "template": "branched",
+  "description": "通用分支/汇聚通路约束；由出度入度和实体 id 决定布局，不包含案例答案。",
+  "compartment_bands": {
+    "order": ["extracellular", "membrane", "cytoplasm", "organelle", "nucleus", "other", "unknown"],
+    "omit_empty": true,
+    "respect_explicit_compartment_order": true,
+    "keep_branch_within_compartment_when_possible": true,
+    "cross_compartment_branch": "route_through_reserved_band_channel"
+  },
+  "axis": {
+    "primary": "left_to_right",
+    "secondary": "top_to_bottom",
+    "ranking": "directed_graph_depth_from_sources",
+    "branch_rank": "one_rank_after_shared_predecessor",
+    "merge_rank": "one_rank_after_latest_predecessor",
+    "same_rank_order": ["subtree_size_descending", "entity_id_ascending"],
+    "tie_break": "entity_id_ascending"
+  },
+  "fan_out": {
+    "enabled": true,
+    "trigger_out_degree": 2,
+    "trigger_in_degree_for_merge": 2,
+    "distribution": "symmetric_around_parent_center",
+    "sibling_order": "entity_id_ascending",
+    "sibling_spacing": "row_gap",
+    "branch_edge": "orthogonal_trunk_then_direct_segment",
+    "merge_policy": "reserve_distinct_ports_and_avoid_ambiguous_shared_arrowheads"
+  },
+  "feedback_curve": {
+    "enabled": true,
+    "detection": "only_ir_feedback_positive_or_negative_or_graph_cycle",
+    "route": "outer_quadratic_bezier",
+    "curve_side": "opposite_densest_branch",
+    "label": "show_polarity_only_when_explicit"
+  },
+  "membrane_spanning_rule": {
+    "entity_flag": "membrane_spanning",
+    "placement": "center_on_membrane_band_midline",
+    "branch_origin": "intracellular_port_unless_material_states_otherwise",
+    "forbid": "do_not_infer_membrane_topology_or_extracellular_domain_from_branch_aesthetics"
+  },
+  "overflow_behavior": {
+    "max_entities_per_panel_from_style": true,
+    "split_unit": "complete_branch_with_shared_connector",
+    "balance": "fewest_cross_panel_edges_then_panel_id_ascending",
+    "continuation": "named_off_panel_connector_with_stable_entity_id",
+    "never": "no_unlabelled_truncation_no_overlap_no_font_shrinking_below_minimum",
+    "report": "record_split_reason_and_cross_panel_edge_ids"
+  },
+  "determinism": {
+    "coordinate_precision": 3,
+    "randomization": false,
+    "input_order_independent": true,
+    "stable_sort_key": "entity_id_utf8"
+  }
+}

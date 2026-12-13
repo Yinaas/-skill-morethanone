@@ -1,0 +1,58 @@
+{
+  "version": "1.0.0",
+  "template": "multi_compartment",
+  "description": "任意多区室与跨膜通路模板；按材料显式区室排序，缺失定位进入 unknown 区室而非自动放胞质。",
+  "compartment_bands": {
+    "order": ["extracellular", "membrane", "cytoplasm", "organelle", "nucleus", "tissue", "other", "unknown"],
+    "dynamic_order": "use_compartments_order_when_supplied_then_template_order_then_id",
+    "omit_empty": true,
+    "nested_compartments": "render_parent_band_and_child_subband_using_parent_id",
+    "organelle_order": "compartment_order_then_id",
+    "minimum_band_height_from_style": true,
+    "membrane_between": ["extracellular", "cytoplasm"]
+  },
+  "axis": {
+    "primary": "left_to_right",
+    "secondary": "compartment_band_top_to_bottom",
+    "ranking": "directed_graph_depth_within_each_compartment",
+    "transport_rank": "align_from_and_to_using_modifier_without_duplicating_entity_semantics",
+    "same_rank_order": ["compartment_order", "entity_id_ascending"]
+  },
+  "fan_out": {
+    "enabled": true,
+    "trigger_out_degree": 2,
+    "sibling_order": "entity_id_ascending",
+    "sibling_spacing": "row_gap",
+    "cross_compartment_ports": "reserve_separate_horizontal_channels",
+    "edge_routing": "minimize_band_crossings_then_bends_then_edge_id"
+  },
+  "feedback_curve": {
+    "enabled": true,
+    "route": "outer_gutter_spanning_only_involved_compartments",
+    "geometry": "cubic_bezier_or_orthogonal_bezier_hybrid",
+    "polarity": "show_only_positive_or_negative_explicitly_present_in_ir",
+    "unknown_relation": "question_marker_and_uncertain_dash_not_cycle_inference"
+  },
+  "membrane_spanning_rule": {
+    "entity_flag": "membrane_spanning",
+    "placement": "intersect_full_membrane_band_and_center_on_its_midline",
+    "non_spanning_membrane_entity": "place_on_supported_side_with_small_offset_and_no_false_transmembrane_shape",
+    "transport": "draw_from_and_to_compartments_from_modifier_and_preserve_source_quote",
+    "forbid": "never_infer_spanning_from_receptor_kind_membrane_word_or_layout_convenience"
+  },
+  "overflow_behavior": {
+    "max_entities_per_panel_from_style": true,
+    "first": "add_rows_within_band_and_extend_canvas_height",
+    "then": "split_by_compartment_or_whole_subpathway",
+    "nested_overflow": "dedicate_child_panel_to_organelle_with_parent_continuation",
+    "continuation": "stable_entity_id_compartment_id_and_panel_cross_reference",
+    "never": "do_not_reassign_compartment_to_fit_or_hide_empty_unknown_band_when_it_contains_uncertain_entities",
+    "report": "panel_counts_cross_panel_edges_and_unknown_compartment_warnings"
+  },
+  "determinism": {
+    "coordinate_precision": 3,
+    "randomization": false,
+    "input_order_independent": true,
+    "stable_sort_key": "compartment_order_then_entity_id_then_edge_id_utf8"
+  }
+}

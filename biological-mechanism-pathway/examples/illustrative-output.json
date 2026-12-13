@@ -1,0 +1,96 @@
+{
+  "example_label": "合成示例 / SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT",
+  "illustrative_only": true,
+  "execution_claim": "illustrative_interface_only_not_executed",
+  "case_id": "synthetic-demo-001",
+  "status": "illustrative",
+  "title": "合成示例 / SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT",
+  "editable_sources": [
+    {
+      "path": "mechanism.svg",
+      "format": "svg",
+      "layered": true,
+      "live_text": true,
+      "status": "illustrative_path_only_not_created_by_this_example"
+    }
+  ],
+  "exports": [
+    {
+      "path": "mechanism.svg",
+      "format": "svg",
+      "status": "illustrative_not_exported"
+    },
+    {
+      "path": "mechanism.png",
+      "format": "png",
+      "dpi": 300,
+      "status": "illustrative_not_exported"
+    },
+    {
+      "path": "mechanism.pdf",
+      "format": "pdf",
+      "status": "illustrative_not_exported"
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "SYNTHETIC-NARRATIVE-001",
+      "locator": { "file": "examples/synthetic-mechanism.json", "paragraph": 1 },
+      "quote": "Receptor-X phosphorylates Kinase-Y.",
+      "synthetic": true
+    },
+    {
+      "source_id": "SYNTHETIC-DATA-001",
+      "locator": { "file": "examples/synthetic-data.csv", "data_cell": { "row": 2, "column": "intensity" } },
+      "quote": "0.82",
+      "synthetic": true
+    }
+  ],
+  "data_mappings": [
+    {
+      "entity_id": "kinase_y",
+      "column": "intensity",
+      "encoding": "fill",
+      "scale": "linear",
+      "domain": [-1, 1],
+      "units": "synthetic relative units",
+      "legend_source": "config/style.json",
+      "status": "illustrative_mapping_only"
+    }
+  ],
+  "uncertainty": [
+    {
+      "subject_ref": "edge_unknown_ligand_protein",
+      "description": "合成原文未给关系类型或方向，故使用 unknown/question。",
+      "status": "open"
+    },
+    {
+      "subject_ref": "protein_q",
+      "description": "合成原文未给蛋白区室。",
+      "status": "open"
+    }
+  ],
+  "change_records": [
+    {
+      "id": "illustrative_only_record",
+      "action": "interface_example_created",
+      "subject_ref": "synthetic-demo-001",
+      "reason": "展示 result.json 字段形状，不是实际执行记录。",
+      "actor": "illustrative_example"
+    }
+  ],
+  "validation": {
+    "schema": "illustrative_not_run",
+    "reference_integrity": "illustrative_not_run",
+    "source_quote": "illustrative_not_run",
+    "semantics": "illustrative_not_run",
+    "data_mapping": "illustrative_not_run",
+    "legend": "illustrative_not_run",
+    "editability": "illustrative_not_run",
+    "export": "illustrative_not_run"
+  },
+  "limits": [
+    "本文件只展示接口字段形状，未执行脚本，未创建其列出的 SVG/PNG/PDF。",
+    "所有实体、陈述和数值均为虚构；不是正式案例、隐藏答案、真实通路或基准结果。"
+  ]
+}

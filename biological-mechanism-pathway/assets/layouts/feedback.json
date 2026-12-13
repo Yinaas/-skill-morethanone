@@ -1,0 +1,58 @@
+{
+  "version": "1.0.0",
+  "template": "feedback",
+  "description": "显式反馈与环路模板；主链稳定排序，回路以可区分曲线表达，不凭反向边虚构反馈极性。",
+  "compartment_bands": {
+    "order": ["extracellular", "membrane", "cytoplasm", "organelle", "nucleus", "other", "unknown"],
+    "omit_empty": true,
+    "respect_explicit_compartment_order": true,
+    "reserve_feedback_gutter": true,
+    "feedback_gutter_side": "bottom_unless_cross_compartment_route_is_shorter_above"
+  },
+  "axis": {
+    "primary": "left_to_right",
+    "ranking": "collapse_cycles_then_directed_graph_depth",
+    "main_path": "longest_supported_acyclic_path_with_stable_id_tie_break",
+    "cycle_nodes": "restore_after_component_ranking",
+    "unknown_edges": "exclude_from_cycle_detection_unless_direction_is_explicit"
+  },
+  "fan_out": {
+    "enabled": true,
+    "trigger_out_degree": 2,
+    "sibling_order": "entity_id_ascending",
+    "sibling_spacing": "row_gap",
+    "reserve_ports": "keep_feedback_ports_separate_from_main_path_ports"
+  },
+  "feedback_curve": {
+    "enabled": true,
+    "detection": "ir_feedback_non_null_or_supported_directed_cycle",
+    "geometry": "cubic_bezier_with_two_control_offsets",
+    "control_offset_unit": "row_gap",
+    "route": "outside_union_of_entity_and_label_bounds",
+    "multiple_cycles": "increase_offset_by_cycle_index_sorted_by_edge_id",
+    "positive_label": "positive feedback / 正反馈",
+    "negative_label": "negative feedback / 负反馈",
+    "null_label": "no polarity label",
+    "marker_semantics": "retain_original_relation_activation_uses_arrow_inhibition_uses_bar"
+  },
+  "membrane_spanning_rule": {
+    "entity_flag": "membrane_spanning",
+    "placement": "center_on_membrane_band_midline",
+    "feedback_crossing": "route_through_free_channel_without_obscuring_membrane_or_receptor_label",
+    "forbid": "do_not_infer_feedback_or_membrane_spanning_from_layout"
+  },
+  "overflow_behavior": {
+    "max_entities_per_panel_from_style": true,
+    "first": "widen_feedback_gutter_and_add_rows",
+    "then": "split_complete_cycle_into_dedicated_panel_with_continuation_connectors",
+    "retain": "all_cycle_edges_and_polarity_labels",
+    "never": "do_not_break_a_cycle_by_deleting_an_edge_or_hiding_uncertainty",
+    "report": "record_cycle_panel_and_connector_ids"
+  },
+  "determinism": {
+    "coordinate_precision": 3,
+    "randomization": false,
+    "input_order_independent": true,
+    "stable_sort_key": "entity_id_then_edge_id_utf8"
+  }
+}

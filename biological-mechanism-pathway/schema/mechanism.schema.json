@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/mechanism.schema.json",
+  "title": "Source-bound biological mechanism intermediate representation",
+  "description": "可复用的机制图中间表示。JSON Schema 校验字段结构；source_id 对 sources 的存在性、引文逐字性、实体/边端点存在性及 data_mappings 对输入数据列的对应关系须由校验器追加做引用完整性检查。未知方向和未知关系以 unknown 与 uncertainty 显式保存，不靠省略必填字段表示。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "title",
+    "species",
+    "compartments",
+    "entities",
+    "edges",
+    "data_mappings",
+    "constraints",
+    "sources",
+    "uncertainty",
+    "change_records"
+  ],
+  "properties": {
+    "case_id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "species": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "description": "材料明确的物种名称或 taxon；未说明时使用 unspecified，不得推定。"
+    },
+    "compartments": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/compartment" }
+    },
+    "entities": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entity" }
+    },
+    "edges": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/edge" }
+    },
+    "data_mappings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/dataMapping" }
+    },
+    "constraints": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/constraint" }
+    },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/uncertaintyItem" }
+    },
+    "change_records": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/changeRecord" }
+    },
+    "panels": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/panel" }
+    }
+  },
+  "$defs": {
+    "locator": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": true,
+      "description": "可含 page、paragraph、table、figure、data_cell、row、column、section、svg_element_id 等定位键；至少一个键，值可为字符串、数字、数组或定位对象。",
+      "properties": {
+        "page": { "type": ["integer", "string"], "minimum": 1 },
+        "paragraph": { "type": ["integer", "string"], "minimum": 1 },
+        "table": { "type": ["string", "integer"] },
+        "data_cell": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": ["string", "number", "integer", "boolean", "null"] }
+        },
+        "row": { "type": ["integer", "string"], "minimum": 1 },
+        "column": { "type": ["string", "integer"] },
+        "section": { "type": "string" },
+        "figure": { "type": ["string", "integer"] },
+        "svg_element_id": { "type": "string" }
+      }
+    },
+    "sourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "locator", "quote"],
+      "properties": {
+        "source_id": { "type": "string", "minLength": 1 },
+        "locator": { "$ref": "#/$defs/locator" },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "description": "从实际材料逐字复制的原文；数据单元格可引用其原始字符串。不得用改写或摘要代替。"
+        }
+      }
+    },
+    "sourceRefValue": {
+      "oneOf": [
+        { "$ref": "#/$defs/sourceRef" },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/sourceRef" }
+        }
+      ]
+    },
+    "compartment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "kind"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "label": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["extracellular", "membrane", "cytoplasm", "nucleus", "organelle", "tissue", "other", "unknown"]
+        },
+        "parent_id": { "type": ["string", "null"] },
+        "order": { "type": "integer", "minimum": 0 },
+        "source_ref": { "$ref": "#/$defs/sourceRefValue" },
+        "uncertainty": { "type": "string" }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "kind", "compartment", "source_ref", "confidence"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "label": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["receptor", "kinase", "transcription_factor", "complex", "gene", "protein", "cell_type", "organelle", "small_molecule", "process", "other"]
+        },
+        "compartment": {
+          "type": "string",
+          "minLength": 1,
+          "description": "必须匹配 compartments[].id；移动过程另以 transport 边的 modifier 表达。"
+        },
+        "source_ref": { "$ref": "#/$defs/sourceRefValue" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "membrane_spanning": {
+          "type": "boolean",
+          "default": false,
+          "description": "仅在材料支持跨膜定位时为 true；膜关联不等于跨膜。"
+        },
+        "complex_members": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "description": "仅列材料明确的成员实体 id；家族或类别不能伪装成确定复合物。"
+        },
+        "aliases": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "description": "保留材料原始拼写、旧名或别名，不表示已完成权威消歧。"
+        },
+        "data": {
+          "type": "object",
+          "description": "可保存 typography、authoritative_identifier、original_label、display 等补充信息；标识符只有核验后才填写。",
+          "additionalProperties": true
+        },
+        "uncertainty": {
+          "type": ["string", "null"],
+          "description": "命名、定位或类别不确定性的可读说明；无则 null。"
+        }
+      }
+    },
+    "confidence": {
+      "anyOf": [
+        { "type": "string", "enum": ["high", "medium", "low", "unknown"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["level", "basis"],
+          "properties": {
+            "level": { "type": "string", "enum": ["high", "medium", "low", "unknown"] },
+            "basis": { "type": "string", "minLength": 1 },
+            "reported_value": {
+              "type": ["number", "string", "null"],
+              "description": "仅保存材料实际报告的数值或文本；不得生成虚假的小数精度。"
+            }
+          }
+        }
+      ]
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "target", "relation", "source_ref", "confidence"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "source": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 },
+        "relation": {
+          "type": "string",
+          "enum": ["activation", "inhibition", "binding", "phosphorylation", "ubiquitination", "acetylation", "modification", "transport", "unknown"]
+        },
+        "source_ref": { "$ref": "#/$defs/sourceRefValue" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "modifier": {
+          "type": ["object", "null"],
+          "description": "可含 from、to、site、residue、transported_entity、context、polarity 等原文支持的修饰信息。",
+          "additionalProperties": true
+        },
+        "evidence": {
+          "type": "string",
+          "enum": ["direct", "indirect", "uncertain"],
+          "default": "uncertain"
+        },
+        "feedback": {
+          "type": ["string", "null"],
+          "enum": ["positive", "negative", null],
+          "default": null,
+          "description": "只有材料或完整拓扑明确支持反馈极性时填写；普通反向边不自动构成反馈。"
+        }
+      }
+    },
+    "dataMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "entity_id", "column", "encoding", "scale", "domain", "range", "units", "source_ref"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+        "entity_id": { "type": "string", "minLength": 1 },
+        "column": { "type": "string", "minLength": 1 },
+        "encoding": {
+          "type": "string",
+          "enum": ["fill", "color", "size", "stroke", "stroke_width", "opacity", "shape", "label"],
+          "description": "fill 为填充色，stroke 可为描边颜色或数值线宽；color/stroke_width 为可读别名。实现须在渲染前归一化为明确的视觉通道。"
+        },
+        "scale": { "type": "string", "enum": ["linear", "log", "symlog", "ordinal", "categorical", "identity"] },
+        "domain": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": ["number", "string", "boolean", "null"] },
+          "description": "数值连续映射通常为 [min,max]；分类映射列全部显式类别。未知端点须先说明，不能默认成 0。"
+        },
+        "range": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": ["number", "string", "boolean", "null"] },
+          "description": "与 scale/domain 对应的视觉范围；连续色带可列颜色停靠点。"
+        },
+        "units": { "type": ["string", "null"] },
+        "source_ref": { "$ref": "#/$defs/sourceRefValue" },
+        "missing_value": {
+          "type": "string",
+          "enum": ["neutral", "hatched", "omit_encoding", "unknown"],
+          "default": "unknown"
+        },
+        "legend_label": { "type": "string" }
+      }
+    },
+    "constraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "value"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": {
+          "type": "string",
+          "enum": ["layout", "membrane_spanning", "compartment", "label", "export", "panel", "source_preservation", "other"]
+        },
+        "value": {
+          "type": ["object", "array", "string", "number", "boolean", "null"]
+        },
+        "description": { "type": "string" },
+        "source_ref": { "$ref": "#/$defs/sourceRefValue" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "title", "kind", "locator", "quote", "version"],
+      "properties": {
+        "source_id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["pdf", "text", "table", "csv", "svg", "image", "case_json", "task", "external_identifier", "other"]
+        },
+        "locator": { "$ref": "#/$defs/locator" },
+        "quote": { "type": "string", "minLength": 1 },
+        "version": { "type": ["string", "null"] },
+        "uri": { "type": ["string", "null"] },
+        "content_hash": { "type": ["string", "null"] },
+        "synthetic": { "type": "boolean", "default": false },
+        "notes": { "type": ["string", "null"] }
+      }
+    },
+    "uncertaintyItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "subject_ref", "description", "status"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "subject_ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "指向实体、边、映射或 case 的稳定 id。"
+        },
+        "description": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "enum": ["open", "resolved", "accepted_limitation"] },
+        "resolution": { "type": ["string", "null"] },
+        "source_ref": { "$ref": "#/$defs/sourceRefValue" }
+      }
+    },
+    "changeRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "action", "subject_ref", "reason", "actor"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "action": { "type": "string", "minLength": 1 },
+        "subject_ref": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "actor": { "type": "string", "minLength": 1 },
+        "before": {},
+        "after": {},
+        "source_ref": { "$ref": "#/$defs/sourceRefValue" }
+      }
+    },
+    "panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "entity_ids", "layout"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "entity_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "layout": { "type": "string", "enum": ["linear", "branched", "feedback", "multi_compartment"] },
+        "edge_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "overflow_group": { "type": ["string", "null"] },
+        "source_ref": { "$ref": "#/$defs/sourceRefValue" }
+      }
+    }
+  }
+}

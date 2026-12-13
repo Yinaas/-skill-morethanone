@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1400" height="220" viewBox="0 0 1400 220" role="img" aria-labelledby="library-title library-desc">
+  <title id="library-title">Editable biological mechanism glyph library</title>
+  <desc id="library-desc">Original simple vector symbols and markers. Instances must use stable ids and live SVG text labels outside glyphs.</desc>
+  <!--
+    License: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication.
+    To the extent possible under law, this submission waives copyright and related
+    rights in these original simple geometric glyphs and marker shapes.
+    Legal text: https://creativecommons.org/publicdomain/zero/1.0/
+    Usage: reference with <use href="#glyph-receptor"> (or xlink:href for legacy
+    renderers). Keep the referenced library available, use currentColor/fill and
+    stroke overrides where supported, and retain accessible live text outside the
+    symbol. No raster images, embedded external resources, or converted text paths.
+    Marker elements are provided for SVG line ends; symbol versions support legends.
+    The shapes do not assert biological identity; the IR and source evidence do.
+  -->
+  <defs>
+    <style><![CDATA[
+      .glyph { stroke: #000000; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+      .detail { fill: none; stroke: #000000; stroke-width: 2; stroke-linecap: round; }
+      .marker { fill: #000000; stroke: #000000; stroke-width: 1; }
+    ]]></style>
+
+    <symbol id="glyph-receptor" viewBox="0 0 170 64">
+      <path class="glyph" fill="#56B4E9" d="M18 8 H48 V22 H62 V8 H92 V22 H106 V8 H136 V56 H106 V42 H92 V56 H62 V42 H48 V56 H18 Z"/>
+      <path class="detail" d="M62 22 V42 M92 22 V42"/>
+    </symbol>
+    <symbol id="glyph-kinase" viewBox="0 0 170 64">
+      <path class="glyph" fill="#E69F00" d="M28 4 H142 L166 32 L142 60 H28 L4 32 Z"/>
+    </symbol>
+    <symbol id="glyph-transcription_factor" viewBox="0 0 170 64">
+      <path class="glyph" fill="#CC79A7" d="M85 3 L164 25 L135 61 H35 L6 25 Z"/>
+    </symbol>
+    <symbol id="glyph-complex" viewBox="0 0 170 64">
+      <rect class="glyph" x="4" y="4" width="162" height="56" rx="24" fill="#009E73"/>
+      <circle class="detail" cx="55" cy="32" r="17"/>
+      <circle class="detail" cx="93" cy="32" r="17"/>
+      <circle class="detail" cx="124" cy="32" r="13"/>
+    </symbol>
+    <symbol id="glyph-gene" viewBox="0 0 170 64">
+      <rect class="glyph" x="5" y="7" width="160" height="50" rx="6" fill="#F0E442"/>
+      <path class="detail" d="M18 13 C52 13 45 51 80 51 S110 13 151 13 M18 51 C52 51 45 13 80 13 S110 51 151 51"/>
+      <path class="detail" stroke-width="1" d="M31 20 L42 44 M55 17 L64 47 M93 17 L103 47 M126 20 L137 44"/>
+    </symbol>
+    <symbol id="glyph-protein" viewBox="0 0 170 64">
+      <ellipse class="glyph" cx="85" cy="32" rx="80" ry="28" fill="#0072B2"/>
+    </symbol>
+    <symbol id="glyph-cell_type" viewBox="0 0 170 64">
+      <path class="glyph" fill="#F5F5F5" stroke="#0072B2" d="M18 32 C18 9 48 2 85 4 C125 2 153 12 154 33 C151 55 121 62 84 60 C47 62 19 53 18 32 Z"/>
+      <ellipse class="detail" cx="85" cy="32" rx="23" ry="18"/>
+    </symbol>
+    <symbol id="glyph-organelle" viewBox="0 0 170 64">
+      <ellipse class="glyph" cx="85" cy="32" rx="78" ry="27" fill="#F5F5F5" stroke="#009E73"/>
+      <path class="detail" stroke="#009E73" d="M28 32 C42 12 54 52 70 30 S100 12 112 34 S135 48 145 25"/>
+    </symbol>
+    <symbol id="glyph-small_molecule" viewBox="0 0 170 64">
+      <path class="glyph" fill="#F0E442" d="M85 3 L157 32 L85 61 L13 32 Z"/>
+    </symbol>
+    <symbol id="glyph-process" viewBox="0 0 170 64">
+      <rect class="glyph" x="6" y="6" width="158" height="52" fill="#FFFFFF"/>
+      <path class="detail" d="M28 32 H135 M125 23 L136 32 L125 41"/>
+    </symbol>
+    <symbol id="glyph-other" viewBox="0 0 170 64">
+      <rect class="glyph" x="6" y="6" width="158" height="52" rx="4" fill="#F5F5F5"/>
+    </symbol>
+    <symbol id="glyph-membrane" viewBox="0 0 1400 80">
+      <path d="M0 24 H1400 M0 56 H1400" fill="none" stroke="#000000" stroke-width="5"/>
+      <path d="M0 40 H1400" fill="none" stroke="#999999" stroke-width="2" stroke-dasharray="8 5"/>
+    </symbol>
+    <symbol id="glyph-marker-arrow" viewBox="0 0 16 16">
+      <path class="marker" d="M1 1 L15 8 L1 15 Z"/>
+    </symbol>
+    <symbol id="glyph-marker-bar" viewBox="0 0 16 16">
+      <path d="M8 1 V15" fill="none" stroke="#000000" stroke-width="3"/>
+    </symbol>
+    <symbol id="glyph-marker-circle" viewBox="0 0 16 16">
+      <circle class="marker" cx="8" cy="8" r="6"/>
+    </symbol>
+    <symbol id="glyph-marker-question" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+      <path d="M8 8 C8 3 17 3 17 8 C17 11 12 11 12 15" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="12" cy="19" r="1.5" fill="#000000"/>
+    </symbol>
+
+    <marker id="marker-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse" markerUnits="strokeWidth">
+      <path d="M1 1 L11 6 L1 11 Z" fill="context-stroke"/>
+    </marker>
+    <marker id="marker-bar" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto" markerUnits="strokeWidth">
+      <path d="M10 1 V11" fill="none" stroke="context-stroke" stroke-width="2.5"/>
+    </marker>
+    <marker id="marker-circle" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto" markerUnits="strokeWidth">
+      <circle cx="7" cy="6" r="4" fill="context-stroke"/>
+    </marker>
+    <marker id="marker-question" viewBox="0 0 20 20" refX="10" refY="10" markerWidth="16" markerHeight="16" orient="auto" markerUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="9" fill="#FFFFFF" stroke="context-stroke" stroke-width="1.5"/>
+      <path d="M6 7 C6 3 14 3 14 7 C14 10 10 9 10 13" fill="none" stroke="context-stroke" stroke-width="1.7" stroke-linecap="round"/>
+      <circle cx="10" cy="16" r="1.2" fill="context-stroke"/>
+    </marker>
+  </defs>
+  <!-- The visible canvas is intentionally blank: this file is a symbol library, not a prepared mechanism answer. -->
+</svg>

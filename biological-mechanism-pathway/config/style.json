@@ -1,0 +1,204 @@
+{
+  "version": "1.0.0",
+  "canvas": {
+    "width": 1400,
+    "margin": 60,
+    "band_height": 220,
+    "entity_width": 170,
+    "entity_height": 64,
+    "column_gap": 70,
+    "row_gap": 45,
+    "legend_width": 280,
+    "max_entities_per_panel": 24,
+    "height_policy": "sum_visible_compartment_bands_plus_margins",
+    "background": "#FFFFFF"
+  },
+  "fonts": {
+    "stack": "Noto Sans CJK SC, Source Han Sans SC, WenQuanYi Zen Hei, Microsoft YaHei, Arial, Liberation Sans, DejaVu Sans, sans-serif",
+    "title_size": 26,
+    "label_size": 16,
+    "small_size": 13,
+    "gene_style": "italic",
+    "protein_style": "normal",
+    "fallback_behavior": "report_substitution_and_preserve_text"
+  },
+  "colors": {
+    "background": "#FFFFFF",
+    "compartment": "#F5F5F5",
+    "membrane": "#FFF7C2",
+    "text": "#000000",
+    "compartment_stroke": "#999999"
+  },
+  "palette": {
+    "name": "Okabe-Ito",
+    "color_blind_safe": true,
+    "black": "#000000",
+    "orange": "#E69F00",
+    "sky_blue": "#56B4E9",
+    "bluish_green": "#009E73",
+    "yellow": "#F0E442",
+    "blue": "#0072B2",
+    "vermillion": "#D55E00",
+    "reddish_purple": "#CC79A7",
+    "neutral_light": "#F5F5F5",
+    "neutral_mid": "#999999",
+    "white": "#FFFFFF"
+  },
+  "entity_kinds": {
+    "receptor": { "shape": "receptor", "fill": "#56B4E9", "stroke": "#000000", "glyph_id": "glyph-receptor" },
+    "kinase": { "shape": "hexagon", "fill": "#E69F00", "stroke": "#000000", "glyph_id": "glyph-kinase" },
+    "transcription_factor": { "shape": "pentagon", "fill": "#CC79A7", "stroke": "#000000", "glyph_id": "glyph-transcription_factor" },
+    "complex": { "shape": "rounded_rect", "fill": "#009E73", "stroke": "#000000", "glyph_id": "glyph-complex" },
+    "gene": { "shape": "gene", "fill": "#F0E442", "stroke": "#000000", "glyph_id": "glyph-gene" },
+    "protein": { "shape": "ellipse", "fill": "#0072B2", "stroke": "#000000", "glyph_id": "glyph-protein" },
+    "cell_type": { "shape": "cell", "fill": "#F5F5F5", "stroke": "#0072B2", "glyph_id": "glyph-cell_type" },
+    "organelle": { "shape": "organelle", "fill": "#F5F5F5", "stroke": "#009E73", "glyph_id": "glyph-organelle" },
+    "small_molecule": { "shape": "diamond", "fill": "#F0E442", "stroke": "#000000", "glyph_id": "glyph-small_molecule" },
+    "process": { "shape": "process", "fill": "#FFFFFF", "stroke": "#000000", "glyph_id": "glyph-process" },
+    "other": { "shape": "rectangle", "fill": "#F5F5F5", "stroke": "#000000", "glyph_id": "glyph-other" }
+  },
+  "relations": {
+    "activation": {
+      "label": "activation / 激活",
+      "label_by_language": { "en": "activation", "zh": "激活" },
+      "marker": "arrow",
+      "line": "solid",
+      "color": "#009E73",
+      "width": 2.5,
+      "modification_abbreviation": null
+    },
+    "inhibition": {
+      "label": "inhibition / 抑制",
+      "label_by_language": { "en": "inhibition", "zh": "抑制" },
+      "marker": "bar",
+      "line": "solid",
+      "color": "#D55E00",
+      "width": 2.5,
+      "modification_abbreviation": null
+    },
+    "binding": {
+      "label": "binding, association, recruitment / 结合、缔合、募集",
+      "label_by_language": { "en": "binding / association / recruitment", "zh": "结合／缔合／募集" },
+      "marker": "circle",
+      "line": "solid",
+      "color": "#0072B2",
+      "width": 2.2,
+      "modification_abbreviation": null
+    },
+    "phosphorylation": {
+      "label": "phosphorylation / 磷酸化",
+      "label_by_language": { "en": "phosphorylation", "zh": "磷酸化" },
+      "marker": "arrow",
+      "line": "solid",
+      "color": "#E69F00",
+      "width": 2.5,
+      "abbreviation": "P",
+      "modification_abbreviation": "P"
+    },
+    "ubiquitination": {
+      "label": "ubiquitination / 泛素化",
+      "label_by_language": { "en": "ubiquitination", "zh": "泛素化" },
+      "marker": "arrow",
+      "line": "solid",
+      "color": "#CC79A7",
+      "width": 2.5,
+      "abbreviation": "Ub",
+      "modification_abbreviation": "Ub"
+    },
+    "acetylation": {
+      "label": "acetylation / 乙酰化",
+      "label_by_language": { "en": "acetylation", "zh": "乙酰化" },
+      "marker": "arrow",
+      "line": "solid",
+      "color": "#56B4E9",
+      "width": 2.5,
+      "abbreviation": "Ac",
+      "modification_abbreviation": "Ac"
+    },
+    "modification": {
+      "label": "modification, type unspecified / 修饰，类型未明",
+      "label_by_language": { "en": "modification (type unspecified)", "zh": "修饰（类型未明）" },
+      "marker": "arrow",
+      "line": "solid",
+      "color": "#999999",
+      "width": 2.5,
+      "abbreviation": "M",
+      "modification_abbreviation": "M"
+    },
+    "transport": {
+      "label": "transport, translocation / 转运、转位",
+      "label_by_language": { "en": "transport / translocation", "zh": "转运／转位" },
+      "marker": "arrow",
+      "line": "solid",
+      "color": "#0072B2",
+      "width": 2.5,
+      "modification_abbreviation": null
+    },
+    "unknown": {
+      "label": "unknown relation or direction / 关系或方向未知",
+      "label_by_language": { "en": "unknown relation or direction", "zh": "关系或方向未知" },
+      "marker": "question",
+      "line": "solid",
+      "color": "#999999",
+      "width": 2.0,
+      "modification_abbreviation": null
+    }
+  },
+  "evidence": {
+    "direct": null,
+    "indirect": "8 5",
+    "uncertain": "2 4"
+  },
+  "evidence_definitions": {
+    "direct": { "label": { "en": "direct evidence", "zh": "直接证据" }, "dash": [] },
+    "indirect": { "label": { "en": "indirect evidence", "zh": "间接证据" }, "dash": [8, 5] },
+    "uncertain": { "label": { "en": "uncertain evidence", "zh": "不确定证据" }, "dash": [2, 4] }
+  },
+  "data": {
+    "continuous_colormap": ["#440154", "#3B528B", "#21918C", "#5EC962", "#FDE725"],
+    "continuous_colormap_definition": {
+      "name": "viridis",
+      "type": "continuous",
+      "stops": [
+        { "position": 0.0, "color": "#440154" },
+        { "position": 0.25, "color": "#3B528B" },
+        { "position": 0.5, "color": "#21918C" },
+        { "position": 0.75, "color": "#5EC962" },
+        { "position": 1.0, "color": "#FDE725" }
+      ]
+    },
+    "defaults": {
+      "numeric_scale": "linear",
+      "domain": [-1, 1],
+      "size_range": [40, 170],
+      "stroke_width_range": [1, 6],
+      "opacity_range": [0.25, 1.0],
+      "missing_value": "unknown",
+      "missing_fill": "#F5F5F5",
+      "missing_stroke": "#999999",
+      "missing_pattern": "diagonal_hatch",
+      "clip_out_of_domain": true,
+      "require_explicit_units": true,
+      "require_source_column": true,
+      "legend_numeric_ticks": 5
+    },
+    "categorical_palette": ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"],
+    "rules": [
+      "IR data_mappings override defaults only when supported by the actual input data.",
+      "Color, size, width and opacity are never inferred from an unmapped name or biological importance.",
+      "The legend is generated from the same resolved mappings as the drawing and lists units and missing-value treatment."
+    ]
+  },
+  "stroke_defaults": {
+    "entity_width": 1.8,
+    "membrane_width": 5,
+    "panel_width": 1.2,
+    "highlight_width": 4
+  },
+  "accessibility": {
+    "minimum_contrast_text": "#000000",
+    "do_not_encode_by_color_alone": true,
+    "unknown_pattern": "diagonal_hatch",
+    "preserve_live_text": true
+  }
+}

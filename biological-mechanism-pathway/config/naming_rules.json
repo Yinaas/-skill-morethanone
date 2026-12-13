@@ -1,0 +1,60 @@
+{
+  "version": "1.0.0",
+  "principles": {
+    "material_precedence": "材料明确规定的命名、大小写、物种和 gene/protein 用法优先于默认排版；不得为追求统一而篡改原意。原始标签与全部材料别名写入 original_label/aliases。",
+    "ambiguity": "同一标签可能指基因、转录本、蛋白、复合物或家族且上下文不能消解时，保留原标签，kind 可为 other，记录 uncertainty；不得静默选择。",
+    "identifiers": "HGNC、MGI、UniProt、Ensembl 等权威标识符为可选；仅在材料提供或已用可复核的权威来源核验后写入 data.authoritative_identifier，并附 source_ref。不得凭记忆补全。",
+    "species": "物种未明时 species 使用 unspecified，沿用材料排版，不套用 human 或 mouse 规则。",
+    "labels": "斜体与大小写是排版语义，不是实体消歧的充分证据；渲染器保留可编辑文本，不把文字转路径。"
+  },
+  "species_rules": {
+    "human": {
+      "match": ["human", "Homo sapiens", "人", "人类"],
+      "gene": { "case": "uppercase", "font_style": "italic", "example": "TP53" },
+      "protein": { "case": "uppercase", "font_style": "normal", "example": "TP53" },
+      "note": "人类基因示例为斜体大写 TP53，蛋白示例为正体大写 TP53；仅当材料明确角色时应用。"
+    },
+    "mouse": {
+      "match": ["mouse", "Mus musculus", "小鼠"],
+      "gene": { "case": "titlecase_after_prefix", "font_style": "italic", "example": "Trp53" },
+      "protein": { "case": "uppercase", "font_style": "normal", "example": "TRP53" },
+      "note": "小鼠基因示例为斜体 Trp53，蛋白示例为正体 TRP53；材料原用法优先。"
+    },
+    "other": {
+      "gene": { "case": "preserve_material", "font_style": "preserve_material" },
+      "protein": { "case": "preserve_material", "font_style": "preserve_material" },
+      "note": "其他物种须查任务给定规范或核验后的权威来源；无规范时保留材料，不套用鼠/人规则。"
+    }
+  },
+  "role_detection": {
+    "gene_cues": ["基因", "转录本", "mRNA", "敲除等位基因", "gene", "transcript", "allele", "mRNA expression"],
+    "protein_cues": ["蛋白", "磷酸化蛋白", "抗体检测蛋白", "protein", "phosphorylated protein", "protein abundance"],
+    "procedure": [
+      "结合材料角色、实验读数、物种与上下文判定；名称词典仅作提示。",
+      "同一分子的基因与蛋白须使用不同实体 id，即使显示标签相同。",
+      "表达列写的是 mRNA 时映射到 gene/transcript 语义；写的是 protein 时映射到 protein，不互换。",
+      "上下文不足时并列可能性写入 uncertainty，不凭通常用法决定。"
+    ]
+  },
+  "complex_vs_family": {
+    "complex": "材料明确成员形成复合物时，建 complex 实体；complex_members 只列明确成员实体 id。成员可另建实体并用 binding 或组成约束表达。",
+    "family": "材料称 family、family members、亚型集合或蛋白家族时，不虚构确定成员列表；标签保留 family/members，可用 other 或材料支持的 kind。",
+    "forbidden": "不得把家族名当成一个确定复合物，也不得把复合物任选一个成员替代整体作为边端点。"
+  },
+  "cell_type_vs_compartment": {
+    "cell_type": "细胞类型是实体，kind=cell_type，例如材料明确给出的某类细胞；其所属组织或空间范围可作为 compartment 或 data 属性。",
+    "compartment": "细胞核、胞质、质膜、线粒体、细胞外等是定位容器，不作为 protein/gene 的同义实体。organelle 仅在图中确实需要独立生物实体时使用。",
+    "membrane": "膜关联、膜定位与跨膜三者分开；membrane_spanning=true 必须有跨膜依据。"
+  },
+  "alias_policy": {
+    "preserve": "逐字保留原始标签、别名和旧名；同一名称多处出现时保留各自 source_ref。",
+    "merge": "只有材料明确同义或经可复核权威来源核验才合并；合并记录 before/after、理由与来源。",
+    "do_not_merge": "字符串相似、大小写相同、基因与蛋白同名、同家族、同复合物均不足以自动合并。",
+    "display": "主标签优先采用材料指定名称；别名可在副标签或 IR 中保留，避免拥挤但不丢弃。"
+  },
+  "typography_output": {
+    "gene": "font-style=italic; 按适用物种规则设置大小写",
+    "protein": "font-style=normal; 按适用物种规则设置大小写",
+    "unknown_role": "保留材料标签，添加可见不确定性标记或说明，不擅自斜体化"
+  }
+}

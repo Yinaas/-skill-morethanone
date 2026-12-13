@@ -1,0 +1,874 @@
+#!/usr/bin/env python3
+"""Independently validate IR/SVG structure, legend semantics, geometry, and exports."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import struct
+import sys
+from typing import Any
+import xml.etree.ElementTree as ET
+
+VERSION = "1.1.0"
+RELATIONS = {"activation", "inhibition", "binding", "phosphorylation", "ubiquitination", "acetylation", "modification", "transport", "unknown"}
+KINDS = {"receptor", "kinase", "transcription_factor", "complex", "gene", "protein", "cell_type", "organelle", "small_molecule", "process", "other"}
+ENCODING_ALIASES = {"color": "fill", "stroke_width": "stroke"}
+ENCODINGS = {"fill", "size", "stroke", "opacity"}
+SCALES = {"linear", "log", "symlog", "ordinal", "categorical", "identity"}
+CONFIDENCE_LEVELS = {"high", "medium", "low", "unknown"}
+DEFAULT_CONTINUOUS_COLORMAP = ["#2166ac", "#f7f7f7", "#b2182b"]
+REQUIRED_LAYERS = {"layer:compartments", "layer:entities", "layer:edges", "layer:legend", "layer:annotations"}
+
+
+def load_json(path: Path) -> Any:
+    with path.open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def atomic_json(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    try:
+        with temporary.open("w", encoding="utf-8", newline="\n") as handle:
+            json.dump(value, handle, ensure_ascii=False, indent=2, sort_keys=True)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def local(name: str) -> str:
+    return name.rsplit("}", 1)[-1]
+
+
+def refs(value: Any) -> list[dict[str, Any]]:
+    if isinstance(value, dict):
+        return [value]
+    if isinstance(value, list) and value and all(isinstance(item, dict) for item in value):
+        return value
+    return []
+
+
+def valid_locator(value: Any) -> bool:
+    return isinstance(value, dict) and bool(value)
+
+
+def finite_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def valid_confidence(value: Any) -> bool:
+    if isinstance(value, str):
+        return value in CONFIDENCE_LEVELS
+    if not isinstance(value, dict) or set(value) - {"level", "basis", "reported_value"}:
+        return False
+    if value.get("level") not in CONFIDENCE_LEVELS or not isinstance(value.get("basis"), str) or not value["basis"].strip():
+        return False
+    reported = value.get("reported_value")
+    return reported is None or isinstance(reported, str) or finite_number(reported)
+
+
+def normalized_encoding(value: Any) -> Any:
+    return ENCODING_ALIASES.get(value, value)
+
+
+def category_key(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def color_stop(value: Any) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value) is not None
+
+
+def normalized_mapping(mapping: dict[str, Any]) -> dict[str, Any]:
+    """Independent implementation of the renderer's documented mapping contract."""
+    result = dict(mapping)
+    mid = mapping.get("id", "<unknown>")
+    raw_encoding = mapping.get("encoding")
+    encoding = normalized_encoding(raw_encoding)
+    if encoding in {"shape", "label"}:
+        raise ValueError(f"data mapping {mid}: encoding {encoding!r} is not implemented (documented limitation)")
+    if encoding not in ENCODINGS:
+        raise ValueError(f"data mapping {mid}: unknown encoding {raw_encoding!r}")
+    result["encoding"] = encoding
+    result["source_encoding"] = raw_encoding
+    scale = mapping.get("scale")
+    if scale not in SCALES:
+        raise ValueError(f"data mapping {mid}: invalid scale {scale!r}")
+    domain, values_range = mapping.get("domain"), mapping.get("range")
+    if not isinstance(domain, list) or not domain:
+        raise ValueError(f"data mapping {mid}: domain must be a nonempty array")
+    if scale in {"categorical", "ordinal"}:
+        if len({category_key(value) for value in domain}) != len(domain):
+            raise ValueError(f"data mapping {mid}: categorical domain values must be unique")
+        if not isinstance(values_range, list) or len(values_range) != len(domain):
+            raise ValueError(f"data mapping {mid}: categorical range must match domain length")
+        if encoding == "fill" and not all(color_stop(value) for value in values_range):
+            raise ValueError(f"data mapping {mid}: categorical fill range must contain six-digit hex colors")
+        if encoding in {"size", "opacity"} and not all(finite_number(value) for value in values_range):
+            raise ValueError(f"data mapping {mid}: categorical {encoding} range must contain finite numbers")
+        if encoding == "stroke" and not (all(color_stop(value) for value in values_range) or all(finite_number(value) for value in values_range)):
+            raise ValueError(f"data mapping {mid}: categorical stroke range must be uniformly colors or finite widths")
+    elif scale == "identity":
+        if values_range is not None and (not isinstance(values_range, list) or not values_range):
+            raise ValueError(f"data mapping {mid}: identity range, when supplied, must be nonempty")
+    else:
+        if len(domain) != 2 or not all(finite_number(value) for value in domain) or float(domain[0]) == float(domain[1]):
+            raise ValueError(f"data mapping {mid}: continuous domain must contain two distinct finite numbers")
+        if scale == "log" and any(float(value) <= 0 for value in domain):
+            raise ValueError(f"data mapping {mid}: log domain endpoints must be positive")
+        color_range = encoding == "fill" or (encoding == "stroke" and isinstance(values_range, list) and bool(values_range) and all(isinstance(value, str) for value in values_range))
+        if color_range:
+            if encoding == "stroke" and (not values_range or not all(color_stop(value) for value in values_range)):
+                raise ValueError(f"data mapping {mid}: continuous stroke colors must be six-digit hex")
+            if encoding == "fill" and values_range is not None and (not isinstance(values_range, list) or not values_range or not all(color_stop(value) for value in values_range)):
+                raise ValueError(f"data mapping {mid}: continuous fill range must contain six-digit hex colors")
+        elif not isinstance(values_range, list) or len(values_range) != 2 or not all(finite_number(value) for value in values_range):
+            raise ValueError(f"data mapping {mid}: continuous {encoding} range must contain two finite numbers")
+    if mapping.get("missing_value", "unknown") not in {"neutral", "hatched", "omit_encoding", "unknown"}:
+        raise ValueError(f"data mapping {mid}: invalid missing_value policy")
+    return result
+
+
+def resolved_color_stops(mapping: dict[str, Any], style: dict[str, Any]) -> list[str]:
+    configured = mapping.get("range")
+    stops = configured if isinstance(configured, list) and configured else style.get("data", {}).get("continuous_colormap", DEFAULT_CONTINUOUS_COLORMAP)
+    if not isinstance(stops, list) or not stops or not all(color_stop(value) for value in stops):
+        raise ValueError(f"data mapping {mapping.get('id', '<unknown>')}: no valid mapping.range or style.data.continuous_colormap stops")
+    return list(stops)
+
+
+def evidence_label(style: dict[str, Any], level: str) -> str:
+    definition = style.get("evidence_definitions", {}).get(level, {})
+    label = definition.get("label") if isinstance(definition, dict) else None
+    if isinstance(label, str) and label.strip():
+        return label
+    if isinstance(label, dict):
+        values = [str(label[key]).strip() for key in ("en", "zh") if isinstance(label.get(key), str) and label[key].strip()]
+        if not values:
+            values = [str(label[key]).strip() for key in sorted(label) if isinstance(label[key], str) and label[key].strip()]
+        if values:
+            return " / ".join(values)
+    return f"{level} evidence"
+
+
+class Report:
+    def __init__(self) -> None:
+        self.checks: list[dict[str, Any]] = []
+        self.errors: list[dict[str, Any]] = []
+        self.warnings: list[str] = []
+
+    def check(self, name: str, condition: bool, detail: str, *, error: bool = True) -> bool:
+        status = "passed" if condition else ("failed" if error else "warning")
+        self.checks.append({"name": name, "status": status, "detail": detail})
+        if not condition:
+            if error:
+                self.errors.append({"check": name, "message": detail})
+            else:
+                self.warnings.append(f"{name}: {detail}")
+        return condition
+
+    def failure(self, name: str, detail: str) -> None:
+        self.check(name, False, detail)
+
+
+def validate_ir(ir: Any, report: Report) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    entities: dict[str, dict[str, Any]] = {}
+    edges: dict[str, dict[str, Any]] = {}
+    mappings: dict[str, dict[str, Any]] = {}
+    if not isinstance(ir, dict):
+        report.failure("ir.root", "IR root must be a JSON object")
+        return entities, edges, mappings
+    required = ("case_id", "title", "species", "compartments", "entities", "edges", "data_mappings", "constraints", "sources", "uncertainty", "change_records")
+    for key in required:
+        report.check(f"ir.required.{key}", key in ir, f"Required top-level field {key} is present" if key in ir else f"Missing top-level field {key}")
+    for key in ("compartments", "entities", "edges", "data_mappings", "sources", "uncertainty", "change_records"):
+        if key in ir:
+            report.check(f"ir.list.{key}", isinstance(ir[key], list), f"{key} must be a list")
+    sources = {item.get("source_id", item.get("id")) for item in ir.get("sources", []) if isinstance(item, dict)}
+    report.check("ir.sources.nonempty", bool(sources), "IR has named resolvable sources")
+    for index, source in enumerate(ir.get("sources", [])):
+        if not isinstance(source, dict):
+            report.failure(f"ir.source.{index}", "Source must be an object")
+            continue
+        owner = f"ir.source.{source.get('source_id', index)}"
+        report.check(f"{owner}.locator", valid_locator(source.get("locator")), f"{owner} locator must be a nonempty object")
+        report.check(f"{owner}.quote", isinstance(source.get("quote"), str) and bool(source.get("quote", "").strip()), f"{owner} requires a nonempty verbatim quote")
+    compartments: set[str] = set()
+    for index, compartment in enumerate(ir.get("compartments", [])):
+        if not isinstance(compartment, dict):
+            report.failure(f"ir.compartment.{index}", "Compartment must be an object")
+            continue
+        cid = compartment.get("id")
+        if not isinstance(cid, str) or not cid or cid in compartments:
+            report.failure(f"ir.compartment.{index}.id", f"Missing or duplicate compartment id: {cid}")
+        else:
+            compartments.add(cid)
+        if not isinstance(compartment.get("label"), str) or not compartment.get("label"):
+            report.failure(f"ir.compartment.{cid}.label", "Compartment requires a label")
+        report.check(f"ir.compartment.{cid}.kind", compartment.get("kind") in {"extracellular", "membrane", "cytoplasm", "nucleus", "organelle", "tissue", "other", "unknown"}, f"Compartment {cid} has an invalid semantic kind")
+    def check_provenance(owner: str, item: dict[str, Any], confidence_required: bool) -> None:
+        references = refs(item.get("source_ref"))
+        has_references = report.check(f"{owner}.source_ref", bool(references), f"{owner} must have a source_ref object or nonempty list")
+        if has_references:
+            for index, ref in enumerate(references):
+                report.check(f"{owner}.source_ref.{index}.resolvable", ref.get("source_id") in sources, f"{owner} reference source_id={ref.get('source_id')} must resolve to IR sources")
+                report.check(f"{owner}.source_ref.{index}.locator", valid_locator(ref.get("locator")), f"{owner} reference locator must be a nonempty object")
+                report.check(f"{owner}.source_ref.{index}.quote", isinstance(ref.get("quote"), str) and bool(ref.get("quote", "").strip()), f"{owner} reference requires a nonempty verbatim quote")
+        if confidence_required:
+            confidence = item.get("confidence")
+            report.check(f"{owner}.confidence", valid_confidence(confidence), f"{owner} confidence must be high/medium/low/unknown or an object with level, basis, and optional reported_value")
+    for index, entity in enumerate(ir.get("entities", [])):
+        if not isinstance(entity, dict):
+            report.failure(f"ir.entity.{index}", "Entity must be an object")
+            continue
+        eid = entity.get("id")
+        if not isinstance(eid, str) or not eid or eid in entities:
+            report.failure(f"ir.entity.{index}.id", f"Missing or duplicate entity id: {eid}")
+            continue
+        entities[eid] = entity
+        report.check(f"ir.entity.{eid}.label", isinstance(entity.get("label"), str) and bool(entity.get("label")), f"Entity {eid} requires a label")
+        report.check(f"ir.entity.{eid}.kind", entity.get("kind") in KINDS, f"Entity {eid} kind is unknown: {entity.get('kind')}")
+        report.check(f"ir.entity.{eid}.compartment", entity.get("compartment") in compartments, f"Entity {eid} compartment does not resolve: {entity.get('compartment')}")
+        if "membrane_spanning" in entity:
+            report.check(f"ir.entity.{eid}.membrane_spanning_type", isinstance(entity["membrane_spanning"], bool), f"Entity {eid} membrane_spanning must be boolean")
+        if entity.get("membrane_spanning") is True:
+            report.check(f"ir.entity.{eid}.membrane_compartment", any(isinstance(c, dict) and c.get("kind") == "membrane" for c in ir.get("compartments", [])), f"Membrane-spanning entity {eid} requires a compartment with kind=membrane")
+        check_provenance(f"ir.entity.{eid}", entity, True)
+    for index, edge in enumerate(ir.get("edges", [])):
+        if not isinstance(edge, dict):
+            report.failure(f"ir.edge.{index}", "Edge must be an object")
+            continue
+        eid = edge.get("id")
+        if not isinstance(eid, str) or not eid or eid in edges:
+            report.failure(f"ir.edge.{index}.id", f"Missing or duplicate edge id: {eid}")
+            continue
+        edges[eid] = edge
+        report.check(f"ir.edge.{eid}.source", edge.get("source") in entities, f"Edge {eid} source endpoint does not resolve: {edge.get('source')}")
+        report.check(f"ir.edge.{eid}.target", edge.get("target") in entities, f"Edge {eid} target endpoint does not resolve: {edge.get('target')}")
+        report.check(f"ir.edge.{eid}.relation", edge.get("relation") in RELATIONS, f"Edge {eid} relation is unknown: {edge.get('relation')}")
+        report.check(f"ir.edge.{eid}.evidence", edge.get("evidence", "direct") in {"direct", "indirect", "uncertain"}, f"Edge {eid} evidence must be direct, indirect, or uncertain")
+        report.check(f"ir.edge.{eid}.feedback", edge.get("feedback") in {None, "positive", "negative"}, f"Edge {eid} feedback must be positive, negative, or null")
+        if edge.get("relation") == "transport":
+            modifier = edge.get("modifier") if isinstance(edge.get("modifier"), dict) else {}
+            source_entity = entities.get(edge.get("source"), {})
+            target_entity = entities.get(edge.get("target"), {})
+            distinct_nodes = source_entity.get("compartment") != target_entity.get("compartment")
+            from_to = modifier.get("from"), modifier.get("to")
+            explicit_transition = all(isinstance(value, str) and value in compartments for value in from_to) and from_to[0] != from_to[1]
+            report.check(f"ir.edge.{eid}.transport_transition", distinct_nodes or explicit_transition, f"Transport edge {eid} must connect distinct compartment states or declare resolvable, distinct modifier.from/to compartments")
+        check_provenance(f"ir.edge.{eid}", edge, True)
+    for index, mapping in enumerate(ir.get("data_mappings", [])):
+        if not isinstance(mapping, dict):
+            report.failure(f"ir.data_mapping.{index}", "Data mapping must be an object")
+            continue
+        mid = mapping.get("id")
+        if not isinstance(mid, str) or not mid or mid in mappings:
+            report.failure(f"ir.data_mapping.{index}.id", f"Missing or duplicate mapping id: {mid}")
+            continue
+        mappings[mid] = mapping
+        report.check(f"ir.data_mapping.{mid}.entity", mapping.get("entity_id") in entities, f"Mapping {mid} target entity does not resolve")
+        report.check(f"ir.data_mapping.{mid}.encoding", normalized_encoding(mapping.get("encoding")) in ENCODINGS, f"Mapping {mid} encoding is unknown or unsupported: {mapping.get('encoding')}")
+        report.check(f"ir.data_mapping.{mid}.column", isinstance(mapping.get("column"), str) and bool(mapping.get("column")), f"Mapping {mid} requires a source column")
+        try:
+            normalized_mapping(mapping)
+            report.check(f"ir.data_mapping.{mid}.definition", True, f"Mapping {mid} scale/domain/range are well formed")
+        except (ValueError, TypeError) as exc:
+            report.failure(f"ir.data_mapping.{mid}.definition", str(exc))
+        check_provenance(f"ir.data_mapping.{mid}", mapping, False)
+    return entities, edges, mappings
+
+
+def number(value: Any) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def same_number(actual: Any, expected: Any) -> bool:
+    a, b = number(actual), number(expected)
+    return a is not None and b is not None and abs(a - b) < 1e-6
+
+
+def normalize_dash(value: str | None) -> str | None:
+    if value is None or value.strip().lower() in {"", "none"}:
+        return None
+    return " ".join(value.split())
+
+
+def direct_child(node: ET.Element, name: str) -> list[ET.Element]:
+    return [child for child in list(node) if local(child.tag) == name]
+
+
+def color_mix(colors: list[str], fraction: float) -> str:
+    if not colors:
+        raise ValueError("continuous_colormap is empty")
+    if len(colors) == 1:
+        return colors[0]
+    parsed = []
+    for color in colors:
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            raise ValueError(f"invalid continuous colormap color: {color}")
+        parsed.append(tuple(int(color[index:index + 2], 16) for index in (1, 3, 5)))
+    scaled = min(1.0, max(0.0, fraction)) * (len(colors) - 1)
+    left = min(int(scaled), len(colors) - 2)
+    local_fraction = scaled - left
+    return "#" + "".join(f"{round(parsed[left][channel] + (parsed[left + 1][channel] - parsed[left][channel]) * local_fraction):02x}" for channel in range(3))
+
+
+def expected_visual(entity: dict[str, Any], mapping: dict[str, Any], style: dict[str, Any]) -> Any:
+    mapping = normalized_mapping(mapping)
+    value = entity.get("data", {}).get(mapping.get("column"))
+    if value is None:
+        return None
+    encoding, scale = mapping["encoding"], mapping["scale"]
+    domain, values_range = mapping.get("domain"), mapping.get("range")
+    if scale == "identity":
+        if encoding == "fill" and not color_stop(value):
+            raise ValueError("identity fill value must be a six-digit hex color")
+        if encoding == "stroke" and not (color_stop(value) or finite_number(value)):
+            raise ValueError("identity stroke value must be a six-digit hex color or finite width")
+        if encoding in {"size", "opacity"} and not finite_number(value):
+            raise ValueError(f"identity {encoding} value must be finite")
+        return value
+    if scale in {"categorical", "ordinal"}:
+        try:
+            index = [category_key(item) for item in domain].index(category_key(value))
+        except ValueError as exc:
+            raise ValueError(f"value {value!r} is absent from categorical domain") from exc
+        return values_range[index]
+    try:
+        numeric_value = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"continuous value must be numeric, got {value!r}") from exc
+    if not math.isfinite(numeric_value):
+        raise ValueError("continuous value must be finite")
+    low, high = float(domain[0]), float(domain[1])
+    if scale == "log" and numeric_value <= 0:
+        raise ValueError("log mapping requires positive value/domain")
+    transform = {"log": math.log, "symlog": math.asinh}.get(scale, lambda item: item)
+    fraction = (transform(numeric_value) - transform(low)) / (transform(high) - transform(low))
+    fraction = min(1.0, max(0.0, fraction))
+    if encoding == "fill":
+        return color_mix(resolved_color_stops(mapping, style), fraction)
+    if encoding == "stroke" and all(isinstance(item, str) for item in values_range):
+        return color_mix(list(values_range), fraction)
+    return float(values_range[0]) + fraction * (float(values_range[1]) - float(values_range[0]))
+
+
+def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, dict[str, Any]], edges: dict[str, dict[str, Any]], mappings: dict[str, dict[str, Any]], report: Report) -> None:
+    entity_expected = {f"entity:{eid}:{entity.get('kind')}": eid for eid, entity in entities.items()}
+    edge_expected = {f"edge:{eid}:{edge.get('relation')}": eid for eid, edge in edges.items()}
+    drawn_entities: dict[str, list[tuple[Path, ET.Element]]] = {eid: [] for eid in entities}
+    drawn_edges: dict[str, list[tuple[Path, ET.Element]]] = {eid: [] for eid in edges}
+    all_known_relations = style.get("relations", {}) if isinstance(style, dict) else {}
+    all_known_kinds = style.get("entity_kinds", {}) if isinstance(style, dict) else {}
+    evidence_style = style.get("evidence", {}) if isinstance(style, dict) else {}
+    for path in paths:
+        # Legends are panel-local: repetitions across panels are required, not errors.
+        legend_relations: dict[str, list[ET.Element]] = {}
+        legend_evidence: dict[str, list[ET.Element]] = {}
+        legend_data: dict[str, list[ET.Element]] = {}
+        legend_kinds: dict[str, list[ET.Element]] = {}
+        try:
+            root = ET.parse(path).getroot()
+        except (ET.ParseError, OSError) as exc:
+            report.failure(f"svg.parse.{path.name}", f"SVG cannot be parsed: {exc}")
+            continue
+        report.check(f"svg.root.{path.name}", local(root.tag) == "svg", f"{path.name} root must be svg")
+        id_nodes: dict[str, list[ET.Element]] = {}
+        duplicates: set[str] = set()
+        raster: list[str] = []
+        for node in root.iter():
+            node_id = node.get("id")
+            if node_id:
+                if node_id in id_nodes:
+                    duplicates.add(node_id)
+                id_nodes.setdefault(node_id, []).append(node)
+            if local(node.tag) == "image":
+                raster.append(node_id or "unidentified image")
+            for key, value in node.attrib.items():
+                if local(key) == "href" and value.startswith("data:image/"):
+                    raster.append(node_id or "embedded data image")
+        report.check(f"svg.unique_ids.{path.name}", not duplicates, f"Duplicate XML IDs in {path.name}: {sorted(duplicates)}" if duplicates else f"All XML IDs unique in {path.name}")
+        layers = {key for key in id_nodes if key.startswith("layer:")}
+        report.check(f"svg.layers.{path.name}", REQUIRED_LAYERS.issubset(layers), f"Missing required layers in {path.name}: {sorted(REQUIRED_LAYERS - layers)}" if not REQUIRED_LAYERS.issubset(layers) else f"Required layers present in {path.name}")
+        report.check(f"svg.no_raster.{path.name}", not raster, f"Raster image content found in {path.name}: {raster}" if raster else f"No raster image elements in {path.name}")
+        for svg_id, nodes in id_nodes.items():
+            if svg_id.startswith("entity:"):
+                if svg_id not in entity_expected:
+                    report.failure(f"svg.entity.unmapped.{path.name}.{svg_id}", f"Drawn entity ID does not match an IR entity and kind: {svg_id}")
+                    continue
+                eid = entity_expected[svg_id]
+                drawn_entities[eid].append((path, nodes[0]))
+                node = nodes[0]
+                try:
+                    confidence_matches = json.loads(node.get("data-confidence", "")) == entities[eid].get("confidence")
+                except json.JSONDecodeError:
+                    confidence_matches = False
+                report.check(f"svg.entity.confidence.{path.name}.{eid}", confidence_matches, f"Entity {eid} data-confidence must be JSON equal to the qualitative IR confidence")
+                text_nodes = [child for child in node.iter() if local(child.tag) == "text"]
+                labels = ["".join(child.itertext()) for child in text_nodes]
+                report.check(f"svg.entity.text.{path.name}.{eid}", entities[eid].get("label") in labels, f"Entity {eid} label must remain an editable SVG text element")
+                if entities[eid].get("kind") == "gene":
+                    matching = [child for child in text_nodes if "".join(child.itertext()) == entities[eid].get("label")]
+                    report.check(f"svg.gene.italic.{path.name}.{eid}", bool(matching) and all(child.get("font-style") == "italic" for child in matching), f"Gene {eid} label must have font-style=italic")
+                mappings_raw = node.get("data-mappings")
+                applied: list[dict[str, Any]] = []
+                if mappings_raw:
+                    try:
+                        decoded = json.loads(mappings_raw)
+                        if isinstance(decoded, list):
+                            applied = decoded
+                        else:
+                            raise ValueError("not a list")
+                    except (json.JSONDecodeError, ValueError) as exc:
+                        report.failure(f"svg.entity.data_mappings.{path.name}.{eid}", f"Invalid data-mappings metadata: {exc}")
+                expected_mappings = [mapping for mapping in mappings.values() if mapping.get("entity_id") == eid]
+                applied_ids = [entry.get("id") for entry in applied if isinstance(entry, dict)]
+                report.check(f"svg.entity.mapping_set.{path.name}.{eid}", sorted(applied_ids) == sorted(mapping["id"] for mapping in expected_mappings), f"Entity {eid} drawn data mappings must exactly match IR mappings")
+                for mapping in expected_mappings:
+                    matching = [entry for entry in applied if isinstance(entry, dict) and entry.get("id") == mapping["id"]]
+                    if matching:
+                        entry = matching[0]
+                        expected_value = entities[eid].get("data", {}).get(mapping.get("column"))
+                        report.check(f"svg.mapping.value.{path.name}.{mapping['id']}", entry.get("value") == expected_value and entry.get("encoding") == normalized_encoding(mapping.get("encoding")) and entry.get("source_encoding") == mapping.get("encoding"), f"Mapping {mapping['id']} drawn value and normalized/source encoding must match entity data and IR")
+                        shapes = [child for child in node.iter() if child.get("class") == "entity-shape"]
+                        if expected_value is not None:
+                            try:
+                                visual = expected_visual(entities[eid], mapping, style)
+                                metadata_matches = entry.get("visual_value") == visual or same_number(entry.get("visual_value"), visual)
+                                encoding = normalized_encoding(mapping.get("encoding"))
+                                if len(shapes) != 1:
+                                    drawing_matches = False
+                                elif encoding == "fill":
+                                    drawing_matches = shapes[0].get("fill") == visual
+                                elif encoding == "opacity":
+                                    drawing_matches = same_number(shapes[0].get("opacity"), visual)
+                                elif encoding == "stroke":
+                                    drawing_matches = shapes[0].get("stroke") == visual if isinstance(visual, str) else same_number(shapes[0].get("stroke-width"), visual)
+                                else:
+                                    box = json.loads(node.get("data-bbox", ""))
+                                    drawing_matches = same_number(box.get("width"), visual)
+                                report.check(f"svg.mapping.visual.{path.name}.{mapping['id']}", metadata_matches and drawing_matches, f"Mapping {mapping['id']} encoded visual and metadata must match its domain/range/scale and the shared colormap")
+                            except (ValueError, TypeError, KeyError, IndexError, ZeroDivisionError, json.JSONDecodeError) as exc:
+                                report.failure(f"svg.mapping.visual.{path.name}.{mapping['id']}", f"Cannot verify mapping {mapping['id']} visual encoding: {exc}")
+            elif svg_id.startswith("edge:"):
+                if svg_id not in edge_expected:
+                    report.failure(f"svg.edge.unmapped.{path.name}.{svg_id}", f"Drawn edge ID does not match IR edge and relation: {svg_id}")
+                    continue
+                eid = edge_expected[svg_id]
+                drawn_edges[eid].append((path, nodes[0]))
+                node, edge = nodes[0], edges[eid]
+                try:
+                    confidence_matches = json.loads(node.get("data-confidence", "")) == edge.get("confidence")
+                except json.JSONDecodeError:
+                    confidence_matches = False
+                report.check(f"svg.edge.confidence.{path.name}.{eid}", confidence_matches, f"Edge {eid} data-confidence must be JSON equal to the qualitative IR confidence")
+                relation = edge.get("relation")
+                config = all_known_relations.get(relation)
+                if not isinstance(config, dict):
+                    report.failure(f"svg.edge.style_config.{eid}", f"Style does not define relation {relation}")
+                    continue
+                lines = [child for child in node.iter() if local(child.tag) in {"path", "line"} and child.get("class") == "edge-line"]
+                if not report.check(f"svg.edge.line.{path.name}.{eid}", len(lines) == 1, f"Edge {eid} requires one edge-line path"):
+                    continue
+                line = lines[0]
+                expected_dash = evidence_style.get(edge.get("evidence", "direct"))
+                style_matches = (
+                    line.get("stroke") == config.get("color")
+                    and same_number(line.get("stroke-width"), config.get("width", 2))
+                    and normalize_dash(line.get("stroke-dasharray")) == normalize_dash(expected_dash)
+                    and line.get("marker-end") == f"url(#marker:{relation}:{str(config.get('marker', 'arrow')).lower()})"
+                )
+                report.check(f"svg.edge.style.{path.name}.{eid}", style_matches, f"Edge {eid} line color, width, evidence dash, and marker must exactly match style config")
+                report.check(f"svg.edge.endpoints.{path.name}.{eid}", node.get("data-source") == edge.get("source") and node.get("data-target") == edge.get("target"), f"Edge {eid} drawn endpoint metadata must match IR")
+                text_labels = ["".join(child.itertext()) for child in node.iter() if local(child.tag) == "text" and child.get("class") == "edge-label"]
+                if relation == "unknown":
+                    report.check(f"svg.unknown.visible.{path.name}.{eid}", any("?" in value for value in text_labels), f"Unknown edge {eid} must have a visible question mark")
+                if edge.get("feedback") in {"positive", "negative"}:
+                    expected_feedback = f"{edge['feedback']} feedback"
+                    report.check(f"svg.feedback.visible.{path.name}.{eid}", any(expected_feedback in value for value in text_labels), f"Edge {eid} must visibly state {expected_feedback}")
+                report.check(f"svg.edge.concise_label.{path.name}.{eid}", all("{" not in value and "}" not in value for value in text_labels), f"Edge {eid} label must not contain a Python/JSON modifier object representation")
+            elif svg_id.startswith("legend:relation:"):
+                relation = svg_id[len("legend:relation:"):]
+                legend_relations.setdefault(relation, []).append(nodes[0])
+            elif svg_id.startswith("legend:evidence:"):
+                level = svg_id[len("legend:evidence:"):]
+                legend_evidence.setdefault(level, []).append(nodes[0])
+            elif svg_id.startswith("legend:data:"):
+                mid = svg_id[len("legend:data:"):]
+                legend_data.setdefault(mid, []).append(nodes[0])
+            elif svg_id.startswith("legend:kind:"):
+                kind = svg_id[len("legend:kind:"):]
+                legend_kinds.setdefault(kind, []).append(nodes[0])
+        # Check every membrane-spanning receptor against the actual membrane rectangle in this panel.
+        membrane_rects = [node for node in root.iter() if node.get("data-band") == "membrane"]
+        report.check(f"svg.membrane_band.{path.name}", bool(membrane_rects), f"{path.name} requires at least one membrane-kind band geometry")
+        for svg_id, eid in ((key, value) for key, value in entity_expected.items()):
+            for node in id_nodes.get(svg_id, []):
+                entity = entities[eid]
+                if entity.get("kind") != "receptor" or entity.get("membrane_spanning") is not True:
+                    continue
+                try:
+                    box = json.loads(node.get("data-bbox", ""))
+                    top, bottom = float(box["y"]), float(box["y"]) + float(box["height"])
+                    intersects = False
+                    for membrane in membrane_rects:
+                        mtop = float(membrane.get("data-y", membrane.get("y")))
+                        mheight = float(membrane.get("data-height", membrane.get("height")))
+                        intersects = intersects or (top < mtop + mheight and bottom > mtop)
+                except (ValueError, TypeError, KeyError, IndexError, json.JSONDecodeError):
+                    intersects = False
+                report.check(f"svg.membrane_receptor.{path.name}.{eid}", intersects, f"Membrane-spanning receptor {eid} geometry must intersect the membrane band")
+        panel_entity_ids = {eid for eid, occurrences in drawn_entities.items() if any(candidate == path for candidate, _ in occurrences)}
+        panel_edge_ids = {eid for eid, occurrences in drawn_edges.items() if any(candidate == path for candidate, _ in occurrences)}
+        expected_relations = {edges[eid].get("relation") for eid in panel_edge_ids}
+        expected_evidence = {edges[eid].get("evidence", "direct") for eid in panel_edge_ids}
+        expected_data = {mid for mid, mapping in mappings.items() if mapping.get("entity_id") in panel_entity_ids}
+        expected_kinds = {entities[eid].get("kind") for eid in panel_entity_ids}
+        report.check(f"legend.kind.exact_set.{path.name}", set(legend_kinds) == expected_kinds, f"{path.name} entity-kind legends {sorted(legend_kinds)} must exactly equal panel kinds {sorted(expected_kinds)}")
+        for kind in sorted(set(legend_kinds) | expected_kinds):
+            occurrences = legend_kinds.get(kind, [])
+            report.check(f"legend.kind.count.{path.name}.{kind}", len(occurrences) == 1, f"Entity kind {kind} must occur exactly once in panel {path.name}")
+            if len(occurrences) == 1 and kind in all_known_kinds:
+                group = occurrences[0]
+                shapes = [child for child in group.iter() if child.get("class") == "entity-shape"]
+                config = all_known_kinds[kind]
+                valid = len(shapes) == 1 and group.get("data-kind") == kind
+                if len(shapes) == 1:
+                    valid = valid and shapes[0].get("fill") == config.get("fill") and shapes[0].get("stroke") == config.get("stroke")
+                report.check(f"legend.kind.style.{path.name}.{kind}", valid, f"Entity-kind legend {kind} in {path.name} must match the shared fill and stroke")
+        report.check(f"legend.relation.exact_set.{path.name}", set(legend_relations) == expected_relations, f"{path.name} relation legends {sorted(legend_relations)} must exactly equal panel relations {sorted(expected_relations)}")
+        report.check(f"legend.evidence.exact_set.{path.name}", set(legend_evidence) == expected_evidence, f"{path.name} evidence legends {sorted(legend_evidence)} must exactly equal panel evidence {sorted(expected_evidence)}")
+        report.check(f"legend.data.exact_set.{path.name}", set(legend_data) == expected_data, f"{path.name} data legends {sorted(legend_data)} must exactly equal panel mappings {sorted(expected_data)}")
+        for relation in sorted(set(legend_relations) | expected_relations):
+            occurrences = legend_relations.get(relation, [])
+            report.check(f"legend.relation.count.{path.name}.{relation}", len(occurrences) == 1, f"Relation {relation} must occur exactly once in panel {path.name}")
+            config = all_known_relations.get(relation)
+            if len(occurrences) != 1 or not isinstance(config, dict):
+                continue
+            group = occurrences[0]
+            lines = [child for child in group.iter() if local(child.tag) == "line" and child.get("class") == "legend-relation-line"]
+            valid = len(lines) == 1
+            if valid:
+                line = lines[0]
+                marker = str(config.get("marker", "arrow")).lower()
+                valid = line.get("stroke") == config.get("color") and same_number(line.get("stroke-width"), config.get("width", 2)) and line.get("marker-end") == f"url(#marker:{relation}:{marker})" and normalize_dash(line.get("stroke-dasharray")) is None
+            labels = ["".join(child.itertext()) for child in group.iter() if local(child.tag) == "text"]
+            valid = valid and any(str(config.get("label", relation)) in label for label in labels)
+            relation_evidence = {edges[eid].get("evidence", "direct") for eid in panel_edge_ids if edges[eid].get("relation") == relation}
+            try:
+                valid = valid and set(json.loads(group.get("data-evidence", ""))) == relation_evidence
+            except (json.JSONDecodeError, TypeError):
+                valid = False
+            report.check(f"legend.relation.style.{path.name}.{relation}", valid, f"Legend relation {relation} in {path.name} must match style, label, and panel evidence set")
+        for level in sorted(set(legend_evidence) | expected_evidence):
+            occurrences = legend_evidence.get(level, [])
+            report.check(f"legend.evidence.count.{path.name}.{level}", len(occurrences) == 1, f"Evidence {level} must occur exactly once in panel {path.name}")
+            if len(occurrences) != 1:
+                continue
+            group = occurrences[0]
+            lines = [child for child in group.iter() if local(child.tag) == "line" and child.get("class") == "legend-evidence-line"]
+            expected_dash = evidence_style.get(level)
+            valid = len(lines) == 1 and group.get("data-evidence") == level
+            if len(lines) == 1:
+                valid = valid and normalize_dash(lines[0].get("stroke-dasharray")) == normalize_dash(expected_dash)
+            labels = ["".join(child.itertext()) for child in group.iter() if local(child.tag) == "text"]
+            valid = valid and evidence_label(style, level) in labels
+            try:
+                valid = valid and json.loads(group.get("data-dash", "")) == expected_dash
+            except (json.JSONDecodeError, TypeError):
+                valid = False
+            report.check(f"legend.evidence.style.{path.name}.{level}", valid, f"Evidence legend {level} in {path.name} must use the actual dash and configured definition label")
+        for mid in sorted(set(legend_data) | expected_data):
+            occurrences = legend_data.get(mid, [])
+            report.check(f"legend.data.count.{path.name}.{mid}", len(occurrences) == 1, f"Data mapping {mid} must occur exactly once in panel {path.name}")
+            if len(occurrences) != 1 or mid not in mappings:
+                continue
+            mapping = normalized_mapping(mappings[mid])
+            group = occurrences[0]
+            matches = group.get("data-entity-id") == mapping.get("entity_id") and group.get("data-encoding") == mapping.get("encoding") and group.get("data-source-encoding") == mapping.get("source_encoding") and group.get("data-column") == mapping.get("column")
+            try:
+                matches = matches and json.loads(group.get("data-domain", "null")) == mapping.get("domain") and json.loads(group.get("data-range", "null")) == mapping.get("range")
+                recorded_stops = json.loads(group.get("data-resolved-stops", "null"))
+            except json.JSONDecodeError:
+                matches, recorded_stops = False, None
+            matches = matches and group.get("data-scale") == mapping.get("scale") and group.get("data-units") == mapping.get("units")
+            expected_stops = None
+            if mapping.get("encoding") == "fill" and mapping.get("scale") != "identity":
+                expected_stops = list(mapping["range"]) if mapping.get("scale") in {"categorical", "ordinal"} else resolved_color_stops(mapping, style)
+                swatches = [child.get("fill") for child in group.iter() if local(child.tag) == "rect" and child.get("class") == "legend-data-swatch"]
+                matches = matches and swatches == expected_stops
+            matches = matches and recorded_stops == expected_stops
+            if mapping.get("scale") in {"linear", "log", "symlog"}:
+                try:
+                    low, high = float(mapping["domain"][0]), float(mapping["domain"][1])
+                    transform = {"log": math.log, "symlog": math.asinh}.get(mapping["scale"], lambda item: item)
+                    inverse = {"log": math.exp, "symlog": math.sinh}.get(mapping["scale"], lambda item: item)
+                    expected_ticks = [f"{value:.4g}" for value in (low, inverse((transform(low) + transform(high)) / 2), high)]
+                    ticks = ["".join(child.itertext()) for child in group.iter() if local(child.tag) == "text" and child.get("class") == "legend-data-tick"]
+                    matches = matches and ticks == expected_ticks
+                except (ValueError, TypeError, KeyError, IndexError):
+                    matches = False
+            report.check(f"legend.data.encoding.{path.name}.{mid}", matches, f"Data legend {mid} in {path.name} must match normalized encoding, domain/range, scale, units, resolved color stops, and numeric scale ticks")
+    for eid in entities:
+        count = len(drawn_entities[eid])
+        report.check(f"coverage.entity.{eid}", count == 1, f"IR entity {eid} appears {count} times across panels; expected exactly once")
+    for eid in edges:
+        count = len(drawn_edges[eid])
+        report.check(f"coverage.edge.{eid}", count == 1, f"IR edge {eid} appears {count} times across panels; expected exactly once")
+
+
+def png_check(path: Path) -> tuple[bool, str, float | None]:
+    try:
+        data = path.read_bytes()
+        if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 33:
+            return False, "Invalid PNG signature or truncated IHDR", None
+        width, height = struct.unpack(">II", data[16:24])
+        if width <= 0 or height <= 0:
+            return False, "Invalid PNG dimensions", None
+        offset, dpi = 8, None
+        while offset + 12 <= len(data):
+            length = struct.unpack(">I", data[offset:offset + 4])[0]
+            kind = data[offset + 4:offset + 8]
+            payload = data[offset + 8:offset + 8 + length]
+            if len(payload) != length:
+                return False, "Truncated PNG chunk", dpi
+            if kind == b"pHYs" and len(payload) == 9:
+                x, y, unit = struct.unpack(">IIB", payload)
+                if unit == 1:
+                    dpi = min(x, y) * 0.0254
+            offset += 12 + length
+            if kind == b"IEND":
+                break
+        return True, f"PNG header/chunks readable ({width}x{height})", dpi
+    except OSError as exc:
+        return False, str(exc), None
+
+
+def validate_exports(record_path: Path, report: Report) -> None:
+    try:
+        record = load_json(record_path)
+    except Exception as exc:
+        report.failure("export.record.parse", f"Cannot read export record: {exc}")
+        return
+    report.check("export.record.status", isinstance(record, dict) and record.get("status") == "success", "Export record status must be success")
+    if not isinstance(record, dict):
+        return
+    exports = record.get("exports")
+    if not isinstance(exports, list):
+        report.failure("export.record.entries", "Export record exports must be a list")
+        return
+    for index, item in enumerate(exports):
+        if not isinstance(item, dict):
+            report.failure(f"export.entry.{index}", "Export entry must be an object")
+            continue
+        svg_name = Path(item.get("svg", str(index))).name
+        report.check(f"export.status.{svg_name}", item.get("status") == "success", f"Export entry {svg_name} must be successful")
+        outputs = item.get("outputs", {})
+        if not isinstance(outputs, dict):
+            report.failure(f"export.outputs.{svg_name}", "Export outputs must be an object")
+            continue
+        png = outputs.get("png", {})
+        pdf = outputs.get("pdf", {})
+        png_path = Path(png.get("path", "")) if isinstance(png, dict) else Path("")
+        pdf_path = Path(pdf.get("path", "")) if isinstance(pdf, dict) else Path("")
+        report.check(f"export.png.exists.{svg_name}", png_path.is_file(), f"PNG output does not exist: {png_path}")
+        if png_path.is_file():
+            openable, detail, dpi = png_check(png_path)
+            report.check(f"export.png.openable.{svg_name}", openable, detail)
+            report.check(f"export.png.dpi.{svg_name}", dpi is not None and dpi + 0.01 >= 300, f"PNG physical resolution must be >=300 dpi; observed {dpi}")
+            expected_hash = png.get("sha256") if isinstance(png, dict) else None
+            if expected_hash:
+                report.check(f"export.png.hash.{svg_name}", sha256(png_path) == expected_hash, f"PNG hash must match export record: {png_path}")
+            expected_size = png.get("size") if isinstance(png, dict) else None
+            if expected_size is not None:
+                report.check(f"export.png.size.{svg_name}", png_path.stat().st_size == expected_size, f"PNG size must match final post-pHYs bytes: {png_path}")
+        report.check(f"export.pdf.exists.{svg_name}", pdf_path.is_file(), f"PDF output does not exist: {pdf_path}")
+        if pdf_path.is_file():
+            try:
+                data = pdf_path.read_bytes()
+                basic = data.startswith(b"%PDF-") and b"%%EOF" in data[-2048:]
+            except OSError:
+                basic = False
+            report.check(f"export.pdf.openable.{svg_name}", basic, f"PDF must have a valid header and nearby EOF marker: {pdf_path}")
+            vector = pdf.get("checks", {}).get("vector_evidence", {}).get("likely_vector") is True if isinstance(pdf, dict) else False
+            report.check(f"export.pdf.vector.{svg_name}", vector, f"Export record must contain positive vector path evidence for {pdf_path}")
+            expected_hash = pdf.get("sha256") if isinstance(pdf, dict) else None
+            if expected_hash:
+                report.check(f"export.pdf.hash.{svg_name}", sha256(pdf_path) == expected_hash, f"PDF hash must match export record: {pdf_path}")
+
+
+def validate_edit_svgs(paths: list[Path], edit_map_path: Path | None, ir: dict[str, Any], report: Report) -> None:
+    """Validate preservation evidence without imposing generator IDs on source SVG."""
+    report.check("edit.single_svg", len(paths) == 1, "Source-preserving validation requires exactly one edited SVG")
+    report.check("edit.map.supplied", edit_map_path is not None, "--mode edit requires --edit-map")
+    if len(paths) != 1 or edit_map_path is None:
+        return
+    path = paths[0]
+    try:
+        edit_map = load_json(edit_map_path)
+    except Exception as exc:
+        report.failure("edit.map.parse", f"Cannot read edit map: {exc}")
+        return
+    if not isinstance(edit_map, dict):
+        report.failure("edit.map.root", "Edit map must be an object")
+        return
+    report.check("edit.map.status", edit_map.get("status") == "success", "Edit map status must be success")
+    try:
+        edited_bytes = path.read_bytes()
+        root = ET.fromstring(edited_bytes)
+        report.check("edit.svg.parse", local(root.tag) == "svg", "Edited source must be a well-formed SVG")
+    except Exception as exc:
+        report.failure("edit.svg.parse", f"Cannot parse edited SVG: {exc}")
+        return
+    report.check("edit.final_hash", sha256(path) == edit_map.get("edited_sha256"), "Edited SVG hash must equal the edit-map final hash")
+    original = path.parent / "source.original.svg"
+    report.check("edit.original.exists", original.is_file(), "Original source backup must exist beside the edited SVG")
+    original_root = None
+    if original.is_file():
+        report.check("edit.original.hash", sha256(original) == edit_map.get("source_sha256"), "Original backup hash must equal the edit-map source hash")
+        try:
+            original_root = ET.parse(original).getroot()
+        except (ET.ParseError, OSError) as exc:
+            report.failure("edit.original.parse", f"Original backup cannot be parsed: {exc}")
+    ids: dict[str, list[ET.Element]] = {}
+    for node in root.iter():
+        if node.get("id"):
+            ids.setdefault(node.get("id"), []).append(node)
+    duplicates = sorted(key for key, values in ids.items() if len(values) != 1)
+    report.check("edit.unique_ids", not duplicates, f"Edited SVG contains duplicate IDs: {duplicates}")
+    texts = [node for node in root.iter() if local(node.tag) == "text"]
+    report.check("edit.live_text", bool(texts), "Edited SVG must retain editable text")
+    layers = sorted(key for key in ids if key.startswith("layer:"))
+    report.check("edit.layers.inventory", True, f"Preserved source layers/IDs: {layers or 'no generator-style layer IDs; original structure retained'}")
+    if original_root is not None:
+        original_raster = sum(1 for node in original_root.iter() if local(node.tag) == "image")
+        edited_raster = sum(1 for node in root.iter() if local(node.tag) == "image")
+        report.check("edit.no_new_raster", edited_raster <= original_raster, "Source-preserving edit must not add raster image elements")
+    records = edit_map.get("changes")
+    report.check("edit.records.list", isinstance(records, list) and bool(records), "Edit map must contain applied change records")
+    if not isinstance(records, list):
+        return
+    report.check("edit.records.count", edit_map.get("operations_applied") == len(records), "operations_applied must equal the number of change records")
+    sources = {item.get("source_id") for item in ir.get("sources", []) if isinstance(item, dict)}
+    for index, record in enumerate(records):
+        if not isinstance(record, dict):
+            report.failure(f"edit.record.{index}", "Change record must be an object")
+            continue
+        report.check(f"edit.record.{index}.status", record.get("status") == "applied", "Each recorded operation must be applied")
+        report.check(f"edit.record.{index}.reason", isinstance(record.get("reason"), str) and bool(record.get("reason", "").strip()), "Each edit requires a reason")
+        references = refs(record.get("source_ref"))
+        report.check(f"edit.record.{index}.source", bool(references) and all(ref.get("source_id") in sources and valid_locator(ref.get("locator")) and isinstance(ref.get("quote"), str) and bool(ref.get("quote", "").strip()) for ref in references), "Each edit requires a resolvable source_ref with locator and verbatim quote")
+        if record.get("operation") == "replace_label":
+            for change in record.get("changes", []):
+                target = change.get("target_id") if isinstance(change, dict) else None
+                expected_text = change.get("after") if isinstance(change, dict) else None
+                targets = ids.get(target, [])
+                report.check(f"edit.record.{index}.label_target", len(targets) == 1, f"Edited label target must remain uniquely addressable: {target}")
+                if len(targets) == 1:
+                    actual = "".join(targets[0].itertext())
+                    report.check(f"edit.record.{index}.label_value", expected_text in actual, f"Edited label target {target} must contain the recorded new text")
+
+
+def collect_svgs(values: list[str]) -> list[Path]:
+    paths: list[Path] = []
+    for value in values:
+        path = Path(value).expanduser().resolve()
+        if path.is_dir():
+            paths.extend(sorted((item for item in path.glob("*.svg") if item.name != "source.original.svg"), key=lambda item: item.name))
+        else:
+            paths.append(path)
+    unique: list[Path] = []
+    seen: set[Path] = set()
+    for path in paths:
+        if path not in seen:
+            unique.append(path)
+            seen.add(path)
+    return unique
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Independently check IR provenance/schema, layered SVG IDs/coverage/styles/legends/text/membrane geometry, and optional real exports. Structural checks do not claim scientific correctness.")
+    parser.add_argument("--ir", required=True, help="Mechanism IR JSON")
+    parser.add_argument("--svg", required=True, action="append", help="SVG path or panel directory; repeat for multiple inputs")
+    parser.add_argument("--style", required=True, help="Shared style JSON used to independently compare edge and legend styles")
+    parser.add_argument("--mode", choices=("generate", "edit"), default="generate", help="generate enforces IR/SVG IDs and legends; edit checks source-preservation evidence without imposing generator structure")
+    parser.add_argument("--edit-map", help="Required with --mode edit: edit-map.json produced by edit_svg.py")
+    parser.add_argument("--export-record", help="Optional export-record.json; existing PNG/PDF files and >=300dpi/vector evidence are checked")
+    parser.add_argument("--output", required=True, help="Destination validation.json")
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    output = Path(args.output).expanduser().resolve()
+    report = Report()
+    paths: list[Path] = []
+    try:
+        ir = load_json(Path(args.ir))
+        entities, edges, mappings = validate_ir(ir, report)
+        style = load_json(Path(args.style))
+        report.check("style.object", isinstance(style, dict), "Style root must be an object")
+        if not isinstance(style, dict):
+            style = {}
+        paths = collect_svgs(args.svg)
+        report.check("svg.inputs.nonempty", bool(paths), "At least one SVG/panel input is required")
+        for path in paths:
+            report.check(f"svg.exists.{path.name}", path.is_file(), f"SVG input does not exist: {path}")
+        existing = [path for path in paths if path.is_file()]
+        if existing:
+            if args.mode == "edit":
+                validate_edit_svgs(existing, Path(args.edit_map).expanduser().resolve() if args.edit_map else None, ir, report)
+            else:
+                if args.edit_map:
+                    report.failure("mode.edit_map", "--edit-map is only valid with --mode edit")
+                validate_svgs(existing, style, entities, edges, mappings, report)
+        if args.export_record:
+            validate_exports(Path(args.export_record).expanduser().resolve(), report)
+        status = "failed" if report.errors else "passed"
+        result = {
+            "status": status, "validator_version": VERSION, "ir": str(Path(args.ir).resolve()), "svg": [str(path) for path in paths],
+            "style": str(Path(args.style).resolve()), "mode": args.mode, "edit_map": str(Path(args.edit_map).resolve()) if args.edit_map else None, "export_record": str(Path(args.export_record).resolve()) if args.export_record else None,
+            "summary": {"checks": len(report.checks), "errors": len(report.errors), "warnings": len(report.warnings)},
+            "checks": report.checks, "errors": report.errors, "warnings": report.warnings,
+            "scope": "Structural, provenance-resolution, style-consistency, geometry, and file-format checks only; scientific correctness is not established.",
+        }
+        atomic_json(output, result)
+        if report.errors:
+            print(f"ERROR: validation failed with {len(report.errors)} error(s); see {output}", file=sys.stderr)
+            return 1
+        print(f"Validation passed {len(report.checks)} structural checks; report: {output}")
+        return 0
+    except Exception as exc:
+        message = f"{type(exc).__name__}: {exc}"
+        report.failure("validation.runtime", message)
+        try:
+            atomic_json(output, {"status": "failed", "validator_version": VERSION, "summary": {"checks": len(report.checks), "errors": len(report.errors), "warnings": len(report.warnings)}, "checks": report.checks, "errors": report.errors, "warnings": report.warnings, "scope": "Validation did not complete; no scientific correctness claim is made."})
+        except Exception as secondary:
+            print(f"ERROR: could not write validation report: {secondary}", file=sys.stderr)
+        print(f"ERROR: validation could not complete: {message}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,51 @@
+{
+  "version": "1.0.0",
+  "template": "linear",
+  "description": "通用线性通路约束；实体位置由 IR 拓扑和稳定 id 计算，不包含任何案例节点坐标。",
+  "compartment_bands": {
+    "order": ["extracellular", "membrane", "cytoplasm", "organelle", "nucleus", "other", "unknown"],
+    "omit_empty": true,
+    "respect_explicit_compartment_order": true,
+    "band_label_side": "left",
+    "cross_band_edges": "route_shortest_orthogonal_path_without_changing_semantics"
+  },
+  "axis": {
+    "primary": "left_to_right",
+    "ranking": "directed_graph_depth_from_sources",
+    "unknown_direction_rank": "after_known_ranks",
+    "same_rank_order": ["compartment_order", "entity_id_ascending"],
+    "tie_break": "entity_id_ascending"
+  },
+  "fan_out": {
+    "mode": "single_successor_preferred",
+    "enabled": false,
+    "sibling_spacing": "row_gap",
+    "collision_policy": "increase_rank_height_then_wrap"
+  },
+  "feedback_curve": {
+    "enabled": false,
+    "if_present_in_ir": "use_quadratic_bezier_above_or_below_main_axis",
+    "route": "outside_entity_boxes",
+    "avoid_cycles_in_ranking": "collapse_strongly_connected_components_for_rank_then_restore_edges"
+  },
+  "membrane_spanning_rule": {
+    "entity_flag": "membrane_spanning",
+    "placement": "center_on_membrane_band_midline",
+    "orientation": "preserve_extracellular_to_intracellular_axis",
+    "forbid": "do_not_move_wholly_inside_membrane_or_infer_flag_from_receptor_kind"
+  },
+  "overflow_behavior": {
+    "max_entities_per_panel_from_style": true,
+    "first": "increase_panel_height_using_row_gap",
+    "then": "split_at_semantic_branch_or_compartment_boundary",
+    "continuation": "repeat_entity_as_named_off_panel_connector_with_same_entity_id_and_explicit_continuation_label",
+    "never": "never_shrink_text_below_style_small_size_or_drop_entities_edges_legend",
+    "report": "validation_warning_with_panel_entity_counts"
+  },
+  "determinism": {
+    "coordinate_precision": 3,
+    "randomization": false,
+    "input_order_independent": true,
+    "stable_sort_key": "entity_id_utf8"
+  }
+}
