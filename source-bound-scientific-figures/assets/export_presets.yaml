@@ -1,0 +1,11 @@
+presets:
+  publication:
+    dpi: 300
+    allow_raster: false
+    require_live_text: true
+    description: New editable vector chart or diagram with live text and RGB/RGBA 300 dpi preview.
+  source_edit:
+    dpi: 300
+    allow_raster: true
+    require_live_text: true
+    description: Source-preserving edit that may inherit a necessary raster layer; text must remain live.

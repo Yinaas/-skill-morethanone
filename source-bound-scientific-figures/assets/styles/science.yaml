@@ -1,0 +1,20 @@
+name: science
+description: Compact high-contrast layout inspired by common Science figure conventions; verify current journal instructions before submission.
+font_size_pt: 8
+axis_label_size_pt: 8
+title_size_pt: 9
+tick_size_pt: 7
+legend_size_pt: 7
+axis_line_width_pt: 0.8
+tick_line_width_pt: 0.7
+line_width_pt: 1.5
+marker_size_pt: 4
+legend_frame: false
+legend_location: best
+grid: false
+transparent: false
+background: white
+color_mode: RGB
+palette: ["#3B4CC0", "#DC0000", "#008B6B", "#8C564B", "#E69F00", "#7F7F7F", "#000000"]
+panel_label_weight: bold
+panel_label_size_pt: 10

@@ -1,0 +1,15 @@
+{
+  "example_only": true,
+  "case_id": "public-interface-example",
+  "status": "ok",
+  "main_result": {
+    "editable_svg": "figure.svg",
+    "pdf_preview": "figure.pdf",
+    "png_preview": "figure.png",
+    "caption": "Values are synthetic interface-example data; error bars represent SEM; n = 3 per group."
+  },
+  "numeric_readback_comparisons": 6,
+  "validation_status": "pass",
+  "png_dpi": [299.9994, 299.9994],
+  "note": "Condensed from an actual run using only the synthetic public interface example; this is not a formal evaluation result."
+}

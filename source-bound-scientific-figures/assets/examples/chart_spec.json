@@ -1,0 +1,34 @@
+{
+  "figure": {
+    "style": "nature",
+    "width_mm": 120,
+    "height_mm": 80,
+    "dpi": 300,
+    "ncols": 1,
+    "language": "en",
+    "title": "Toy response",
+    "caption": "Values are synthetic interface-example data; error bars represent SEM; n = 3 per group."
+  },
+  "panels": [
+    {
+      "id": "a",
+      "type": "bar",
+      "dataset": "dataset_001",
+      "x": {"column": "group"},
+      "xlabel": "Group",
+      "ylabel": "Response (a.u.)",
+      "y_unit": "a.u.",
+      "legend": true,
+      "series": [
+        {
+          "id": "mean_response",
+          "label": "Mean response",
+          "column": "mean",
+          "rows": [2, 3],
+          "error_column": "sem",
+          "error_definition": "SEM"
+        }
+      ]
+    }
+  ]
+}

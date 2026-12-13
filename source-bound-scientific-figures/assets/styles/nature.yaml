@@ -1,0 +1,20 @@
+name: nature
+description: Compact sans-serif layout inspired by common Nature figure conventions; verify current journal instructions before submission.
+font_size_pt: 7
+axis_label_size_pt: 7
+title_size_pt: 8
+tick_size_pt: 6
+legend_size_pt: 6
+axis_line_width_pt: 0.6
+tick_line_width_pt: 0.6
+line_width_pt: 1.2
+marker_size_pt: 3.5
+legend_frame: false
+legend_location: best
+grid: false
+transparent: false
+background: white
+color_mode: RGB
+palette: ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000"]
+panel_label_weight: bold
+panel_label_size_pt: 9

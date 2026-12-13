@@ -1,0 +1,6 @@
+{
+  "case_id": "public-interface-example",
+  "output_contract": {
+    "fields": ["svg", "pdf", "png", "mapping", "validation_report", "changes", "caption"]
+  }
+}
