@@ -6,7 +6,7 @@
 
 ### Methods
 
-示例流程依次载入 MOCK-DATA、执行归一化，再运行虚构流水线并计算 `mock_score`（来源：`mock_run.log`，第 1–3 行）。数据集版本为 v0.1，划分为 60/20/20，采用带种子的打乱（来源：`mock_config.yaml`，`dataset.*`）。
+示例流程依次载入 MOCK-DATA、执行归一化，再运行虚构流水线并计算 `mock_score`（来源：`mock_run.txt`，第 1–3 行）。数据集版本为 v0.1，划分为 60/20/20，采用带种子的打乱（来源：`mock_config.yaml`，`dataset.*`）。
 
 学习率为 0.01（来源：`mock_config.yaml`，`training.learning_rate`）。批大小为〔待确认：半成稿第 4 行为 128，而配置 `training.batch_size` 为 32；须作者确认权威记录〕。
 

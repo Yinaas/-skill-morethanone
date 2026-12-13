@@ -11,7 +11,7 @@
   },
   "materials": [
     {"path": "mock_config.yaml", "required": true},
-    {"path": "mock_run.log", "required": true},
+    {"path": "mock_run.txt", "required": true},
     {"path": "mock_draft.md", "required": false}
   ],
   "notice": "示例：完全虚构的最小接口输入，不是正式案例。"
