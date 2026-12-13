@@ -1,0 +1,4 @@
+Ligand L activates Receptor R.
+Receptor R phosphorylates Kinase K.
+Kinase K inhibits Effector E.
+Nucleus N contains Effector E.

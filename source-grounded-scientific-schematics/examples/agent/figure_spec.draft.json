@@ -1,0 +1,23 @@
+{
+  "preset": "double_column",
+  "font_family": "Definitely Missing Font",
+  "dpi": 300,
+  "figures": [
+    {
+      "id": "figure03",
+      "kind": "mechanism",
+      "entity_ids": ["L", "R", "K", "E", "N"],
+      "relation_ids": ["L_activates_R", "R_phosphorylates_K", "K_inhibits_E", "N_contains_E"],
+      "title": {"text": "Synthetic activation pathway", "source": {"file": "task.md", "page": 1, "locator": "instruction", "quote": "Draw figure03 with the title Synthetic activation pathway and panel label A from material.txt."}},
+      "annotations": [{"text": "A", "source": {"file": "task.md", "page": 1, "locator": "instruction", "quote": "Draw figure03 with the title Synthetic activation pathway and panel label A from material.txt."}}]
+    },
+    {
+      "id": "chart01",
+      "kind": "chart",
+      "title": {"text": "Synthetic measurements", "source": {"file": "task.md", "page": 1, "locator": "instruction", "quote": "Draw chart01 with the title Synthetic measurements from data.csv, using condition for x, value for y, and group for the legend."}},
+      "x_label": {"text": "condition", "source": {"file": "data.csv", "page": 1, "locator": "A1", "quote": "condition"}},
+      "y_label": {"text": "value", "source": {"file": "data.csv", "page": 1, "locator": "C1", "quote": "value"}},
+      "chart": {"type": "bar", "data_file": "data.csv", "x": "condition", "y": "value", "series": "group"}
+    }
+  ]
+}

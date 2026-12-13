@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generic layer template only; scripts/stage4_render.py emits case-specific content. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="178mm" height="100mm" viewBox="0 0 1068 600">
+  <defs>
+    <style type="text/css">:root{--font-family:'DejaVu Sans';--text:#1A1A1A;--line:#4A5560;--entity-fill:#F4F7F9}.text{font-family:var(--font-family);fill:#1A1A1A}</style>
+  </defs>
+  <g id="layer:entities" data-layer="entities"/>
+  <g id="layer:edges" data-layer="edges"/>
+  <g id="layer:labels" data-layer="labels"/>
+  <g id="layer:legend" data-layer="legend"/>
+  <g id="layer:annotations" data-layer="annotations"/>
+</svg>

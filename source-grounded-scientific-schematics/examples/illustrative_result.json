@@ -1,0 +1,15 @@
+{
+  "case_id": "demo_signal",
+  "status": "success",
+  "artifacts": [
+    {"path": "figures/demo_signal_figure03.editable.svg", "type": "editable_source", "format": "svg"},
+    {"path": "figures/demo_signal_figure03.pdf", "type": "export", "format": "pdf"},
+    {"path": "figures/demo_signal_figure03.png", "type": "preview", "format": "png"},
+    {"path": "figures/demo_signal_chart01_data.csv", "type": "evidence", "format": "csv"}
+  ],
+  "sources": [{"element_id": "demo_signal_relation_k_inhibits_e_01239ffd", "source": {"file": "material.txt", "page": 1, "locator": "line 3", "quote": "Kinase K inhibits Effector E."}}],
+  "uncertainties": [{"element": "font", "reason": "Deliberately unavailable font replaced by an installed fallback", "severity": "medium"}],
+  "limits": [],
+  "checks": {"export_pass": true, "legend_consistent": true, "traceability_complete": true},
+  "notes": "ILLUSTRATIVE SYNTHETIC OUTPUT ONLY; not an official case result or benchmark score. Actual runs include every output_contract field and all produced figures."
+}

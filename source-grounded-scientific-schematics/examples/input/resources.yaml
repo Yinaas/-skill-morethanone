@@ -1,0 +1,5 @@
+scientific-python: python3
+pdf-text-tool: pdftotext
+pdf-render-tool: pdftoppm
+font-discovery: fc-list
+svg-renderer: cairosvg

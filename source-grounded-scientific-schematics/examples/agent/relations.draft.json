@@ -1,0 +1,8 @@
+{
+  "relations": [
+    {"id": "L_activates_R", "source": "L", "target": "R", "type": "activation", "confidence": 0.99, "evidence": {"file": "material.txt", "page": 1, "locator": "line 1", "quote": "Ligand L activates Receptor R."}},
+    {"id": "R_phosphorylates_K", "source": "R", "target": "K", "type": "phosphorylation", "confidence": 0.99, "evidence": {"file": "material.txt", "page": 1, "locator": "line 2", "quote": "Receptor R phosphorylates Kinase K."}},
+    {"id": "K_inhibits_E", "source": "K", "target": "E", "type": "inhibition", "confidence": 0.99, "evidence": {"file": "material.txt", "page": 1, "locator": "line 3", "quote": "Kinase K inhibits Effector E."}},
+    {"id": "N_contains_E", "source": "N", "target": "E", "type": "contains", "confidence": 0.99, "evidence": {"file": "material.txt", "page": 1, "locator": "line 4", "quote": "Nucleus N contains Effector E."}}
+  ]
+}

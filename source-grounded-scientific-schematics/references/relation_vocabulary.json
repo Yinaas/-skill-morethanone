@@ -1,0 +1,22 @@
+{
+  "version": "1.0.0",
+  "relations": {
+    "activation": {"direction": "directed", "rank": "downstream", "glyph": "arrow", "line": "solid", "synonyms": ["activates", "stimulates", "promotes", "upregulates"]},
+    "inhibition": {"direction": "directed", "rank": "downstream", "glyph": "tee", "line": "solid", "synonyms": ["inhibits", "suppresses", "blocks", "downregulates"]},
+    "binding": {"direction": "undirected", "rank": "same", "glyph": "none", "line": "solid", "synonyms": ["binds", "associates", "complexes_with"]},
+    "phosphorylation": {"direction": "directed", "rank": "downstream", "glyph": "arrow", "line": "solid", "label": "P", "synonyms": ["phosphorylates"]},
+    "localization": {"direction": "directed", "rank": "downstream", "glyph": "arrow", "line": "dashed", "synonyms": ["localizes", "translocates", "moves_to"]},
+    "contains": {"direction": "hierarchical", "rank": "nested", "glyph": "container", "line": "solid", "synonyms": ["includes", "has_part", "component_of_reverse"]},
+    "parallel": {"direction": "undirected", "rank": "same", "glyph": "none", "line": "none", "synonyms": ["in_parallel", "alongside"]},
+    "upstream": {"direction": "directed", "rank": "downstream", "glyph": "arrow", "line": "solid", "synonyms": ["upstream_of", "precedes", "leads_to"]},
+    "sequence": {"direction": "directed", "rank": "downstream", "glyph": "arrow", "line": "solid", "synonyms": ["then", "next", "followed_by"]}
+  },
+  "rules": [
+    "activation/upstream/sequence/phosphorylation: source is upstream and arrowhead is at target",
+    "inhibition: source is upstream and a perpendicular T bar is at target; never use an arrowhead",
+    "binding: undirected line without arrowheads; do not infer activation",
+    "contains: source is the container and target is the child; never render as a peer edge",
+    "parallel: place peers on the same rank without implying causality",
+    "localization: dashed directed path; source is the moving entity and target is the destination"
+  ]
+}

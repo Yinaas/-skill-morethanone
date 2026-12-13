@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "defaults": {"preset": "double_column", "font_family": "DejaVu Sans", "dpi": 600, "min_line_width_pt": 0.5, "color_space": "RGB"},
+  "presets": {
+    "single_column": {"width_mm": 85.0, "max_height_mm": 220.0, "dpi": 600, "min_font_pt": 7.0, "min_line_width_pt": 0.5},
+    "double_column": {"width_mm": 178.0, "max_height_mm": 220.0, "dpi": 600, "min_font_pt": 7.0, "min_line_width_pt": 0.5},
+    "presentation": {"width_mm": 254.0, "max_height_mm": 143.0, "dpi": 300, "min_font_pt": 12.0, "min_line_width_pt": 0.75}
+  },
+  "export": {"svg": "layered groups and true text", "pdf": "vector, embedded fonts, selectable text", "png": "true raster at requested DPI with pHYs metadata", "tiff": "RGB LZW at requested DPI"},
+  "font_fallbacks": ["Arial", "Liberation Sans", "DejaVu Sans", "sans-serif"]
+}

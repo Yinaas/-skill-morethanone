@@ -1,0 +1,9 @@
+{
+  "entities": [
+    {"id": "L", "label": "Ligand L", "kind": "ligand", "confidence": 0.99, "source": {"file": "material.txt", "page": 1, "locator": "line 1", "quote": "Ligand L activates Receptor R."}},
+    {"id": "R", "label": "Receptor R", "kind": "receptor", "confidence": 0.99, "source": {"file": "material.txt", "page": 1, "locator": "line 1", "quote": "Ligand L activates Receptor R."}},
+    {"id": "K", "label": "Kinase K", "kind": "kinase", "confidence": 0.99, "source": {"file": "material.txt", "page": 1, "locator": "line 2", "quote": "Receptor R phosphorylates Kinase K."}},
+    {"id": "E", "label": "Effector E", "kind": "effector", "confidence": 0.99, "source": {"file": "material.txt", "page": 1, "locator": "line 3", "quote": "Kinase K inhibits Effector E."}},
+    {"id": "N", "label": "Nucleus N", "kind": "compartment", "confidence": 0.99, "source": {"file": "material.txt", "page": 1, "locator": "line 4", "quote": "Nucleus N contains Effector E."}}
+  ]
+}
