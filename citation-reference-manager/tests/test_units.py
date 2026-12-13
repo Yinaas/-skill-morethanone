@@ -28,7 +28,7 @@ from verify import compare_metadata, verify_entries
 
 class ParserTests(unittest.TestCase):
     def test_four_formats_and_provenance(self):
-        expected = {"library.bib": 3, "library.ris": 2, "library.enw": 2, "library.cnki.txt": 2}
+        expected = {"library.bib": 3, "library.ris": 2, "library_endnote.txt": 2, "library.cnki.txt": 2}
         for filename, count in expected.items():
             entries, errors = parse_library_file(ROOT / "examples" / filename, filename)
             self.assertEqual(len(entries), count, filename)
@@ -98,7 +98,7 @@ class ParserTests(unittest.TestCase):
 class DedupAndFormatTests(unittest.TestCase):
     def all_entries(self):
         entries = []
-        for filename in ["library.bib", "library.ris", "library.enw", "library.cnki.txt"]:
+        for filename in ["library.bib", "library.ris", "library_endnote.txt", "library.cnki.txt"]:
             parsed, _ = parse_library_file(ROOT / "examples" / filename, filename)
             entries.extend(parsed)
         return entries

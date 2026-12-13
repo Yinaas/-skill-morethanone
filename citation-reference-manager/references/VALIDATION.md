@@ -11,6 +11,7 @@
 - 幂等：同一阶段输入连续两次 `finalize` 后全部输出逐字节一致；`renumber.py` 对渲染后的 Markdown 再运行，稿件逐字节一致。
 - 失败路径：非法 LLM 条目 ID 被拒绝且未进入稿件；损坏 RIS 文件产生 `FILE_UNREADABLE`，其余输入继续处理并保存部分结果。
 - 安装路径：从 `/skills/weekly-skill/` 再次运行端到端测试通过，源目录与安装目录一致。
+- 提交资源格式：EndNote 标签示例保存为 `examples/library_endnote.txt`，由内容而非扩展名识别；包审计禁止不受平台支持的 `.enw` Skill 资源。
 
 ## 复现命令
 

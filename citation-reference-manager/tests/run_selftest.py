@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "scripts" / "run_pipeline.py"
-INPUT_FILES = ["case.json", "task.md", "manuscript.md", "library.bib", "library.ris", "library.enw", "library.cnki.txt"]
+INPUT_FILES = ["case.json", "task.md", "manuscript.md", "library.bib", "library.ris", "library_endnote.txt", "library.cnki.txt"]
 
 
 def run(command: list[str]) -> dict:

@@ -1,7 +1,7 @@
 {
   "case_id": "synthetic-citation-demo",
   "manuscript": "manuscript.md",
-  "library_files": ["library.bib", "library.ris", "library.enw", "library.cnki.txt"],
+  "library_files": ["library.bib", "library.ris", "library_endnote.txt", "library.cnki.txt"],
   "output_contract": {
     "fields": ["case_id", "manuscript", "references", "fact_source_map", "change_records", "status", "sources", "uncertainty"]
   },

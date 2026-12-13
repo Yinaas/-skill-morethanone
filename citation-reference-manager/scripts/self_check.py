@@ -18,7 +18,9 @@ from run_pipeline import contract_names
 REQUIRED_FILES = ["SKILL.md", "scripts/parse_library.py", "scripts/format_refs.py", "scripts/renumber.py",
                   "scripts/dedup.py", "scripts/verify.py", "scripts/evidence.py", "scripts/run_pipeline.py",
                   "rules/field_map.json", "rules/type_map.json", "rules/dedup.json", "rules/default_config.json",
-                  "rules/llm_response.schema.json", "examples/case.json", "examples/llm_response.example.json"]
+                  "rules/llm_response.schema.json", "examples/case.json", "examples/library_endnote.txt",
+                  "examples/llm_response.example.json"]
+UNSUPPORTED_SKILL_RESOURCE_SUFFIXES = {".enw"}
 
 
 def check_package(root: Path) -> list[str]:
@@ -38,6 +40,8 @@ def check_package(root: Path) -> list[str]:
         relative = str(path.relative_to(root))
         if path.stat().st_size > 500 * 1024:
             problems.append(f"file too large: {relative}")
+        if path.suffix.lower() in UNSUPPORTED_SKILL_RESOURCE_SUFFIXES:
+            problems.append(f"unsupported Skill resource extension: {relative}")
         if "__pycache__" in path.parts or path.suffix in {".pyc", ".pyo"}:
             problems.append(f"cache/binary forbidden: {relative}")
             continue

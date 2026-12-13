@@ -22,13 +22,13 @@
       "claim_id": "C8ceecdff84b5",
       "needs_citation": true,
       "insert_after": "sentence",
-      "citation_ids": ["ref_fed6f5e3f75d09b1", "ref_67a09c2e27a9ecf1"],
+      "citation_ids": ["ref_27eaed7cdf7bddb5", "ref_67a09c2e27a9ecf1"],
       "assessments": [
         {
-          "entry_id": "ref_fed6f5e3f75d09b1",
+          "entry_id": "ref_27eaed7cdf7bddb5",
           "support": "supported",
           "reason": "合成综述摘要直接将 Alpha 归类为低温路线。",
-          "evidence_locator": "library.enw#record=1;field=abstract"
+          "evidence_locator": "library_endnote.txt#record=1;field=abstract"
         },
         {
           "entry_id": "ref_67a09c2e27a9ecf1",
