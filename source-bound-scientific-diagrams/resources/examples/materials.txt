@@ -1,0 +1,5 @@
+EXAMPLE ONLY — synthetic material for interface demonstration; not a formal evaluation case or scientific claim.
+Apparatus: one jacketed reactor R1, one collection bottle B1, one temperature sensor S1, and one controller C1. R1 outlet feeds B1. S1 sends temperature readings to C1.
+Procedure: 1. Charge the reactor. 2. Start temperature monitoring.
+Temperature setpoint: 25 °C. Example observations: before=20, after=25.
+Pipe diameter is not specified.

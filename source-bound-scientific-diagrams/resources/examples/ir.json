@@ -1,0 +1,178 @@
+{
+  "schema_version": "1.0.0",
+  "case_id": "example-synthetic-001",
+  "workorder": "apparatus_and_technical_route",
+  "title": "SYNTHETIC EXAMPLE — reactor and monitoring route",
+  "diagram_type": "composite",
+  "source_version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470",
+  "entities": [
+    {
+      "id": "R1",
+      "name": "Jacketed reactor R1",
+      "type": "reactor",
+      "quantity": 1,
+      "attributes": {"jacketed": true},
+      "ports": [{"id": "outlet", "label": "outlet", "side": "right"}],
+      "source_ref": {"file": "materials.txt", "locator": "line 2, R1 clause", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "one jacketed reactor R1"}
+    },
+    {
+      "id": "B1",
+      "name": "Collection bottle B1",
+      "type": "receiver",
+      "quantity": 1,
+      "attributes": {},
+      "ports": [{"id": "inlet", "label": "inlet", "side": "left"}],
+      "source_ref": {"file": "materials.txt", "locator": "line 2, B1 clause", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "one collection bottle B1"}
+    },
+    {
+      "id": "S1",
+      "name": "Temperature sensor S1",
+      "type": "sensor",
+      "quantity": 1,
+      "attributes": {},
+      "ports": [{"id": "signal", "label": "signal", "side": "right"}],
+      "source_ref": {"file": "materials.txt", "locator": "line 2, S1 clause", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "one temperature sensor S1"}
+    },
+    {
+      "id": "C1",
+      "name": "Controller C1",
+      "type": "controller",
+      "quantity": 1,
+      "attributes": {},
+      "ports": [{"id": "input", "label": "input", "side": "left"}],
+      "source_ref": {"file": "materials.txt", "locator": "line 2, C1 clause", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "one controller C1"}
+    }
+  ],
+  "connections": [
+    {
+      "id": "CN1",
+      "from": "R1",
+      "to": "B1",
+      "from_port": "outlet",
+      "to_port": "inlet",
+      "interface": "R1 outlet to B1 inlet",
+      "direction": "forward",
+      "flow_id": "F1",
+      "label": "material",
+      "source_ref": {"file": "materials.txt", "locator": "line 2, outlet clause", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "R1 outlet feeds B1"}
+    },
+    {
+      "id": "CN2",
+      "from": "S1",
+      "to": "C1",
+      "from_port": "signal",
+      "to_port": "input",
+      "interface": "temperature signal",
+      "direction": "forward",
+      "flow_id": "F2",
+      "label": "temperature readings",
+      "source_ref": {"file": "materials.txt", "locator": "line 2, signal clause", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "S1 sends temperature readings to C1"}
+    }
+  ],
+  "steps": [
+    {
+      "id": "ST1",
+      "number": "1",
+      "name": "Charge the reactor",
+      "kind": "main",
+      "entity_ids": ["R1"],
+      "depends_on": [],
+      "inputs": [],
+      "outputs": [],
+      "milestone": "reactor charged",
+      "termination_condition": "",
+      "source_ref": {"file": "materials.txt", "locator": "line 3, step 1", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "1. Charge the reactor"}
+    },
+    {
+      "id": "ST2",
+      "number": "2",
+      "name": "Start temperature monitoring",
+      "kind": "main",
+      "entity_ids": ["S1", "C1"],
+      "depends_on": [],
+      "inputs": [],
+      "outputs": [],
+      "milestone": "monitoring started",
+      "termination_condition": "",
+      "source_ref": {"file": "materials.txt", "locator": "line 3, step 2", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "2. Start temperature monitoring"}
+    }
+  ],
+  "flows": [
+    {
+      "id": "F1",
+      "name": "Reactor effluent",
+      "kind": "material",
+      "style_key": "material",
+      "from": "R1",
+      "to": "B1",
+      "path": ["R1", "B1"],
+      "source_ref": {"file": "materials.txt", "locator": "line 2, outlet clause", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "R1 outlet feeds B1"}
+    },
+    {
+      "id": "F2",
+      "name": "Temperature readings",
+      "kind": "information",
+      "style_key": "information",
+      "from": "S1",
+      "to": "C1",
+      "path": ["S1", "C1"],
+      "source_ref": {"file": "materials.txt", "locator": "line 2, signal clause", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "S1 sends temperature readings to C1"}
+    }
+  ],
+  "legend": [
+    {
+      "id": "L1",
+      "label": "Material flow",
+      "style_key": "material",
+      "color": "#2171B5",
+      "line_style": "solid",
+      "marker": "arrow",
+      "source_ref": {"file": "materials.txt", "locator": "line 2, outlet clause", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "R1 outlet feeds B1"}
+    },
+    {
+      "id": "L2",
+      "label": "Information flow",
+      "style_key": "information",
+      "color": "#CB181D",
+      "line_style": "dashed",
+      "marker": "arrow",
+      "source_ref": {"file": "materials.txt", "locator": "line 2, signal clause", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "S1 sends temperature readings to C1"}
+    }
+  ],
+  "data_mappings": [
+    {
+      "id": "D1",
+      "kind": "annotation",
+      "label": "Temperature setpoint",
+      "value": 25,
+      "unit": "°C",
+      "display_text": "Temperature setpoint: 25 °C",
+      "target_id": "R1",
+      "data": [],
+      "source_ref": {"file": "materials.txt", "locator": "line 4, setpoint", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "Temperature setpoint: 25 °C"}
+    },
+    {
+      "id": "D2",
+      "kind": "line_chart",
+      "label": "Example observations",
+      "value": null,
+      "unit": "°C",
+      "display_text": "",
+      "target_id": null,
+      "data": [
+        {"label": "before", "value": 20, "source_ref": {"file": "materials.txt", "locator": "line 4, before observation", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "before=20"}},
+        {"label": "after", "value": 25, "source_ref": {"file": "materials.txt", "locator": "line 4, after observation", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "after=25"}}
+      ],
+      "source_ref": {"file": "materials.txt", "locator": "line 4, observations", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "Example observations: before=20, after=25"}
+    }
+  ],
+  "canvas_constraints": {"width": 1000, "height": 720, "margin": 30, "auto_resize": true, "background": "#FFFFFF", "font_family": "Noto Sans CJK SC"},
+  "source_audit": {
+    "expected_entity_names": ["Jacketed reactor R1", "Collection bottle B1", "Temperature sensor S1", "Controller C1"],
+    "expected_step_numbers": ["1", "2"],
+    "expected_numeric_labels": ["25 °C", "20", "25"]
+  },
+  "uncertainty": [
+    {"id": "U1", "kind": "missing_parameter", "message": "Pipe diameter is not specified and is not drawn", "source_refs": [{"file": "materials.txt", "locator": "line 5", "sha256": "9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "version": "sha256:9ff73554977c1be166936dad09fa1764f53ab13b61dce9c84096a13817c79470", "excerpt": "Pipe diameter is not specified"}], "blocks_export": false}
+  ]
+}

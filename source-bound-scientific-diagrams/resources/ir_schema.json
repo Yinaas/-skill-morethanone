@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/source-bound-scientific-diagrams/ir_schema.json",
+  "title": "Source-bound scientific diagram intermediate representation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "case_id", "workorder", "title", "diagram_type", "entities", "connections", "steps", "flows", "legend", "data_mappings", "canvas_constraints", "uncertainty"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "case_id": {"type": "string", "minLength": 1},
+    "workorder": {"const": "apparatus_and_technical_route"},
+    "title": {"type": "string", "minLength": 1},
+    "diagram_type": {"enum": ["apparatus", "process", "material_flow", "technical_route", "composite"]},
+    "source_version": {"type": "string"},
+    "entities": {"type": "array", "items": {"$ref": "#/$defs/entity"}},
+    "connections": {"type": "array", "items": {"$ref": "#/$defs/connection"}},
+    "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}},
+    "flows": {"type": "array", "items": {"$ref": "#/$defs/flow"}},
+    "legend": {"type": "array", "items": {"$ref": "#/$defs/legendEntry"}},
+    "data_mappings": {"type": "array", "items": {"$ref": "#/$defs/dataMapping"}},
+    "canvas_constraints": {"$ref": "#/$defs/canvas"},
+    "source_audit": {"$ref": "#/$defs/sourceAudit"},
+    "uncertainty": {"type": "array", "items": {"$ref": "#/$defs/uncertainty"}}
+  },
+  "$defs": {
+    "sourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "locator", "sha256", "version", "excerpt"],
+      "properties": {
+        "file": {"type": "string", "minLength": 1, "description": "Input-root-relative material path, not a guessed label."},
+        "locator": {"type": "string", "minLength": 1, "description": "Page, paragraph, table cell, line range, or SVG element locator."},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "version": {"type": "string", "minLength": 1},
+        "excerpt": {"type": "string", "minLength": 1, "description": "Exact supporting text or precise source-object description."}
+      }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {"x": {"type": "number"}, "y": {"type": "number"}}
+    },
+    "port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "side"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"},
+        "label": {"type": "string"},
+        "side": {"enum": ["left", "right", "top", "bottom"]}
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "type", "quantity", "attributes", "source_ref"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"},
+        "name": {"type": "string", "minLength": 1},
+        "type": {"type": "string", "minLength": 1},
+        "quantity": {"type": ["number", "string", "null"]},
+        "attributes": {"type": "object", "additionalProperties": {"type": ["string", "number", "boolean", "null"]}},
+        "ports": {"type": "array", "items": {"$ref": "#/$defs/port"}},
+        "position": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "w": {"type": "number", "minimum": 40}, "h": {"type": "number", "minimum": 30}}
+        },
+        "source_ref": {"$ref": "#/$defs/sourceRef"}
+      }
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "from", "to", "from_port", "to_port", "interface", "direction", "label", "source_ref"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"},
+        "from": {"type": "string"},
+        "to": {"type": "string"},
+        "from_port": {"type": ["string", "null"]},
+        "to_port": {"type": ["string", "null"]},
+        "interface": {"type": "string"},
+        "direction": {"enum": ["forward", "bidirectional"]},
+        "flow_id": {"type": ["string", "null"]},
+        "label": {"type": "string"},
+        "route": {"type": "array", "items": {"$ref": "#/$defs/point"}},
+        "source_ref": {"$ref": "#/$defs/sourceRef"}
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "number", "name", "kind", "entity_ids", "depends_on", "inputs", "outputs", "milestone", "termination_condition", "source_ref"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"},
+        "number": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$"},
+        "name": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["main", "parallel", "loop", "terminate"]},
+        "entity_ids": {"type": "array", "items": {"type": "string"}},
+        "depends_on": {"type": "array", "items": {"type": "string"}},
+        "inputs": {"type": "array", "items": {"type": "string"}},
+        "outputs": {"type": "array", "items": {"type": "string"}},
+        "milestone": {"type": "string"},
+        "termination_condition": {"type": "string"},
+        "source_ref": {"$ref": "#/$defs/sourceRef"}
+      }
+    },
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "style_key", "from", "to", "path", "source_ref"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"},
+        "name": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["material", "energy", "information", "waste"]},
+        "style_key": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"},
+        "from": {"type": "string"},
+        "to": {"type": "string"},
+        "path": {"type": "array", "items": {"type": "string"}, "description": "Ordered entity or step ids; splits, joins and recycle paths remain explicit."},
+        "source_ref": {"$ref": "#/$defs/sourceRef"}
+      }
+    },
+    "legendEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "style_key", "color", "line_style", "marker", "source_ref"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"},
+        "label": {"type": "string", "minLength": 1},
+        "style_key": {"type": "string"},
+        "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+        "line_style": {"enum": ["solid", "dashed", "dotted"]},
+        "marker": {"enum": ["arrow", "double-arrow", "none"]},
+        "source_ref": {"$ref": "#/$defs/sourceRef"}
+      }
+    },
+    "dataPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "value", "source_ref"],
+      "properties": {
+        "label": {"type": "string"},
+        "value": {"type": "number"},
+        "source_ref": {"$ref": "#/$defs/sourceRef"}
+      }
+    },
+    "dataMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "label", "value", "unit", "display_text", "target_id", "data", "source_ref"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"},
+        "kind": {"enum": ["annotation", "bar_chart", "line_chart"]},
+        "label": {"type": "string"},
+        "value": {"type": ["number", "string", "null"]},
+        "unit": {"type": "string"},
+        "display_text": {"type": "string"},
+        "target_id": {"type": ["string", "null"]},
+        "data": {"type": "array", "items": {"$ref": "#/$defs/dataPoint"}},
+        "source_ref": {"$ref": "#/$defs/sourceRef"}
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "margin", "auto_resize", "background", "font_family"],
+      "properties": {
+        "width": {"type": "number", "minimum": 320},
+        "height": {"type": "number", "minimum": 240},
+        "margin": {"type": "number", "minimum": 10},
+        "auto_resize": {"type": "boolean"},
+        "background": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+        "font_family": {"type": "string"}
+      }
+    },
+    "sourceAudit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expected_entity_names", "expected_step_numbers", "expected_numeric_labels"],
+      "properties": {
+        "expected_entity_names": {"type": "array", "items": {"type": "string"}},
+        "expected_step_numbers": {"type": "array", "items": {"type": "string"}},
+        "expected_numeric_labels": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "message", "source_refs", "blocks_export"],
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"enum": ["missing_material", "missing_parameter", "ambiguous_description", "interface_conflict", "unsupported_edit", "other"]},
+        "message": {"type": "string", "minLength": 1},
+        "source_refs": {"type": "array", "items": {"$ref": "#/$defs/sourceRef"}},
+        "blocks_export": {"type": "boolean"}
+      }
+    }
+  }
+}

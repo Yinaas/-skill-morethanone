@@ -1,0 +1,12 @@
+{
+  "case_id": "example-synthetic-001",
+  "output_contract": {
+    "fields": {
+      "figure_path": {"type": "string"},
+      "editable_source": {"type": "string"},
+      "provenance": {"type": "array"}
+    }
+  },
+  "example_only": true,
+  "description": "Synthetic interface example; not a formal test case."
+}
