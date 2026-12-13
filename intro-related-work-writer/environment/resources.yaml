@@ -1,0 +1,59 @@
+schema_version: 1
+skill:
+  name: intro-related-work-writer
+  version: 1.0.0
+  entry: ../SKILL.md
+resource_paths:
+  - ../rules/background.md
+  - ../rules/grouping.md
+  - ../rules/gap.md
+  - ../rules/contribution.md
+  - ../rules/evidence.md
+  - ../templates/factsheet.md
+  - ../templates/evidence_card.md
+  - ../templates/evidence_cards.md
+  - ../templates/grouping_rationale.md
+  - ../templates/gap_chains.md
+  - ../templates/alignment_table.md
+  - ../templates/review_report.md
+  - ../templates/reviewer_prompt.md
+  - ../templates/manuscript.md
+  - ../templates/result.json
+  - ../checklists/verification.md
+  - ../checklists/quality_gates.md
+  - ../checklists/failure_modes.md
+  - ../phrases/transitions_zh.md
+  - ../phrases/transitions_en.md
+  - ../formats/gbt7714.md
+  - ../formats/apa.md
+  - ../formats/ieee.md
+  - ../examples/minimal_example.md
+  - ../scripts/scaffold.py
+  - ../scripts/extract_pdf.py
+  - ../scripts/audit.py
+runtime:
+  network_required: false
+  python: ">=3.8"
+  python_dependencies: []
+  commands:
+    - name: python3
+      required: true
+      purpose: run stdlib-only scaffold and audit scripts
+    - name: pdftotext
+      required: false
+      purpose: extract real PDF text layers; record actual runtime version
+    - name: pdftoppm
+      required: false
+      purpose: render pages for visual checks or requested previews
+    - name: platform-ocr
+      required: false
+      purpose: fallback for scanned PDFs when supplied by the pinned image
+  paths:
+    input_case: /input/case.json
+    input_task: /input/task.md
+    work: /app/work
+    output: /app/output
+    installed_skill: /skills/weekly-skill
+maintenance:
+  resource_version: 1.0.0
+  update_rule: "Keep templates, scripts, examples and SKILL.md at the same resource version; rerun scaffold/audit tests after changes."

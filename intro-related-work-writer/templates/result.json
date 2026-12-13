@@ -1,0 +1,30 @@
+{
+  "case_id": "<从 /input/case.json 原样读取>",
+  "status": "partial",
+  "artifacts": {
+    "manuscript": "output/manuscript.md",
+    "preview": null,
+    "factsheet": "output/factsheet.md",
+    "contribution_alignment": "output/contribution_alignment.md",
+    "grouping_rationale": "output/grouping_rationale.md",
+    "gap_chains": "output/gap_chains.md",
+    "evidence_cards": "output/evidence_cards.md",
+    "review_report": "output/review_report.md"
+  },
+  "sources": [
+    {
+      "claim_id": "CL-01",
+      "fact_id": "F-01",
+      "location": "<文件名+页码/段落>"
+    }
+  ],
+  "uncertainty": [],
+  "change_records": [
+    {
+      "round": 1,
+      "issue": "<核验发现的问题>",
+      "action": "<实际修订动作>"
+    }
+  ],
+  "errors": []
+}
