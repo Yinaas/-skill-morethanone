@@ -1,0 +1,5 @@
+SYNTHETIC EXAMPLE ONLY — invented minimal material for interface demonstration; not a formal case, scientific result, or benchmark.
+Question: Does the synthetic assay distinguish control and treated samples?
+Methods: One synthetic sample S feeds one synthetic assay A. Step 1. Measure signal in arbitrary units (a.u.).
+Results: Synthetic observations: control=2, treated=5. Unit: a.u.
+Conclusion: In this synthetic dataset, treated signal is 3 a.u. higher than control; no external biological inference is made.

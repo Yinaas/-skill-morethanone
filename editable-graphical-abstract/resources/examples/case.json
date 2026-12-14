@@ -1,0 +1,13 @@
+{
+  "case_id": "example-synthetic-ga-001",
+  "output_contract": {
+    "fields": {
+      "figure_path": {"type": "string"},
+      "editable_source": {"type": "string"},
+      "provenance": {"type": "array"}
+    }
+  },
+  "example_only": true,
+  "synthetic": true,
+  "description": "Synthetic four-section graphical-abstract interface example; not a formal case or benchmark."
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": "2.0.0",
+  "purpose": "Machine-readable export checklist; presence is not evidence of a pass. Each check must have a real nested export_report.json result.",
+  "required": [
+    {"id": "color_checks", "signal": "sRGB hexadecimal values only", "failure": "Repair invalid source color; retain SVG and report."},
+    {"id": "svg_to_pdf", "signal": "Fresh nonempty valid PDF from current SVG", "failure": "Try declared fallback backend; retain SVG and report attempts."},
+    {"id": "pdf_page_checks", "signal": "Exactly one PDF page", "failure": "Refuse raster success; correct page/canvas generation."},
+    {"id": "font_embedding", "signal": "pdffonts detects real embedded text fonts", "failure": "Select discovered fallback font and rerender, or deliver partial; unknown is not pass."},
+    {"id": "pdf_to_png_300dpi", "signal": "Fresh pdftoppm output at requested 300 dpi", "failure": "Retain vector/PDF and record raster failure."},
+    {"id": "pdf_readback_preview", "signal": "Independent 144-dpi preview rendered from delivered PDF", "failure": "Do not claim visual/readback verification."},
+    {"id": "png", "signal": "PNG CRC/decode/nonblank pixels, 300-dpi pHYs, PDF dimensions and SVG aspect ratio", "failure": "Correct raster/export mismatch; never substitute a copied preview."},
+    {"id": "preview", "signal": "Decodable nonblank lower-resolution PDF readback", "failure": "Retain source and disclose missing preview."}
+  ],
+  "agent_visual_review": [
+    "Open preview.png; coded checks do not prove scientific or visual correctness.",
+    "Inspect missing glyphs, clipping, collisions, line crossings, arrowheads/inhibition bars, legend mapping, labels, units, and chart shape.",
+    "Compare visible content with sources.json and figure.ir.json before final success."
+  ]
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generic editable layer skeleton only: no case facts, data, or prepared answer. -->
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="1600" height="1100" viewBox="0 0 1600 1100">
+  <title>Editable graphical abstract layer skeleton</title>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="Background"/>
+  <g id="layer-panels" inkscape:groupmode="layer" inkscape:label="Four fixed panels">
+    <g id="panel-question" data-section-id="question" data-reading-order="1"/>
+    <g id="panel-methods" data-section-id="methods" data-reading-order="2"/>
+    <g id="panel-results" data-section-id="results" data-reading-order="3"/>
+    <g id="panel-conclusion" data-section-id="conclusion" data-reading-order="4"/>
+  </g>
+  <g id="layer-apparatus" inkscape:groupmode="layer" inkscape:label="Entities steps flows and relationships"/>
+  <g id="layer-connections" inkscape:groupmode="layer" inkscape:label="Directed scientific relationships"/>
+  <g id="layer-annotations" inkscape:groupmode="layer" inkscape:label="Titles and claims"/>
+  <g id="layer-data" inkscape:groupmode="layer" inkscape:label="Source-mapped quantitative data"/>
+  <g id="layer-legend" inkscape:groupmode="layer" inkscape:label="Legend"/>
+  <g id="layer-uncertainty" inkscape:groupmode="layer" inkscape:label="Uncertainty"/>
+</svg>
