@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "result.schema.json",
+  "title": "Honest case result envelope",
+  "description": "The case-specific output_contract remains authoritative. result_emit.py materializes every declared contract field in addition to this envelope; this schema intentionally permits those dynamic fields.",
+  "type": "object",
+  "required": ["case_id", "case_sha256", "status", "status_reason", "sources", "uncertainty", "change_records", "self_check", "capability_evidence", "export_chain"],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "case_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "status": {"enum": ["partial", "success", "failed"]},
+    "status_reason": {"type": "string"},
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source_id", "path", "role"],
+        "properties": {
+          "source_id": {"type": "string"},
+          "path": {"type": "string"},
+          "sha256": {"type": "string"},
+          "role": {"type": "string"},
+          "read_status": {"type": "string"}
+        }
+      }
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "description", "affected_pages", "mitigation"],
+        "properties": {
+          "kind": {"enum": ["missing_material", "cannot_determine", "runtime_failure", "extraction_loss", "low_resolution", "font_fallback", "template_conflict", "preview_unavailable", "other"]},
+          "description": {"type": "string"},
+          "affected_pages": {"type": "array", "items": {"type": "string"}},
+          "mitigation": {"type": "string"}
+        }
+      }
+    },
+    "change_records": {"type": "array", "items": {"type": "object"}},
+    "self_check": {"type": "object"},
+    "capability_evidence": {
+      "type": "object",
+      "required": ["baseline_failures_addressed", "repeatable_resources", "observed_this_run"],
+      "properties": {
+        "baseline_failures_addressed": {"type": "array", "items": {"type": "string"}},
+        "repeatable_resources": {"type": "array", "items": {"type": "string"}},
+        "observed_this_run": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "export_chain": {"type": "object"},
+    "revision": {"type": "integer", "minimum": 1}
+  },
+  "additionalProperties": true
+}
