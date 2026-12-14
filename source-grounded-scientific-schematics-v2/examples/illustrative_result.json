@@ -1,0 +1,25 @@
+{
+  "case_id": "demo_signal",
+  "label": "SYNTHETIC ILLUSTRATIVE RESULT — NOT AN OFFICIAL CASE",
+  "status": "success",
+  "artifacts": [
+    {"path": "figures/demo_signal_figure03.editable.svg", "type": "editable_source", "format": "svg"},
+    {"path": "figures/demo_signal_figure03.pdf", "type": "export", "format": "pdf"},
+    {"path": "figures/demo_signal_figure03.png", "type": "preview", "format": "png", "dpi": 300},
+    {"path": "evidence/mapping.json", "type": "evidence", "format": "json"},
+    {"path": "evidence/export_report.json", "type": "evidence", "format": "json"},
+    {"path": "evidence/change_log.md", "type": "evidence", "format": "markdown"},
+    {"path": "evidence/figure_manifest.md", "type": "evidence", "format": "markdown"},
+    {"path": "evidence/extraction.json", "type": "evidence", "format": "json"},
+    {"path": "evidence/run.log", "type": "evidence", "format": "log"}
+  ],
+  "sources": [
+    {"element_id": "relation:r1", "quote": "Ligand L activates Receptor R."},
+    {"element_id": "relation:r2", "quote": "Receptor R phosphorylates Kinase K."},
+    {"element_id": "relation:r3", "quote": "Kinase K inhibits Effector E."}
+  ],
+  "uncertainties": [],
+  "limits": [],
+  "checks": {"single_figure_spec": true, "llm_coordinates": false, "mechanical_pass": true, "injected_inhibition_glyph_detected": true},
+  "notes": "Schema illustration only. Runtime artifacts are regenerated from actual inputs and are not bundled as prepared answers."
+}

@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "polarities": {
+    "activates": {"legacy_type": "activation", "glyph": "arrow", "marker": "arrow", "direction": "source_to_target"},
+    "inhibits": {"legacy_type": "inhibition", "glyph": "tee", "marker": "tee", "direction": "source_to_target"},
+    "binds": {"legacy_type": "binding", "glyph": "plain_line", "marker": "none", "direction": "undirected"},
+    "phosphorylates": {"legacy_type": "phosphorylation", "glyph": "arrow_P", "marker": "arrow", "label": "P", "direction": "source_to_target"},
+    "degrades": {"legacy_type": "upstream", "glyph": "arrow_degrades", "marker": "arrow", "label": "degrades", "direction": "source_to_target"},
+    "contains": {"legacy_type": "contains", "glyph": "nested_cluster", "marker": "none", "direction": "parent_to_child"},
+    "parallel": {"legacy_type": "parallel", "glyph": "same_rank", "marker": "none", "direction": "none"},
+    "upstream_of": {"legacy_type": "upstream", "glyph": "arrow", "marker": "arrow", "direction": "source_to_target"},
+    "causes": {"legacy_type": "upstream", "glyph": "arrow", "marker": "arrow", "direction": "source_to_target"}
+  }
+}

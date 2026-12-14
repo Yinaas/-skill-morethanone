@@ -1,0 +1,8 @@
+{
+  "categorical": ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442", "#000000"],
+  "text": "#1A1A1A",
+  "line": "#4A5560",
+  "fill": "#F4F7F9",
+  "cluster": "#EAF1F5",
+  "rule": "Colors are assigned by sorted observed categories; more than eight categories require faceting, never a separate manual legend."
+}

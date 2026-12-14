@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "palette_name": "Wong colorblind-safe categorical palette",
+  "colors": ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442", "#000000"],
+  "neutral": {"text": "#1A1A1A", "muted": "#5F6B73", "line": "#4A5560", "fill": "#F4F7F9", "container": "#EAF1F5", "uncertain": "#8A8F98"},
+  "rules": [
+    "Generate legend items from sorted observed categories, never from a separate hand-entered list.",
+    "Assign colors by sorted category order; if more than eight categories exist, stop the chart and request a faceted/grouped specification rather than reusing indistinguishable colors.",
+    "Do not encode activation and inhibition by color alone; preserve arrow and T-bar glyphs.",
+    "Maintain at least 4.5:1 contrast for small text and use neutral gray for unavailable evidence.",
+    "Use one legend item per observed data category, including categories with zero or missing values when present in the category column."
+  ]
+}

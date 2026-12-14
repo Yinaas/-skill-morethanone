@@ -1,0 +1,7 @@
+{
+  "single_column": {"width_mm": 85, "height_mm": 55.25, "dpi": 600, "min_font_pt": 6, "min_line_width_pt": 0.5},
+  "double_column": {"width_mm": 178, "height_mm": 115.7, "dpi": 600, "min_font_pt": 6, "min_line_width_pt": 0.5},
+  "preview": {"dpi": 300},
+  "pdf": {"fonts_embedded": true, "text_selectable": true},
+  "fallback": "CairoSVG, rsvg-convert, Inkscape, then the real Matplotlib PDF/PNG backend"
+}

@@ -1,0 +1,9 @@
+{
+  "case_id": "demo_signal",
+  "output_contract": {
+    "editable_source": {"type": "string", "description": "Main layered SVG"},
+    "preview": {"type": "string", "description": "Rendered PNG"},
+    "export_report": {"type": "string", "description": "Compliance report"},
+    "example_contract_note": {"type": "string", "default": "preserved custom field"}
+  }
+}
