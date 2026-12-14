@@ -1,0 +1,5 @@
+python-pptx>=1.0,<2
+Pillow>=10
+numpy>=1.24
+lxml>=4.9
+PyYAML>=6
