@@ -1,6 +1,8 @@
 # Submission — Academic PPT Template and Evidence Adaptation
 
-Version: 1.0.0 · 2026-12-14
+Version: 1.0.1 · 2026-12-14
+
+Format normalization: single-line YAML `name`/`description`; `GITHUB_URL.txt` points directly to the public `SKILL.md`. Scientific pipeline, thresholds and validation results are unchanged from 1.0.0.
 
 ## 好任务
 
