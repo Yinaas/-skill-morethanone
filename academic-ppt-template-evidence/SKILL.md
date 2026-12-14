@@ -1,7 +1,6 @@
 ---
 name: academic-ppt-template-evidence
-description: >-
-  Build or adapt an editable academic presentation from an actual research PDF plus a real PPTX/POTX template, especially for /input/case.json and task.md tasks with fixed audience, duration, slide count, source-evidence and uncertainty rules. Use when slide-master/layout/placeholder inheritance, figure adaptation, speaker notes, page-level evidence, PDF/PNG rendering, numeric reconciliation, or reproducible verification is required. Do not use for a generic presentation with no research source or template, brochure design, or scientific image generation unrelated to source figures.
+description: Build or adapt an editable academic presentation from an actual research PDF plus a real PPTX/POTX template, especially for /input/case.json and task.md tasks with fixed audience, duration, slide count, source-evidence and uncertainty rules. Use when slide-master/layout/placeholder inheritance, figure adaptation, speaker notes, page-level evidence, PDF/PNG rendering, numeric reconciliation, or reproducible verification is required. Do not use for a generic presentation with no research source or template, brochure design, or scientific image generation unrelated to source figures.
 ---
 
 # Academic PPT template and evidence adaptation
