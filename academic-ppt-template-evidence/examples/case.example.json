@@ -1,0 +1,16 @@
+{
+  "case_id": "example-only-not-an-organizer-case",
+  "audience": "interdisciplinary researchers",
+  "duration_minutes": 10,
+  "slide_count": 10,
+  "output_contract": {
+    "case_id": "",
+    "deck": "",
+    "evidence_map": "",
+    "render_report": "",
+    "status": "",
+    "sources": [],
+    "uncertainty": [],
+    "change_records": []
+  }
+}
