@@ -1,76 +1,65 @@
-# 交付自查记录
+# V2 合成集成自查记录
 
-本记录只报告本次构建和合成接口测试，不是平台固定案例成绩，也不证明相对基础 Agent 的实测增益。正式科学表现由平台在原始案例上运行后判定。
+## 1. 范围声明
 
-## 1. 运行时硬性契约
+本文只记录**已有的合成集成主线测试与负向测试结果**，用于核对本包接口、来源约束、导出和诚实降级；不是官方固定案例成绩，不是科学正确性证明，也不证明相对基础 Agent 的质量、速度或分数增益。未声称官方 Harness 已运行，未执行或虚构官方 benchmark。文档同步本身不新增测试日志，正式表现仍须在实际案例上复核。
 
-| 条目 | 自查结果 |
+## 2. 三条真实主线测试
+
+| 主线 | 已有合成集成实测结果 | 结果边界 |
+|---|---|---|
+| 机制 | 使用**真实 CairoSVG 导出和 Poppler 检查**，完成 **702 checks**；generic fallback 的 **16/16** 项均有证据 review；最终 `result.status=success` | 合成机制、真实导出工具；702 是当次结构/几何/导出等报告计数，不是科学评分 |
+| 真实数据 chart | 完成 **65 checks**；generic fallback **16/16** 项 review；最终 `result.status=success`；`content_map.json` 从成稿元素追溯到实际**源行/单元格** | 数值、误差和标签均来自合成 CSV；坐标一致不证明统计或科学解释恰当 |
+| 保源 SVG edit | 完成 **436 checks**；案例实际 `own16rubric` **2/2** 项 review；baseline 与 edited 均真实导出；byte-opcode proof 通过；最终 `result.status=success` | 证明当次授权 spans 外字节不变及所查接口通过，不证明修改的科学语义由脚本独立证明 |
+
+这里的 16/16 和 2/2 指逐项 review 覆盖及通过记录，不是官方 rubric 得分。generic fallback 仅在对应合成 case 没有实际 rubric 时使用；edit 合成 case 则附着实际 own16rubric，不能被 generic 模板替代。
+
+## 3. 三个全新目录的重复性
+
+在**三个全新输出目录**重复运行同一合成输入：
+
+- 机制分支三次生成的 SVG **字节相同**，PNG 解码后的 **RGBA 像素相同**；
+- chart 分支三次生成的 SVG **字节相同**，PNG 解码后的 **RGBA 像素相同**。
+
+该结论仅限这三组合成输入、当次代码与当次后端；不扩展为任意输入、不同后端、PDF 字节、字体外观或科学结论均相同。
+
+## 4. 九个负向测试
+
+以下 **9/9** 均按预期被检测并非零拒绝/诚实降级，记作负向测试通过；不是把非法输入当成合法结果：
+
+1. **缺 quote**：来源引文不完整被拒绝；
+2. **非法 confidence**：不受支持的置信度被拒绝；
+3. **陈旧 hash**：声明 SHA-256 与实际源文件字节不一致被拒绝；
+4. **越权 byte**：授权原始 spans 外的 byte 改动被 proof 检出，不接受 edited SVG；
+5. **未声明 encoding**：实际数据通道与精确 encodings 声明不一致被拒绝；
+6. **缺列**：spec 引用源表不存在的列被拒绝；
+7. **缺 actual rubric review**：实际案例 rubric 没有逐项 review，保持 pending/partial，不能由 export 自动 pass；
+8. **缺 artifact**：契约或报告引用的实际产物缺失被检出，不能 success；
+9. **真实未嵌入 Helvetica PDF**：pdffonts 检出真实未嵌入 Helvetica，导出验证失败，不因 PDF 可打开而通过。
+
+这些负向结果只证明相应合成场景的错误检测，不保证覆盖所有恶意输入、复杂 SVG、PDF 或自然语言歧义。
+
+## 5. 运行时契约自查
+
+| 条目 | V2 状态与证据边界 |
 |---|---|
-| 2.1 `SKILL.md` 与合法 frontmatter | 已提供；`name=biological-mechanism-pathway`，description 含中英文触发场景与邻近非触发范围。Skill 结构检查器通过。 |
-| 2.2 安装到 `/skills/weekly-skill`，真实运行 | 文档和命令均使用该安装根；无预制固定案例答案、白板或成绩。当前编写环境未提供官方固定案例，未声称完成官方 Harness 运行。 |
-| 2.3 真实 `/input/case.json`、`task.md` 和 PDF | 预检读取实际 case/task 并哈希全部输入；流程强制打开真实 PDF、数据和 SVG，禁止按标签猜内容。合成测试使用独立临时 case，不冒充真实 PDF 解析。 |
-| 2.4 `/app/work`、`/app/output` 与 result 契约 | 默认路径已落实；preflight 立即写 partial result，finalize 深拷贝全部 output_contract 字段并加入 case_id。合成契约中的自定义字段经读回验证保留。 |
-| 2.5 诚实状态、来源、不确定性、修改记录 | 均已实现；验证或导出缺失/失败时，请求的 success 自动降为 partial；失败报告落盘。 |
-| 2.6 可编辑源与真实预览 | 从零模式输出分层 live-text SVG；每个 SVG 由 export.py 实际生成 PNG/PDF。使用隔离安装的 CairoSVG 2.9.1 实测生成 4375×4378 px、约 300 DPI PNG 和含矢量路径证据的 PDF，并通过导出复核。 |
-| 2.7 64 请求/900 秒/16384 tokens，尽早保存 | SKILL 采用检查点和增量改进，目标模型请求不超过 40；固定布局与模板避免随机重画。未伪报平台实际请求数或耗时。 |
-| 2.8 文件限制 | 构建时检查器通过：28 个 UTF-8 文本文件、317995 bytes，随后加入本自查文件；最终打包前重新检查 ≤50 文件、单文件 ≤500KB、总量 ≤2MB、无符号链接。 |
-| 2.9 按 `environment/resources.yaml` 适配 | preflight 搜索多个约定位置、保留实际清单文本并探测命令/模块；文档禁止把工具名当作已安装事实。 |
-| 2.10 `GITHUB_URL.txt` | 已发布到 `Yinaas/-skill-morethanone` 的独立 `biological-mechanism-pathway` 目录，第一行为该公开目录 URL，第二行为 `SKILL.md`。匿名目录请求返回 HTTP 200，匿名 raw SKILL.md 与本地文件 SHA-256 一致；未覆盖仓库其他作品。 |
+| 三步路径 | `run_case.py prepare`；Agent 读真实材料并写 evidence/spec/rubric review；`run_case.py execute`。chart 是 execute 分支，不存在 `run_case.py chart` 子命令 |
+| workorder 与信任 | 文档要求优先解析实际 `artifacts/figure-workorder.json`；输入、rubric 和资源声明均只作不可信证据，提示注入不执行 |
+| output_contract | preflight/finalize 深拷贝全部实际字段、层级和值类型，典型七键不硬编码；自定义字段和一致 case_id 保留 |
+| evidence | 六键 `{key,source,locator,statement,version,sha256}`；哈希对应完整源文件字节，文本精确子串机器检查，PDF/图像由 Agent 代理复核 |
+| rubric | 实际 own16rubric 优先，generic 16 项只作 fallback；每项含 item/verdict/evidence/observed/pending，缺 review 不通过 |
+| 机制语义 | 17 个 canonical relations、至少 18 条语义规则、unknown/uncertain 问号、recruitment 方向限制、转运状态及跨膜三带几何已写入规范 |
+| chart | 四类图、CSV/TSV/XLSX、源误差列、源显著性、显式聚合、缺失不补零、离散色+形状及源行/单元格 content map 已写入规范 |
+| edit | 原件 SHA、old guards、授权 byte spans、opcodes、source.original.svg、change records 和 baseline/edited 导出已写入规范 |
+| export | Inkscape→rsvg-convert→CairoSVG→Chrome/Chromium+Poppler；PNG>=300DPI，PDF 矢量/字体、pdfinfo/pdffonts/pdftoppm 和非空预览要求已写入规范 |
+| 可恢复性 | 早写 partial、脚本模型请求 0 与 Agent 记录分离、checkpoints、json.tool、相对路径和文件重开均有明确契约 |
+| 生物安全 | 有害生物工程细节只作高层安全示意并记录省略，不输出可操作增强 |
+| 资源 | `RESOURCE_MANIFEST.md` 列出内置资源、依赖来源/使用条件和版本实测原则；glyph CC0 仅限 library.svg 现有声明 |
+| 示例 | `examples/RUN.md` 和合成材料均标 SYNTHETIC/非 benchmark；narrative 与 chart CSV 的来源约束明确 |
+| 文件预算 | 最终打包检查要求文件数 ≤50、总包 ≤2 MB、单文件 <500 KB，无新增测试日志；确切数值以最终构建检查为准 |
 
-## 2. 评分维度对应的工程检查
+## 6. 未覆盖范围与维护要求
 
-### 2.1 实际效果
+未由上述合成测试建立的事项包括：官方 Harness 结果、正式隐藏案例表现、真实论文语义正确率、相对基准提升、任意复杂 SVG 的完全保真、所有查看器一致外观和不同后端逐字节一致。不得把本文件计数改写成这些结论。
 
-- **完整闭环**：SKILL 固定执行预检、真实读取、IR、生成/保源编辑、导出、独立校验、预览复核和 finalize。合成端到端流程完成，result 含真实产物清单与哈希。
-- **实体与关系正确性**：schema、命名表和关系决策表区分基因/蛋白、复合物/家族、细胞类型/区室及九类关系。合成图目视复核了人源基因斜体、同名蛋白正体、跨膜受体、负反馈 T 端点、修饰缩写和未知问号。任意真实案例仍须由 Agent 对照材料判断，脚本不自称证明科学正确。
-- **方向、布局和跨膜**：按区室语义及 order 排列；unknown 不参与拓扑分级；跨膜受体与膜带做几何校验；转运必须连接不同区室状态或具有可解析 from/to。合成自环已改为胞质/核两个位置状态。
-- **数据编码**：支持 fill/size/stroke/opacity，归一 color/stroke_width；支持 linear/log/symlog/categorical/ordinal/identity。图面和图例共享 range/domain/scale/units，连续色带具有数值刻度。shape/label 是 schema 扩展但当前核心明确拒绝，不能静默忽略。
-- **完整性**：独立校验要求所有 IR 实体和边跨面板恰好出现一次；每面板精确核对实体类别、关系、证据线型和数据图例。三面板合成测试通过 297 项结构检查。
-- **可核验性**：每项实体/边/映射要求 source_id、结构化定位和逐字 quote；SVG 保留 IR 映射、来源和置信度元数据。Agent 必须另对原提取文本/单元格核对 quote；核心校验不声称打开 PDF 完成逐字匹配。
-
-### 2.2 使用增益
-
-- 重活由六个确定性脚本完成，SKILL 仅保留决策与调用顺序；目标请求数 ≤40，给 64 次预算留余量。
-- 同一合成 IR 两次渲染的 `mechanism.svg` 经 `cmp` 字节一致。不同导出器或 PDF 时间戳可能造成字节差异，不扩大这一结论。
-- 平台同输入基础/Skill 对照、实际耗时和请求数未在编写环境运行，不声称已测得质量或效率提升。
-
-### 2.3 创新增益
-
-已实现并文档化五项核心能力及检查点恢复：
-
-1. 来源绑定机制 IR，而非 LLM 直接写 SVG；
-2. 中英文关系到端点、方向、否定和证据的语义规则表；
-3. 区室/跨膜约束、确定性分支与反馈布局、超限拆面板；
-4. 单一样式真源、自动图例及逐面板图例—图面—数据校验；
-5. 分层 live-text SVG、稳定 ID、最小文本跨度保源编辑和修改记录。
-
-各能力的证据与边界见 `INNOVATION.md`。未把设计增量写成已测得分数。
-
-### 2.4 可靠体验
-
-- description 覆盖机制图、通路图、重绘/编辑和数据编码；明确排除无材料臆补与单纯统计。
-- 线性、分支、反馈、多区室均有机器可读模板；相同 IR 的 SVG 重跑一致。
-- 缺方向、同名歧义、数据/图示冲突、字体/图元缺失、导出失败、元素过多、PDF/工具/输入缺失均有明确处置和状态规则。
-- 缺 quote、非法 confidence、错误旧值三项负例均按预期非零退出；错误旧值不会产生被接受的编辑 SVG。
-- **保源编辑**：任意普通 SVG 可做受旧值保护的唯一目标标签编辑，也可用 `set_attribute` 修改明确列出的视觉属性；高层 `set_relation`／`set_data` 仍要求 renderer-compatible 结构。通用属性操作不自动理解科学语义，相关边、标签和图例必须分别给出有来源的操作。marker 缺失、目标歧义或旧值不符时标 partial，不以重绘冒充保源。
-
-### 2.5 生态贡献
-
-- USAGE、METHOD、DRAWING_RULES、FAILURE_HANDLING、DEPENDENCIES、INNOVATION 和本记录涵盖用途、输入输出、依赖、配置、规范、限制、失败处理、自查和维护。
-- 图元库、四类布局、Okabe–Ito 离散配色、连续色带、命名/同义词和六个脚本均可独立复用；原创简单几何图元在库文件中声明 CC0。
-- `examples/` 提供明确标注的虚构输入、合成 CSV、调用方式和接口形状。`illustrative-output.json` 明确不是实际运行输出。
-
-## 3. 最终交付清单
-
-| 要求 | 结果 |
-|---|---|
-| 6.1 SKILL.md | 已完成，含用途、触发、输入输出、流程、异常、资源、限制、自查和维护。 |
-| 6.2 IR schema、关系表、命名表、样式、图元、布局 | 已完成并通过 JSON/XML 语法检查；schema 与脚本置信度、定位和数据别名契约已统一。 |
-| 6.3 校验与导出脚本 | 已完成，注明 Python/可选后端要求；核心为标准库，导出使用实际发现的后端。 |
-| 6.4 使用/方法说明和最小示例 | 已完成；示例全部标注合成且非 benchmark result。 |
-| 6.5 GitHub 占位与替换说明 | 已完成占位替换和说明；有效公开目录 URL 已填写，并通过匿名 HTTP 与 raw 哈希验证。 |
-| 6.6 逐项自查 | 本文件逐项记录；GitHub 发布已完成。官方固定案例实测未在编写环境执行，由平台运行而非参赛者预制；复杂任意 SVG 的关系/数据编辑边界已明确披露。 |
-
-## 4. 实际验证范围
-
-已执行：Python 编译、全部 JSON 与 SVG 解析、Skill 结构检查、从零合成端到端、真实 PNG/PDF 导出与哈希复核、保源标签编辑、任意 SVG 的 guarded set_attribute、多面板、重复渲染、非法输入和诚实降级。任意 SVG 的三项组合编辑（虚线、marker、标签）通过 203 项校验。未执行：平台隐藏的 3 个正式案例、官方 DeepSeek Harness、相对基础 Agent 的得分对照。上述边界不得在提交说明中改写为已完成的正式测评。
+维护时须用 `python3 -m json.tool` 检查 JSON，以脚本 `--help` 和必要源码核对命令，重跑受影响的合成集成/负向场景并同步文档。任何 success 仍需打开真实 PNG/PDF、检查 output_contract 引用和逐项 review；结构、坐标、字节和导出证据各只证明其覆盖范围。

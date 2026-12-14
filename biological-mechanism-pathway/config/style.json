@@ -1,9 +1,10 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "canvas": {
     "width": 1400,
     "margin": 60,
     "band_height": 220,
+    "membrane_band_height": 32,
     "entity_width": 170,
     "entity_height": 64,
     "column_gap": 70,
@@ -77,10 +78,19 @@
       "modification_abbreviation": null
     },
     "binding": {
-      "label": "binding, association, recruitment / 结合、缔合、募集",
-      "label_by_language": { "en": "binding / association / recruitment", "zh": "结合／缔合／募集" },
-      "marker": "circle",
+      "label": "binding / 结合",
+      "label_by_language": { "en": "binding", "zh": "结合" },
+      "marker": "none",
       "line": "solid",
+      "color": "#0072B2",
+      "width": 2.2,
+      "modification_abbreviation": null
+    },
+    "association": {
+      "label": "association / 缔合",
+      "label_by_language": { "en": "association", "zh": "缔合" },
+      "marker": "none",
+      "line": "dotted",
       "color": "#0072B2",
       "width": 2.2,
       "modification_abbreviation": null
@@ -88,17 +98,27 @@
     "phosphorylation": {
       "label": "phosphorylation / 磷酸化",
       "label_by_language": { "en": "phosphorylation", "zh": "磷酸化" },
-      "marker": "arrow",
+      "marker": "diamond",
       "line": "solid",
       "color": "#E69F00",
       "width": 2.5,
       "abbreviation": "P",
       "modification_abbreviation": "P"
     },
+    "dephosphorylation": {
+      "label": "dephosphorylation / 去磷酸化",
+      "label_by_language": { "en": "dephosphorylation", "zh": "去磷酸化" },
+      "marker": "diamond",
+      "line": "solid",
+      "color": "#CC79A7",
+      "width": 2.5,
+      "abbreviation": "deP",
+      "modification_abbreviation": "deP"
+    },
     "ubiquitination": {
       "label": "ubiquitination / 泛素化",
       "label_by_language": { "en": "ubiquitination", "zh": "泛素化" },
-      "marker": "arrow",
+      "marker": "diamond",
       "line": "solid",
       "color": "#CC79A7",
       "width": 2.5,
@@ -108,7 +128,7 @@
     "acetylation": {
       "label": "acetylation / 乙酰化",
       "label_by_language": { "en": "acetylation", "zh": "乙酰化" },
-      "marker": "arrow",
+      "marker": "diamond",
       "line": "solid",
       "color": "#56B4E9",
       "width": 2.5,
@@ -118,29 +138,92 @@
     "modification": {
       "label": "modification, type unspecified / 修饰，类型未明",
       "label_by_language": { "en": "modification (type unspecified)", "zh": "修饰（类型未明）" },
-      "marker": "arrow",
+      "marker": "diamond",
       "line": "solid",
       "color": "#999999",
       "width": 2.5,
       "abbreviation": "M",
       "modification_abbreviation": "M"
     },
+    "recruitment": {
+      "label": "recruitment / 募集",
+      "label_by_language": { "en": "recruitment", "zh": "募集" },
+      "marker": "none",
+      "directed_marker": "arrow",
+      "direction_requirement": "modifier.direction=source_to_target",
+      "line": "solid",
+      "color": "#0072B2",
+      "width": 2.2,
+      "modification_abbreviation": null
+    },
+    "translocation": {
+      "label": "translocation / 转位",
+      "label_by_language": { "en": "translocation", "zh": "转位" },
+      "marker": "arrow",
+      "line": "solid",
+      "color": "#009E73",
+      "width": 2.5,
+      "abbreviation": "Transloc",
+      "modification_abbreviation": null
+    },
     "transport": {
-      "label": "transport, translocation / 转运、转位",
-      "label_by_language": { "en": "transport / translocation", "zh": "转运／转位" },
+      "label": "transport / 转运",
+      "label_by_language": { "en": "transport", "zh": "转运" },
       "marker": "arrow",
       "line": "solid",
       "color": "#0072B2",
       "width": 2.5,
+      "abbreviation": "Transport",
       "modification_abbreviation": null
+    },
+    "expression": {
+      "label": "expression / 表达",
+      "label_by_language": { "en": "expression", "zh": "表达" },
+      "marker": "arrow",
+      "line": "solid",
+      "color": "#CC79A7",
+      "width": 2.5,
+      "abbreviation": "Expr",
+      "modification_abbreviation": null
+    },
+    "flow": {
+      "label": "flow / 流动",
+      "label_by_language": { "en": "flow", "zh": "流动" },
+      "marker": "arrow",
+      "line": "solid",
+      "color": "#E69F00",
+      "width": 3.5,
+      "abbreviation": "Flow",
+      "modification_abbreviation": null
+    },
+    "cleavage": {
+      "label": "cleavage / 切割",
+      "label_by_language": { "en": "cleavage", "zh": "切割" },
+      "marker": "diamond",
+      "line": "solid",
+      "color": "#D55E00",
+      "width": 2.5,
+      "abbreviation": "Clv",
+      "modification_abbreviation": "Clv"
     },
     "unknown": {
       "label": "unknown relation or direction / 关系或方向未知",
       "label_by_language": { "en": "unknown relation or direction", "zh": "关系或方向未知" },
       "marker": "question",
-      "line": "solid",
-      "color": "#999999",
+      "line": "dashed",
+      "color": "#000000",
       "width": 2.0,
+      "abbreviation": "?",
+      "modification_abbreviation": null
+    },
+    "uncertain": {
+      "label": "uncertain relation / 关系不确定",
+      "label_by_language": { "en": "uncertain relation", "zh": "关系不确定" },
+      "marker": "question",
+      "line": "dashed",
+      "color": "#D55E00",
+      "width": 2.0,
+      "abbreviation": "?",
       "modification_abbreviation": null
     }
   },

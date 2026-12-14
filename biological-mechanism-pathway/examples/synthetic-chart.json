@@ -1,0 +1,103 @@
+{
+  "case_id": "synthetic-chart-readback-example",
+  "title": "SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT: grouped bars with source SD",
+  "branch": "chart",
+  "chart": {
+    "type": "bar",
+    "data_file": "synthetic-chart-data.csv",
+    "x_column": "condition",
+    "y_column": "response",
+    "group_column": "treatment",
+    "error_column": "sd",
+    "error_type": "SD",
+    "x_units": "condition category",
+    "y_units": "synthetic response units",
+    "x_scale": "categorical",
+    "x_order": ["Control", "Treated"],
+    "group_order": ["Vehicle", "Drug A"],
+    "missing_values": ["NA"],
+    "filters": [],
+    "aggregation": {
+      "method": "none",
+      "evidence_refs": []
+    },
+    "significance": [
+      {
+        "x": "Control",
+        "group": "Vehicle",
+        "x2": "Treated",
+        "group2": "Vehicle",
+        "label": "illustrative sourced comparison (not a p-value)",
+        "evidence_refs": ["synthetic-rows-v1"]
+      }
+    ],
+    "encodings": [
+      {
+        "source": "x",
+        "channel": "x",
+        "scale": "categorical",
+        "evidence_refs": ["synthetic-rows-v1"]
+      },
+      {
+        "source": "y",
+        "channel": "y",
+        "scale": "linear",
+        "evidence_refs": ["synthetic-rows-v1"]
+      },
+      {
+        "source": "group",
+        "channel": "fill",
+        "scale": "categorical",
+        "evidence_refs": ["synthetic-rows-v1"]
+      },
+      {
+        "source": "group",
+        "channel": "marker",
+        "scale": "categorical",
+        "evidence_refs": ["synthetic-rows-v1"]
+      },
+      {
+        "source": "error",
+        "channel": "error",
+        "scale": "linear",
+        "evidence_refs": ["synthetic-rows-v1"]
+      }
+    ],
+    "dimensions": {
+      "width": 1000,
+      "height": 620
+    }
+  },
+  "evidence_ledger": [
+    {
+      "key": "synthetic-rows-v1",
+      "source": "synthetic-source",
+      "locator": {
+        "file": "synthetic-chart-data.csv",
+        "columns": ["condition", "response", "sd", "treatment", "significance_label"],
+        "rows": "source records 2-5; header is record 1",
+        "significance_label": "illustrative sourced comparison (not a p-value)"
+      },
+      "statement": "dataset_status,condition,response,sd,treatment,significance_label\nSYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT,Control,10,1.0,Vehicle,illustrative sourced comparison (not a p-value)\nSYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT,Control,14,1.4,Drug A,\nSYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT,Treated,16,1.8,Vehicle,illustrative sourced comparison (not a p-value)\nSYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT,Treated,NA,2.0,Drug A,",
+      "version": "synthetic-v1",
+      "sha256": "7f0d7acbcfb6619676ff93842e51f9246c14db304c2c67bdac79e7a7c2e6aaef"
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "synthetic-source",
+      "kind": "data",
+      "locator": {
+        "file": "synthetic-chart-data.csv"
+      },
+      "description": "Small invented source table for executable render/readback tests only; not an official answer, observed experiment, or benchmark."
+    }
+  ],
+  "uncertainty": [
+    {
+      "field": "synthetic.example",
+      "statement": "No scientific, statistical, or benchmark interpretation is intended; values and sourced annotation are artificial."
+    }
+  ],
+  "change_records": []
+}

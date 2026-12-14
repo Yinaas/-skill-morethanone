@@ -15,9 +15,17 @@ import sys
 from typing import Any
 import xml.etree.ElementTree as ET
 
-VERSION = "1.1.0"
-RELATIONS = {"activation", "inhibition", "binding", "phosphorylation", "ubiquitination", "acetylation", "modification", "transport", "unknown"}
+VERSION = "1.2.0"
+RELATIONS = {
+    "activation", "inhibition", "binding", "association", "phosphorylation", "dephosphorylation",
+    "ubiquitination", "acetylation", "modification", "recruitment", "translocation", "transport",
+    "expression", "flow", "cleavage", "unknown", "uncertain",
+}
 KINDS = {"receptor", "kinase", "transcription_factor", "complex", "gene", "protein", "cell_type", "organelle", "small_molecule", "process", "other"}
+COMPARTMENT_KINDS = {"extracellular", "membrane", "cytoplasm", "nucleus", "organelle", "tissue", "other", "unknown"}
+EVIDENCE_LEVELS = {"direct", "indirect", "uncertain"}
+SHA256_HEX = re.compile(r"^[0-9a-fA-F]{64}$")
+MODIFICATION_RELATIONS = {"phosphorylation", "dephosphorylation", "ubiquitination", "acetylation", "modification", "cleavage"}
 ENCODING_ALIASES = {"color": "fill", "stroke_width": "stroke"}
 ENCODINGS = {"fill", "size", "stroke", "opacity"}
 SCALES = {"linear", "log", "symlog", "ordinal", "categorical", "identity"}
@@ -83,6 +91,33 @@ def valid_confidence(value: Any) -> bool:
         return False
     reported = value.get("reported_value")
     return reported is None or isinstance(reported, str) or finite_number(reported)
+
+
+def evidence_level(edge: dict[str, Any]) -> str:
+    """Independent normalization of the directness alias to evidence."""
+    return edge.get("evidence", edge.get("directness", "direct"))
+
+
+def expected_relation_style(style: dict[str, Any], edge: dict[str, Any]) -> tuple[dict[str, Any], str, str | None, str | None]:
+    relation = edge.get("relation")
+    config = style.get("relations", {}).get(relation)
+    if not isinstance(config, dict):
+        raise ValueError(f"Style does not define relation {relation}")
+    marker = str(config.get("marker", "")).lower()
+    modifier = edge.get("modifier") if isinstance(edge.get("modifier"), dict) else {}
+    if relation == "recruitment" and modifier.get("direction") == "source_to_target":
+        marker = str(config.get("directed_marker", "arrow")).lower()
+    if marker not in {"none", "arrow", "t-bar", "tbar", "bar", "circle", "dot", "question", "diamond"}:
+        raise ValueError(f"Relation {relation} has unsupported marker {marker}")
+    line_kind = config.get("line", "solid")
+    if line_kind not in {"solid", "dotted", "dashed"}:
+        raise ValueError(f"Relation {relation} has unsupported line kind {line_kind}")
+    relation_dash = {"solid": None, "dotted": "1 4", "dashed": "6 4"}[line_kind]
+    level = evidence_level(edge)
+    evidence_dash = style.get("evidence", {}).get(level)
+    dash = evidence_dash if level != "direct" else relation_dash
+    marker_url = None if marker == "none" else f"url(#marker:{relation}:{marker})"
+    return config, marker, marker_url, dash
 
 
 def normalized_encoding(value: Any) -> Any:
@@ -199,32 +234,59 @@ def validate_ir(ir: Any, report: Report) -> tuple[dict[str, dict[str, Any]], dic
     required = ("case_id", "title", "species", "compartments", "entities", "edges", "data_mappings", "constraints", "sources", "uncertainty", "change_records")
     for key in required:
         report.check(f"ir.required.{key}", key in ir, f"Required top-level field {key} is present" if key in ir else f"Missing top-level field {key}")
-    for key in ("compartments", "entities", "edges", "data_mappings", "sources", "uncertainty", "change_records"):
+    for key in ("compartments", "entities", "edges", "data_mappings", "constraints", "sources", "uncertainty", "change_records", "evidence_ledger"):
         if key in ir:
             report.check(f"ir.list.{key}", isinstance(ir[key], list), f"{key} must be a list")
-    sources = {item.get("source_id", item.get("id")) for item in ir.get("sources", []) if isinstance(item, dict)}
+
+    def entries(key: str) -> list[Any]:
+        value = ir.get(key, [])
+        return value if isinstance(value, list) else []
+
+    report.check("ir.branch", ir.get("branch", "mechanism") == "mechanism", "Top-level branch, when present, must be mechanism")
+    sources = {item.get("source_id", item.get("id")) for item in entries("sources") if isinstance(item, dict)}
     report.check("ir.sources.nonempty", bool(sources), "IR has named resolvable sources")
-    for index, source in enumerate(ir.get("sources", [])):
+    for index, source in enumerate(entries("sources")):
         if not isinstance(source, dict):
             report.failure(f"ir.source.{index}", "Source must be an object")
             continue
         owner = f"ir.source.{source.get('source_id', index)}"
         report.check(f"{owner}.locator", valid_locator(source.get("locator")), f"{owner} locator must be a nonempty object")
         report.check(f"{owner}.quote", isinstance(source.get("quote"), str) and bool(source.get("quote", "").strip()), f"{owner} requires a nonempty verbatim quote")
-    compartments: set[str] = set()
-    for index, compartment in enumerate(ir.get("compartments", [])):
+    ledger: dict[str, dict[str, Any]] = {}
+    for index, item in enumerate(entries("evidence_ledger")):
+        if not isinstance(item, dict):
+            report.failure(f"ir.evidence_ledger.{index}", "Evidence ledger entry must be an object")
+            continue
+        key = item.get("key")
+        owner = f"ir.evidence_ledger.{key or index}"
+        valid_key = isinstance(key, str) and bool(key.strip()) and key not in ledger
+        report.check(f"{owner}.key", valid_key, f"Evidence ledger key must be nonempty and unique: {key}")
+        if valid_key:
+            ledger[key] = item
+        source = item.get("source")
+        report.check(f"{owner}.source", isinstance(source, str) and bool(source.strip()) and source in sources, f"Evidence ledger {key or index} source must resolve to IR sources")
+        report.check(f"{owner}.locator", valid_locator(item.get("locator")), f"Evidence ledger {key or index} requires a nonempty locator")
+        report.check(f"{owner}.statement", isinstance(item.get("statement"), str) and bool(item.get("statement", "").strip()), f"Evidence ledger {key or index} requires a nonempty statement")
+        report.check(f"{owner}.version", isinstance(item.get("version"), str) and bool(item.get("version", "").strip()), f"Evidence ledger {key or index} requires a nonempty version")
+        digest = item.get("sha256")
+        report.check(f"{owner}.sha256", isinstance(digest, str) and SHA256_HEX.fullmatch(digest) is not None, f"Evidence ledger {key or index} sha256 must be exactly 64 hexadecimal characters")
+    compartment_defs: dict[str, dict[str, Any]] = {}
+    for index, compartment in enumerate(entries("compartments")):
         if not isinstance(compartment, dict):
             report.failure(f"ir.compartment.{index}", "Compartment must be an object")
             continue
         cid = compartment.get("id")
-        if not isinstance(cid, str) or not cid or cid in compartments:
+        if not isinstance(cid, str) or not cid or cid in compartment_defs:
             report.failure(f"ir.compartment.{index}.id", f"Missing or duplicate compartment id: {cid}")
         else:
-            compartments.add(cid)
+            compartment_defs[cid] = compartment
         if not isinstance(compartment.get("label"), str) or not compartment.get("label"):
             report.failure(f"ir.compartment.{cid}.label", "Compartment requires a label")
-        report.check(f"ir.compartment.{cid}.kind", compartment.get("kind") in {"extracellular", "membrane", "cytoplasm", "nucleus", "organelle", "tissue", "other", "unknown"}, f"Compartment {cid} has an invalid semantic kind")
+        report.check(f"ir.compartment.{cid}.kind", compartment.get("kind") in COMPARTMENT_KINDS, f"Compartment {cid} has an invalid semantic kind")
+    compartments = set(compartment_defs)
+
     def check_provenance(owner: str, item: dict[str, Any], confidence_required: bool) -> None:
+        # Ledger references are additive audit metadata, never a quote-check bypass.
         references = refs(item.get("source_ref"))
         has_references = report.check(f"{owner}.source_ref", bool(references), f"{owner} must have a source_ref object or nonempty list")
         if has_references:
@@ -232,10 +294,51 @@ def validate_ir(ir: Any, report: Report) -> tuple[dict[str, dict[str, Any]], dic
                 report.check(f"{owner}.source_ref.{index}.resolvable", ref.get("source_id") in sources, f"{owner} reference source_id={ref.get('source_id')} must resolve to IR sources")
                 report.check(f"{owner}.source_ref.{index}.locator", valid_locator(ref.get("locator")), f"{owner} reference locator must be a nonempty object")
                 report.check(f"{owner}.source_ref.{index}.quote", isinstance(ref.get("quote"), str) and bool(ref.get("quote", "").strip()), f"{owner} reference requires a nonempty verbatim quote")
+        evidence_refs: list[Any] = []
+        if "evidence_ref" in item:
+            value = item["evidence_ref"]
+            report.check(f"{owner}.evidence_ref", isinstance(value, str) and bool(value.strip()), f"{owner} evidence_ref must be a nonempty ledger key")
+            evidence_refs.append(value)
+        if "evidence_refs" in item:
+            values = item["evidence_refs"]
+            valid = isinstance(values, list) and bool(values) and all(isinstance(value, str) and bool(value.strip()) for value in values)
+            report.check(f"{owner}.evidence_refs", valid, f"{owner} evidence_refs must be a nonempty list of ledger keys")
+            if valid:
+                report.check(f"{owner}.evidence_refs.unique", len(set(values)) == len(values), f"{owner} evidence_refs must not contain duplicates")
+                evidence_refs.extend(values)
+        for index, value in enumerate(evidence_refs):
+            if isinstance(value, str):
+                report.check(f"{owner}.evidence_key.{index}", value in ledger, f"{owner} evidence key does not resolve to evidence_ledger: {value}")
         if confidence_required:
             confidence = item.get("confidence")
             report.check(f"{owner}.confidence", valid_confidence(confidence), f"{owner} confidence must be high/medium/low/unknown or an object with level, basis, and optional reported_value")
-    for index, entity in enumerate(ir.get("entities", [])):
+
+    def check_membrane(entity: dict[str, Any], eid: str) -> None:
+        spanning = entity.get("membrane_spanning") is True
+        if "membrane_spanning" in entity:
+            report.check(f"ir.entity.{eid}.membrane_spanning_type", isinstance(entity["membrane_spanning"], bool), f"Entity {eid} membrane_spanning must be boolean")
+        if spanning:
+            report.check(f"ir.entity.{eid}.membrane_contract", "spans" in entity and "membrane" in entity, f"Membrane-spanning entity {eid} requires spans and membrane")
+        if "spans" in entity:
+            spans = entity["spans"]
+            valid = isinstance(spans, list) and len(spans) == 2 and all(isinstance(cid, str) and bool(cid) for cid in spans) and len(set(spans)) == 2
+            report.check(f"ir.entity.{eid}.spans", valid, f"Entity {eid} spans must contain exactly two distinct compartment IDs")
+            if valid:
+                for cid in spans:
+                    definition = compartment_defs.get(cid)
+                    report.check(f"ir.entity.{eid}.span.{cid}.reference", definition is not None, f"Entity {eid} span compartment does not resolve: {cid}")
+                    if definition is not None:
+                        report.check(f"ir.entity.{eid}.span.{cid}.kind", definition.get("kind") not in {"membrane", "unknown"}, f"Entity {eid} span {cid} must be a known non-membrane compartment")
+        if "membrane" in entity:
+            membrane = entity["membrane"]
+            definition = compartment_defs.get(membrane) if isinstance(membrane, str) else None
+            report.check(f"ir.entity.{eid}.membrane.reference", definition is not None, f"Entity {eid} membrane compartment does not resolve: {membrane}")
+            if definition is not None:
+                report.check(f"ir.entity.{eid}.membrane.kind", definition.get("kind") == "membrane", f"Entity {eid} membrane compartment must have kind=membrane")
+            if spanning and isinstance(entity.get("spans"), list):
+                report.check(f"ir.entity.{eid}.membrane.distinct", membrane not in entity["spans"], f"Entity {eid} membrane must be distinct from its spans")
+
+    for index, entity in enumerate(entries("entities")):
         if not isinstance(entity, dict):
             report.failure(f"ir.entity.{index}", "Entity must be an object")
             continue
@@ -247,12 +350,9 @@ def validate_ir(ir: Any, report: Report) -> tuple[dict[str, dict[str, Any]], dic
         report.check(f"ir.entity.{eid}.label", isinstance(entity.get("label"), str) and bool(entity.get("label")), f"Entity {eid} requires a label")
         report.check(f"ir.entity.{eid}.kind", entity.get("kind") in KINDS, f"Entity {eid} kind is unknown: {entity.get('kind')}")
         report.check(f"ir.entity.{eid}.compartment", entity.get("compartment") in compartments, f"Entity {eid} compartment does not resolve: {entity.get('compartment')}")
-        if "membrane_spanning" in entity:
-            report.check(f"ir.entity.{eid}.membrane_spanning_type", isinstance(entity["membrane_spanning"], bool), f"Entity {eid} membrane_spanning must be boolean")
-        if entity.get("membrane_spanning") is True:
-            report.check(f"ir.entity.{eid}.membrane_compartment", any(isinstance(c, dict) and c.get("kind") == "membrane" for c in ir.get("compartments", [])), f"Membrane-spanning entity {eid} requires a compartment with kind=membrane")
+        check_membrane(entity, eid)
         check_provenance(f"ir.entity.{eid}", entity, True)
-    for index, edge in enumerate(ir.get("edges", [])):
+    for index, edge in enumerate(entries("edges")):
         if not isinstance(edge, dict):
             report.failure(f"ir.edge.{index}", "Edge must be an object")
             continue
@@ -264,18 +364,24 @@ def validate_ir(ir: Any, report: Report) -> tuple[dict[str, dict[str, Any]], dic
         report.check(f"ir.edge.{eid}.source", edge.get("source") in entities, f"Edge {eid} source endpoint does not resolve: {edge.get('source')}")
         report.check(f"ir.edge.{eid}.target", edge.get("target") in entities, f"Edge {eid} target endpoint does not resolve: {edge.get('target')}")
         report.check(f"ir.edge.{eid}.relation", edge.get("relation") in RELATIONS, f"Edge {eid} relation is unknown: {edge.get('relation')}")
-        report.check(f"ir.edge.{eid}.evidence", edge.get("evidence", "direct") in {"direct", "indirect", "uncertain"}, f"Edge {eid} evidence must be direct, indirect, or uncertain")
+        report.check(f"ir.edge.{eid}.evidence", "evidence" not in edge or edge["evidence"] in EVIDENCE_LEVELS, f"Edge {eid} evidence must be direct, indirect, or uncertain")
+        report.check(f"ir.edge.{eid}.directness", "directness" not in edge or edge["directness"] in EVIDENCE_LEVELS, f"Edge {eid} directness must be direct, indirect, or uncertain")
+        report.check(f"ir.edge.{eid}.evidence_alias", "evidence" not in edge or "directness" not in edge or edge["evidence"] == edge["directness"], f"Edge {eid} evidence and directness aliases must agree when both are present")
+        report.check(f"ir.edge.{eid}.condition", "condition" not in edge or (isinstance(edge["condition"], str) and bool(edge["condition"].strip())), f"Edge {eid} condition must be a nonempty string")
         report.check(f"ir.edge.{eid}.feedback", edge.get("feedback") in {None, "positive", "negative"}, f"Edge {eid} feedback must be positive, negative, or null")
-        if edge.get("relation") == "transport":
+        if edge.get("relation") in {"transport", "translocation"}:
             modifier = edge.get("modifier") if isinstance(edge.get("modifier"), dict) else {}
             source_entity = entities.get(edge.get("source"), {})
             target_entity = entities.get(edge.get("target"), {})
-            distinct_nodes = source_entity.get("compartment") != target_entity.get("compartment")
+            distinct_nodes = bool(source_entity and target_entity and source_entity.get("compartment") in compartments and target_entity.get("compartment") in compartments and source_entity.get("compartment") != target_entity.get("compartment"))
             from_to = modifier.get("from"), modifier.get("to")
             explicit_transition = all(isinstance(value, str) and value in compartments for value in from_to) and from_to[0] != from_to[1]
-            report.check(f"ir.edge.{eid}.transport_transition", distinct_nodes or explicit_transition, f"Transport edge {eid} must connect distinct compartment states or declare resolvable, distinct modifier.from/to compartments")
+            transported_entity = modifier.get("transported_entity")
+            transported_ok = isinstance(transported_entity, str) and transported_entity in entities and transported_entity in {edge.get("source"), edge.get("target")}
+            endpoints_match = bool(source_entity and target_entity and explicit_transition and source_entity.get("compartment") == from_to[0] and target_entity.get("compartment") == from_to[1])
+            report.check(f"ir.edge.{eid}.compartment_transition", distinct_nodes and explicit_transition and transported_ok and endpoints_match, f"{edge.get('relation')} edge {eid} must connect distinct source/target compartment states, declare matching resolvable modifier.from/to, and identify transported_entity at one endpoint")
         check_provenance(f"ir.edge.{eid}", edge, True)
-    for index, mapping in enumerate(ir.get("data_mappings", [])):
+    for index, mapping in enumerate(entries("data_mappings")):
         if not isinstance(mapping, dict):
             report.failure(f"ir.data_mapping.{index}", "Data mapping must be an object")
             continue
@@ -295,7 +401,6 @@ def validate_ir(ir: Any, report: Report) -> tuple[dict[str, dict[str, Any]], dic
         check_provenance(f"ir.data_mapping.{mid}", mapping, False)
     return entities, edges, mappings
 
-
 def number(value: Any) -> float | None:
     try:
         return float(value)
@@ -312,6 +417,36 @@ def normalize_dash(value: str | None) -> str | None:
     if value is None or value.strip().lower() in {"", "none"}:
         return None
     return " ".join(value.split())
+
+
+def element_bounds(node: ET.Element) -> tuple[float, float, float, float] | None:
+    """Read actual SVG geometry, not generator-supplied data-bbox metadata."""
+    kind = local(node.tag)
+    try:
+        if kind == "rect":
+            x, y = float(node.get("x", 0)), float(node.get("y", 0))
+            width, height = float(node.get("width", "")), float(node.get("height", ""))
+            return x, y, x + width, y + height
+        if kind == "ellipse":
+            cx, cy = float(node.get("cx", "")), float(node.get("cy", ""))
+            rx, ry = float(node.get("rx", "")), float(node.get("ry", ""))
+            return cx - rx, cy - ry, cx + rx, cy + ry
+        if kind == "circle":
+            cx, cy, radius = float(node.get("cx", "")), float(node.get("cy", "")), float(node.get("r", ""))
+            return cx - radius, cy - radius, cx + radius, cy + radius
+        if kind in {"polygon", "polyline"}:
+            values = [float(value) for value in re.split(r"[\s,]+", node.get("points", "").strip()) if value]
+            if len(values) >= 4 and len(values) % 2 == 0:
+                xs, ys = values[0::2], values[1::2]
+                return min(xs), min(ys), max(xs), max(ys)
+    except (TypeError, ValueError):
+        return None
+    return None
+
+
+def rectangles_intersect(first: tuple[float, float, float, float], second: tuple[float, float, float, float]) -> bool:
+    """Require positive two-dimensional overlap, not mere edge contact."""
+    return min(first[2], second[2]) > max(first[0], second[0]) and min(first[3], second[3]) > max(first[1], second[1])
 
 
 def direct_child(node: ET.Element, name: str) -> list[ET.Element]:
@@ -492,18 +627,40 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
                 if not report.check(f"svg.edge.line.{path.name}.{eid}", len(lines) == 1, f"Edge {eid} requires one edge-line path"):
                     continue
                 line = lines[0]
-                expected_dash = evidence_style.get(edge.get("evidence", "direct"))
-                style_matches = (
-                    line.get("stroke") == config.get("color")
-                    and same_number(line.get("stroke-width"), config.get("width", 2))
-                    and normalize_dash(line.get("stroke-dasharray")) == normalize_dash(expected_dash)
-                    and line.get("marker-end") == f"url(#marker:{relation}:{str(config.get('marker', 'arrow')).lower()})"
-                )
-                report.check(f"svg.edge.style.{path.name}.{eid}", style_matches, f"Edge {eid} line color, width, evidence dash, and marker must exactly match style config")
+                try:
+                    config, marker, expected_marker, expected_dash = expected_relation_style(style, edge)
+                    style_matches = (
+                        line.get("stroke") == config.get("color")
+                        and same_number(line.get("stroke-width"), config.get("width", 2))
+                        and normalize_dash(line.get("stroke-dasharray")) == normalize_dash(expected_dash)
+                        and line.get("marker-end") == expected_marker
+                    )
+                    report.check(f"svg.edge.style.{path.name}.{eid}", style_matches, f"Edge {eid} line color, width, independent evidence/relation dash, and marker must exactly match style config")
+                    if expected_marker is None:
+                        report.check(f"svg.edge.marker_none.{path.name}.{eid}", "marker-end" not in line.attrib, f"Arrowless relation {relation} must omit marker-end")
+                    else:
+                        marker_id = expected_marker[len("url(#"):-1]
+                        definitions = id_nodes.get(marker_id, [])
+                        valid_definition = len(definitions) == 1 and local(definitions[0].tag) == "marker"
+                        if valid_definition and marker == "diamond":
+                            valid_definition = any(local(child.tag) == "polygon" for child in definitions[0].iter())
+                        if valid_definition and marker == "question":
+                            valid_definition = any(local(child.tag) == "text" and "?" in "".join(child.itertext()) for child in definitions[0].iter())
+                        report.check(f"svg.edge.marker_def.{path.name}.{eid}", valid_definition, f"Edge {eid} marker definition must exist and implement {marker}")
+                except ValueError as exc:
+                    report.failure(f"svg.edge.style.{path.name}.{eid}", str(exc))
                 report.check(f"svg.edge.endpoints.{path.name}.{eid}", node.get("data-source") == edge.get("source") and node.get("data-target") == edge.get("target"), f"Edge {eid} drawn endpoint metadata must match IR")
+                report.check(f"svg.edge.evidence_alias.{path.name}.{eid}", node.get("data-evidence") == evidence_level(edge) and node.get("data-directness") == evidence_level(edge), f"Edge {eid} must normalize directness to evidence in rendered metadata")
+                report.check(f"svg.edge.condition.{path.name}.{eid}", node.get("data-condition") == edge.get("condition"), f"Edge {eid} condition metadata must match IR")
                 text_labels = ["".join(child.itertext()) for child in node.iter() if local(child.tag) == "text" and child.get("class") == "edge-label"]
-                if relation == "unknown":
-                    report.check(f"svg.unknown.visible.{path.name}.{eid}", any("?" in value for value in text_labels), f"Unknown edge {eid} must have a visible question mark")
+                if relation in {"unknown", "uncertain"}:
+                    report.check(f"svg.uncertainty.visible.{path.name}.{eid}", any("?" in value for value in text_labels) and (relation != "uncertain" or any("uncertain" in value for value in text_labels)), f"{relation} edge {eid} must have a visible question mark and uncertainty semantics")
+                if relation in MODIFICATION_RELATIONS:
+                    abbreviation = config.get("abbreviation") or config.get("modification_abbreviation")
+                    report.check(f"svg.modification.label.{path.name}.{eid}", any(isinstance(abbreviation, str) and value.startswith(abbreviation) for value in text_labels), f"Edge {eid} must use its configured concise modification label {abbreviation}")
+                if relation in {"expression", "flow", "transport", "translocation"}:
+                    abbreviation = config.get("abbreviation")
+                    report.check(f"svg.directional.label.{path.name}.{eid}", any(isinstance(abbreviation, str) and value.startswith(abbreviation) for value in text_labels), f"Edge {eid} must use configured distinguishable label {abbreviation}")
                 if edge.get("feedback") in {"positive", "negative"}:
                     expected_feedback = f"{edge['feedback']} feedback"
                     report.check(f"svg.feedback.visible.{path.name}.{eid}", any(expected_feedback in value for value in text_labels), f"Edge {eid} must visibly state {expected_feedback}")
@@ -520,29 +677,42 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
             elif svg_id.startswith("legend:kind:"):
                 kind = svg_id[len("legend:kind:"):]
                 legend_kinds.setdefault(kind, []).append(nodes[0])
-        # Check every membrane-spanning receptor against the actual membrane rectangle in this panel.
+        # Independently compare actual glyph geometry with the three actual
+        # compartment rectangles; metadata alone can never satisfy this contract.
+        compartment_rectangles: dict[str, list[ET.Element]] = {}
+        for rectangle in root.iter():
+            cid = rectangle.get("data-compartment-id")
+            if local(rectangle.tag) == "rect" and rectangle.get("class") == "compartment-band" and cid:
+                compartment_rectangles.setdefault(cid, []).append(rectangle)
         membrane_rects = [node for node in root.iter() if node.get("data-band") == "membrane"]
         report.check(f"svg.membrane_band.{path.name}", bool(membrane_rects), f"{path.name} requires at least one membrane-kind band geometry")
         for svg_id, eid in ((key, value) for key, value in entity_expected.items()):
             for node in id_nodes.get(svg_id, []):
                 entity = entities[eid]
-                if entity.get("kind") != "receptor" or entity.get("membrane_spanning") is not True:
-                    continue
-                try:
-                    box = json.loads(node.get("data-bbox", ""))
-                    top, bottom = float(box["y"]), float(box["y"]) + float(box["height"])
-                    intersects = False
-                    for membrane in membrane_rects:
-                        mtop = float(membrane.get("data-y", membrane.get("y")))
-                        mheight = float(membrane.get("data-height", membrane.get("height")))
-                        intersects = intersects or (top < mtop + mheight and bottom > mtop)
-                except (ValueError, TypeError, KeyError, IndexError, json.JSONDecodeError):
-                    intersects = False
-                report.check(f"svg.membrane_receptor.{path.name}.{eid}", intersects, f"Membrane-spanning receptor {eid} geometry must intersect the membrane band")
+                shapes = [child for child in node.iter() if child.get("class") == "entity-shape"]
+                glyph_bounds = element_bounds(shapes[0]) if len(shapes) == 1 else None
+                if entity.get("membrane_spanning") is True:
+                    raw_references = list(entity.get("spans", [])) + [entity.get("membrane")] if isinstance(entity.get("spans"), list) else []
+                    references = [cid for cid in raw_references if isinstance(cid, str)]
+                    intersections: dict[str, bool] = {}
+                    for cid in references:
+                        rectangles = compartment_rectangles.get(cid, [])
+                        compartment_bounds = element_bounds(rectangles[0]) if len(rectangles) == 1 else None
+                        intersects = glyph_bounds is not None and compartment_bounds is not None and rectangles_intersect(glyph_bounds, compartment_bounds)
+                        intersections[str(cid)] = intersects
+                        report.check(f"svg.membrane_spanning.intersection.{path.name}.{eid}.{cid}", intersects, f"Membrane-spanning entity {eid} actual glyph rectangle must have positive 2-D intersection with actual compartment rectangle {cid}")
+                    report.check(f"svg.membrane_spanning.geometry.{path.name}.{eid}", len(references) == 3 and len(set(references)) == 3 and len(intersections) == 3 and all(intersections.values()), f"Membrane-spanning entity {eid} must independently intersect both spans and its membrane")
+                elif entity.get("membrane") is not None:
+                    # Membrane association is not spanning: keep the glyph in the
+                    # source-supported entity.compartment rather than moving it.
+                    rectangles = compartment_rectangles.get(entity.get("compartment"), [])
+                    compartment_bounds = element_bounds(rectangles[0]) if len(rectangles) == 1 else None
+                    contained = glyph_bounds is not None and compartment_bounds is not None and glyph_bounds[0] >= compartment_bounds[0] and glyph_bounds[1] >= compartment_bounds[1] and glyph_bounds[2] <= compartment_bounds[2] and glyph_bounds[3] <= compartment_bounds[3]
+                    report.check(f"svg.membrane_associated.source_side.{path.name}.{eid}", node.get("data-compartment") == entity.get("compartment") and contained, f"Non-spanning membrane-associated entity {eid} must remain in its declared source-supported compartment")
         panel_entity_ids = {eid for eid, occurrences in drawn_entities.items() if any(candidate == path for candidate, _ in occurrences)}
         panel_edge_ids = {eid for eid, occurrences in drawn_edges.items() if any(candidate == path for candidate, _ in occurrences)}
         expected_relations = {edges[eid].get("relation") for eid in panel_edge_ids}
-        expected_evidence = {edges[eid].get("evidence", "direct") for eid in panel_edge_ids}
+        expected_evidence = {evidence_level(edges[eid]) for eid in panel_edge_ids}
         expected_data = {mid for mid, mapping in mappings.items() if mapping.get("entity_id") in panel_entity_ids}
         expected_kinds = {entities[eid].get("kind") for eid in panel_entity_ids}
         report.check(f"legend.kind.exact_set.{path.name}", set(legend_kinds) == expected_kinds, f"{path.name} entity-kind legends {sorted(legend_kinds)} must exactly equal panel kinds {sorted(expected_kinds)}")
@@ -571,11 +741,14 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
             valid = len(lines) == 1
             if valid:
                 line = lines[0]
-                marker = str(config.get("marker", "arrow")).lower()
-                valid = line.get("stroke") == config.get("color") and same_number(line.get("stroke-width"), config.get("width", 2)) and line.get("marker-end") == f"url(#marker:{relation}:{marker})" and normalize_dash(line.get("stroke-dasharray")) is None
+                try:
+                    _config, marker, expected_marker, expected_dash = expected_relation_style(style, {"relation": relation, "evidence": "direct"})
+                    valid = line.get("stroke") == config.get("color") and same_number(line.get("stroke-width"), config.get("width", 2)) and line.get("marker-end") == expected_marker and normalize_dash(line.get("stroke-dasharray")) == normalize_dash(expected_dash)
+                except ValueError:
+                    valid = False
             labels = ["".join(child.itertext()) for child in group.iter() if local(child.tag) == "text"]
             valid = valid and any(str(config.get("label", relation)) in label for label in labels)
-            relation_evidence = {edges[eid].get("evidence", "direct") for eid in panel_edge_ids if edges[eid].get("relation") == relation}
+            relation_evidence = {evidence_level(edges[eid]) for eid in panel_edge_ids if edges[eid].get("relation") == relation}
             try:
                 valid = valid and set(json.loads(group.get("data-evidence", ""))) == relation_evidence
             except (json.JSONDecodeError, TypeError):
@@ -842,6 +1015,14 @@ def main() -> int:
         report.check("style.object", isinstance(style, dict), "Style root must be an object")
         if not isinstance(style, dict):
             style = {}
+        configured_relations = style.get("relations", {}) if isinstance(style.get("relations"), dict) else {}
+        report.check("style.relations.canonical", set(configured_relations) == RELATIONS, f"Style relations must exactly cover all canonical types; missing={sorted(RELATIONS - set(configured_relations))}, extra={sorted(set(configured_relations) - RELATIONS)}")
+        for relation in sorted(RELATIONS & set(configured_relations)):
+            try:
+                expected_relation_style(style, {"relation": relation, "evidence": "direct"})
+                report.check(f"style.relation.{relation}", True, f"Relation {relation} marker and line semantics are supported")
+            except ValueError as exc:
+                report.failure(f"style.relation.{relation}", str(exc))
         paths = collect_svgs(args.svg)
         report.check("svg.inputs.nonempty", bool(paths), "At least one SVG/panel input is required")
         for path in paths:

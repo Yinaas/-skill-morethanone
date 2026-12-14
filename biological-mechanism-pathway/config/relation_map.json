@@ -1,23 +1,26 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "purpose": {
-    "zh": "把材料中的中英文短语映射为可审计的 IR 边；只作语义判定辅助，不补充材料没有的方向、类型、位点、因果或数值置信度。",
-    "en": "Map Chinese and English source phrases to auditable IR edges without inventing direction, type, sites, causality, or numeric confidence."
+    "zh": "把材料中的中英文短语映射为可审计的 IR 边；只作语义判定辅助，不补充材料没有的方向、类型、位点、条件、因果或数值置信度。",
+    "en": "Map Chinese and English source phrases to auditable IR edges without inventing direction, type, sites, conditions, causality, or numeric confidence."
   },
   "global_decision_order": [
-    "先保留原句并识别否定、假设、推测、相关性和范围限定，再判断关系。",
-    "先拆分子句：磷酸化状态、激活作用与转运可以是不同边，不能因一个词覆盖整句。",
-    "确定语法主语、作用对象和被移动实体；被动句须还原施事，施事不明则不建立确定有向边，记录 uncertainty；不得用虚构实体或猜测补足端点。",
-    "只有原文或任务明确给出施事—受事方向才建立有向语义；A 与 B 相关、A/B 水平同变均不自动成为 activation。",
-    "类型不明用 modification 或 unknown；方向不明用 unknown 并将 modifier.direction 记为 unknown。",
-    "evidence 描述证据路径而非生物学重要性：直接相互作用陈述可为 direct；经由中间环节或表型推断为 indirect；推测、否定不足或表述含混为 uncertain。",
-    "confidence 使用 high/medium/low/unknown 及文字依据；仅复制材料实际报告的数值，不把语言判断转换成 0.87 等伪精确值。"
+    "先保留原句并识别否定、假设、推测、相关性和范围限定，再判断关系。 / Preserve the sentence and identify negation, hypotheses, speculation, correlation, and scope before choosing a relation.",
+    "先拆分子句：磷酸化状态、激活作用与转运可以是不同边，不能因一个词覆盖整句。 / Split clauses: a phosphorylated state, activation, and transport may require different edges.",
+    "确定语法主语、作用对象和被移动实体；被动句须还原施事，施事不明则不建立确定有向边并记录 uncertainty。 / Identify actor, object, and moved entity; do not invent an actor for a passive clause.",
+    "只有原文或任务明确给出施事—受事方向才建立有向语义；相关或水平同变不自动成为 activation。 / Create directed semantics only for an explicit actor-object direction; correlation is not activation.",
+    "binding、association、recruitment 分开保存；缔合不等于物理结合，募集默认无因果箭头。 / Keep binding, association, and recruitment distinct; association is not physical binding and recruitment is arrowless by default.",
+    "类型不明用 modification 或 unknown；方向不明用 unknown 并将 modifier.direction 记为 unknown。不得静默回退到别的关系。 / Use modification or unknown for an unspecified type and unknown for unknown direction; never silently substitute another relation.",
+    "condition 仅保存原文条件；directness 是 evidence 的可读别名，取值 direct/indirect/uncertain，两者同时出现必须一致。 / condition preserves only stated conditions; directness is an alias normalized to evidence and must agree when both occur.",
+    "transport 与 translocation 必须连接不同区室状态，或有可解析且不同的 modifier.from/to。 / Transport and translocation require distinct compartment states or resolvable, distinct modifier.from/to.",
+    "unknown 与 uncertain 均以虚线和问号显示；indirect/uncertain 证据虚线独立于关系类型。 / Unknown and uncertain relations use dashed question-mark semantics; evidence dashes are independent of relation type.",
+    "evidence 描述证据路径而非生物学重要性；confidence 使用 high/medium/low/unknown 及文字依据，不生成伪精确数值。 / Evidence describes the support path, not importance; confidence remains qualitative with a textual basis."
   ],
   "negation_and_caution": {
     "zh": [
-      "不、未、无、并非、不能、抑制……的激活等否定词可能改变整句或局部语义，必须连同作用范围保存。",
+      "不、未、无、并非、不能等否定词可能改变整句或局部语义，必须连同作用范围保存。",
       "可能、提示、推测、疑似、尚不明确、相关、伴随、依赖性未知均触发 uncertain 或 unknown，而非确定因果。",
-      "“A 不影响 B”不是 inhibition；若材料陈述的是已检验的无效应，可保留为约束或不确定性说明，不画抑制边。",
+      "“A 不影响 B”不是 inhibition；已检验的无效应可保留为约束或不确定性说明，不画抑制边。",
       "“A 必需于 B”不能单独证明 A 直接结合或磷酸化 B。"
     ],
     "en": [
@@ -31,97 +34,122 @@
     "activation": {
       "label": { "zh": "激活／促进", "en": "activation / promotion" },
       "phrases": {
-        "zh": ["A 激活 B", "A 促进 B", "A 上调 B", "A 增强 B 的活性", "A 依赖于 B 的活化"],
-        "en": ["A activates B", "A promotes B", "A upregulates B", "A enhances B activity"]
+        "zh": ["A 激活 B", "A 促进 B", "A 上调 B 的活性", "A 增强 B 的活性"],
+        "en": ["A activates B", "A promotes B", "A upregulates B activity", "A enhances B activity"]
       },
       "direction_cues": {
-        "zh": "施事或上游因子 A → 被激活对象 B；“上调表达”靶点是材料所指表达量，不等同于酶活。",
-        "en": "Actor/upstream A points to activated B; expression upregulation is not silently equated with enzyme activity."
+        "zh": "施事或上游因子 A → 被激活对象 B；表达上调不自动等同于酶活激活。",
+        "en": "Actor/upstream A points to activated B; expression upregulation is not silently equated with activity."
       },
       "examples": [
         {
           "source_text": "A activates B.",
           "interpretation": { "source": "A", "target": "B", "relation": "activation" },
-          "caution": "若为 A activates the B–C complex，靶点是复合物而非任选成员。"
-        },
-        {
-          "source_text": "磷酸化 A 激活 B。",
-          "interpretation": { "source": "A", "target": "B", "relation": "activation", "state": "phosphorylated" },
-          "caution": "此处 A 是激活者；不得仅因出现“磷酸化”就建成 A 磷酸化 B。"
+          "caution": "靶点须保持原句粒度。 / Preserve the stated target granularity."
         }
       ],
-      "visual": { "marker": "arrow", "style_key": "activation" },
-      "evidence_rules": "材料明确 A 对 B 的促进关系时可为 direct；仅由下游读数推断为 indirect；可能、提示等为 uncertain。"
+      "visual": { "marker": "arrow", "line": "solid", "style_key": "activation" },
+      "evidence_rules": "明确促进关系可为 direct；由下游读数推断为 indirect；可能、提示等为 uncertain。 / Explicit promotion may be direct; downstream inference is indirect; hedging is uncertain."
     },
     "inhibition": {
       "label": { "zh": "抑制／阻遏", "en": "inhibition / repression" },
       "phrases": {
-        "zh": ["A 抑制 B", "A 阻遏 B", "A 下调 B", "A 阻断 B 的活性", "A 负调控 B"],
-        "en": ["A inhibits B", "A represses B", "A downregulates B", "A blocks B activity", "A negatively regulates B"]
+        "zh": ["A 抑制 B", "A 阻遏 B", "A 阻断 B 的活性", "A 负调控 B"],
+        "en": ["A inhibits B", "A represses B", "A blocks B activity", "A negatively regulates B"]
       },
       "direction_cues": {
-        "zh": "抑制者 A → 被抑制对象 B；注意“抑制 B 的 A”在名词短语中仍须按句法确定谁修饰谁。",
+        "zh": "抑制者 A → 被抑制对象 B；保存否定与修饰范围。",
         "en": "Inhibitor A points to inhibited B; preserve negation and modifier scope."
       },
       "examples": [
         {
-          "source_text": "A prevents B-mediated activation of C.",
-          "interpretation": { "source": "A", "target": "B-mediated activation of C", "relation": "inhibition" },
-          "caution": "优先记录被阻断的过程；不能同时臆造 A 直接抑制 C。"
+          "source_text": "A inhibits B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "inhibition" },
+          "caution": "“不影响”不是抑制。 / No effect is not inhibition."
         }
       ],
-      "visual": { "marker": "bar", "style_key": "inhibition" },
-      "evidence_rules": "直接抑制陈述可为 direct；通过中间因子或功能读数为 indirect；“不影响”不映射为 inhibition。"
+      "visual": { "marker": "bar", "line": "solid", "style_key": "inhibition" },
+      "evidence_rules": "直接抑制陈述可为 direct；中间因子或功能读数为 indirect。 / Direct inhibition may be direct; intermediates or functional inference are indirect."
     },
     "binding": {
-      "label": { "zh": "结合／缔合／募集", "en": "binding / association / recruitment" },
+      "label": { "zh": "物理结合", "en": "physical binding" },
       "phrases": {
-        "zh": ["A 结合 B", "A 与 B 相互作用", "A 与 B 形成复合物", "A 募集 B", "A 被募集到 B"],
-        "en": ["A binds B", "A associates with B", "A forms a complex with B", "A recruits B", "A is recruited to B"]
+        "zh": ["A 结合 B", "A 与 B 直接相互作用", "A 与 B 形成复合物"],
+        "en": ["A binds B", "A directly interacts with B", "A forms a complex with B"]
       },
       "direction_cues": {
-        "zh": "结合/缔合默认无因果方向，source/target 仅按原句顺序稳定存储，modifier.symmetric=true；募集是 A → 被募集者 B，但仍使用 circle 端点，不升级为 activation。",
-        "en": "Binding is stored in stable phrase order with modifier.symmetric=true; recruitment points recruiter to recruited entity but remains binding, not activation."
+        "zh": "默认无因果方向，source/target 仅按原句顺序稳定存储，modifier.symmetric=true。",
+        "en": "Binding has no causal direction; retain stable phrase order and modifier.symmetric=true."
       },
       "examples": [
         {
-          "source_text": "A recruits B to the membrane.",
-          "interpretation": { "source": "A", "target": "B", "relation": "binding", "modifier": { "recruitment": true, "to": "membrane" } },
-          "caution": "若句意主要是 B 的亚细胞转位，另建 transport；不要仅因出现 membrane 自动推断跨膜。"
-        },
-        {
-          "source_text": "A and B associate.",
+          "source_text": "A binds B.",
           "interpretation": { "source": "A", "target": "B", "relation": "binding", "modifier": { "symmetric": true } },
-          "caution": "不得将双向存储误读成两个激活方向。"
+          "caution": "不使用 circle 或 arrow 暗示方向。 / Do not use a circle or arrow to imply direction."
         }
       ],
-      "visual": { "marker": "circle", "style_key": "binding" },
-      "evidence_rules": "材料称物理结合可为 direct；共定位或遗传互作只支持 association 时通常为 indirect 或 uncertain。"
+      "visual": { "marker": "none", "line": "solid", "style_key": "binding" },
+      "evidence_rules": "材料明确物理结合可为 direct；共定位或统计关联只能支持 association。 / Physical binding may be direct; colocalization or correlation supports association instead."
+    },
+    "association": {
+      "label": { "zh": "缔合／非定向关联", "en": "association / undirected association" },
+      "phrases": {
+        "zh": ["A 与 B 缔合", "A 与 B 共定位", "A 与 B 存在非因果关联"],
+        "en": ["A associates with B", "A colocalizes with B", "A has a non-causal association with B"]
+      },
+      "direction_cues": {
+        "zh": "无方向；统计相关若连物理缔合也未说明，应使用 unknown 而非 association。",
+        "en": "Association is undirected; use unknown when even physical association is not stated."
+      },
+      "examples": [
+        {
+          "source_text": "A and B associate.",
+          "interpretation": { "source": "A", "target": "B", "relation": "association", "modifier": { "symmetric": true } },
+          "caution": "不得升级为 binding 或 activation。 / Do not upgrade to binding or activation."
+        }
+      ],
+      "visual": { "marker": "none", "line": "dotted", "style_key": "association" },
+      "evidence_rules": "直接观察缔合可为 direct；共定位推断通常为 indirect；含混关联为 uncertain。 / Observed association may be direct; colocalization inference is often indirect; ambiguity is uncertain."
     },
     "phosphorylation": {
       "label": { "zh": "磷酸化", "en": "phosphorylation" },
       "phrases": {
-        "zh": ["A 磷酸化 B", "A 使 B 磷酸化", "B 被 A 磷酸化", "A 介导 B 的磷酸化"],
+        "zh": ["A 磷酸化 B", "A 使 B 磷酸化", "B 被 A 磷酸化"],
         "en": ["A phosphorylates B", "A mediates phosphorylation of B", "B is phosphorylated by A"]
       },
       "direction_cues": {
-        "zh": "激酶/施事 A → 底物 B。修饰类别由谓语“磷酸化”决定，不由“磷酸化的 A”这一状态短语决定。",
-        "en": "Kinase/actor A points to substrate B. A phosphorylated-state adjective is not itself a phosphorylation edge."
+        "zh": "激酶/施事 A → 底物 B；“磷酸化的 A”只是状态，不自动构成修饰边。",
+        "en": "Kinase/actor A points to substrate B; a phosphorylated-state adjective is not itself an edge."
       },
       "examples": [
         {
           "source_text": "A phosphorylates B.",
           "interpretation": { "source": "A", "target": "B", "relation": "phosphorylation" },
-          "caution": "A 是修饰施事，B 是底物。"
-        },
-        {
-          "source_text": "Phosphorylated A activates B.",
-          "interpretation": { "source": "A", "target": "B", "relation": "activation", "state": "phosphorylated" },
-          "caution": "只有激活边；磷酸化 A 的施事未知，不创建 A→B 磷酸化边。"
+          "caution": "位点仅在原文给出时记录。 / Record sites only when stated."
         }
       ],
-      "visual": { "marker": "arrow", "style_key": "phosphorylation", "abbreviation": "P" },
-      "evidence_rules": "明确激酶—底物可为 direct；仅观察到磷酸化水平变化而施事未证实为 indirect/uncertain；位点仅在原文给出时记录。"
+      "visual": { "marker": "diamond", "line": "solid", "style_key": "phosphorylation", "abbreviation": "P" },
+      "evidence_rules": "明确激酶—底物可为 direct；仅观察磷酸化变化而施事未证实为 indirect/uncertain。 / Explicit kinase-substrate support may be direct; inferred actors are indirect or uncertain."
+    },
+    "dephosphorylation": {
+      "label": { "zh": "去磷酸化", "en": "dephosphorylation" },
+      "phrases": {
+        "zh": ["A 去磷酸化 B", "A 使 B 去磷酸化", "B 被 A 去磷酸化"],
+        "en": ["A dephosphorylates B", "A mediates dephosphorylation of B", "B is dephosphorylated by A"]
+      },
+      "direction_cues": {
+        "zh": "去磷酸化施事 A → 底物 B；不得并入 phosphorylation 后靠颜色猜测反向过程。",
+        "en": "Dephosphorylation actor A points to substrate B; do not fold it into phosphorylation."
+      },
+      "examples": [
+        {
+          "source_text": "A dephosphorylates B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "dephosphorylation" },
+          "caution": "磷酸化水平下降而施事未知时不得臆造 A。 / A level change alone does not identify an actor."
+        }
+      ],
+      "visual": { "marker": "diamond", "line": "solid", "style_key": "dephosphorylation", "abbreviation": "deP" },
+      "evidence_rules": "明确去磷酸化施事可为 direct；仅由读数归因为 indirect/uncertain。 / Explicit dephosphorylation may be direct; readout-based attribution is indirect or uncertain."
     },
     "ubiquitination": {
       "label": { "zh": "泛素化", "en": "ubiquitination" },
@@ -130,18 +158,18 @@
         "en": ["A ubiquitinates B", "A mediates B ubiquitination", "B is ubiquitinated by A"]
       },
       "direction_cues": {
-        "zh": "修饰施事 A → 底物 B；泛素化不自动等于降解，降解须另有依据。",
+        "zh": "修饰施事 A → 底物 B；泛素化不自动等于降解。",
         "en": "Modifier A points to substrate B; ubiquitination does not automatically imply degradation."
       },
       "examples": [
         {
-          "source_text": "A promotes ubiquitination of B.",
+          "source_text": "A ubiquitinates B.",
           "interpretation": { "source": "A", "target": "B", "relation": "ubiquitination" },
-          "caution": "“promotes”保留修饰语义，不替换为 activation。"
+          "caution": "链型、位点和结局无材料则不填。 / Do not invent chain type, site, or outcome."
         }
       ],
-      "visual": { "marker": "arrow", "style_key": "ubiquitination", "abbreviation": "Ub" },
-      "evidence_rules": "直接修饰证据为 direct；由泛素化读数间接归因于 A 为 indirect；链型、位点和降解结局无材料则不填。"
+      "visual": { "marker": "diamond", "line": "solid", "style_key": "ubiquitination", "abbreviation": "Ub" },
+      "evidence_rules": "直接修饰证据为 direct；由泛素化读数间接归因为 indirect。 / Direct modification support is direct; readout attribution is indirect."
     },
     "acetylation": {
       "label": { "zh": "乙酰化", "en": "acetylation" },
@@ -150,18 +178,18 @@
         "en": ["A acetylates B", "A mediates B acetylation", "B is acetylated by A"]
       },
       "direction_cues": {
-        "zh": "修饰施事 A → 底物 B；去乙酰化不是本关系，应记录材料支持的相反过程或 modification。",
+        "zh": "修饰施事 A → 底物 B；去乙酰化不得静默并入本关系。",
         "en": "Modifier A points to substrate B; deacetylation is not silently mapped to acetylation."
       },
       "examples": [
         {
           "source_text": "A acetylates B at the reported site.",
           "interpretation": { "source": "A", "target": "B", "relation": "acetylation" },
-          "caution": "具体氨基酸与位点必须逐字来自材料。"
+          "caution": "具体氨基酸与位点必须逐字来自材料。 / Residue and site must come from the source."
         }
       ],
-      "visual": { "marker": "arrow", "style_key": "acetylation", "abbreviation": "Ac" },
-      "evidence_rules": "明确修饰关系可为 direct；活性或定位读数的间接归因为 indirect；类型不清退回 modification。"
+      "visual": { "marker": "diamond", "line": "solid", "style_key": "acetylation", "abbreviation": "Ac" },
+      "evidence_rules": "明确修饰关系可为 direct；活性或定位读数的间接归因为 indirect。 / Explicit modification may be direct; activity or localization inference is indirect."
     },
     "modification": {
       "label": { "zh": "一般修饰", "en": "generic modification" },
@@ -170,63 +198,178 @@
         "en": ["A modifies B", "A mediates post-translational modification of B", "B undergoes A-dependent modification"]
       },
       "direction_cues": {
-        "zh": "已知施事和底物时 A → B，但修饰亚型保持未指定；若施事或对象不清则 relation=unknown。",
+        "zh": "已知施事和底物时 A → B，但修饰亚型保持未指定；施事或对象不清则 unknown。",
         "en": "If actor and substrate are known, A points to B while subtype remains unspecified; otherwise use unknown."
       },
       "examples": [
         {
           "source_text": "A induces modification of B.",
           "interpretation": { "source": "A", "target": "B", "relation": "modification" },
-          "caution": "不得猜测 P、Ub 或 Ac；使用 M。"
+          "caution": "不得猜测 P、deP、Ub 或 Ac；使用 M。 / Do not guess a subtype; use M."
         }
       ],
-      "visual": { "marker": "arrow", "style_key": "modification", "abbreviation": "M" },
-      "evidence_rules": "按材料对因果链的支持选 direct/indirect/uncertain；修饰类型未知本身也写入 uncertainty。"
+      "visual": { "marker": "diamond", "line": "solid", "style_key": "modification", "abbreviation": "M" },
+      "evidence_rules": "按材料对因果链的支持选 direct/indirect/uncertain，并记录修饰类型未知。 / Choose evidence from stated support and retain subtype uncertainty."
     },
-    "transport": {
-      "label": { "zh": "转运／转位", "en": "transport / translocation" },
+    "recruitment": {
+      "label": { "zh": "募集", "en": "recruitment" },
       "phrases": {
-        "zh": ["A 从胞质转位到细胞核", "A 转运 B", "A 促进 B 的核转位", "A 输出 B"],
-        "en": ["A translocates from cytoplasm to nucleus", "A transports B", "A promotes nuclear translocation of B", "A exports B"]
+        "zh": ["A 募集 B", "B 被募集到 A", "B 募集至膜，但募集者未知"],
+        "en": ["A recruits B", "B is recruited to A", "B is recruited to membrane but the recruiter is unknown"]
       },
       "direction_cues": {
-        "zh": "被移动实体是 transported_entity；from/to 是区室而非随意把区室当蛋白节点。A 促进 B 转位时，可建 A→B 的调控边与 B 的 transport 记录，二者不得混成结合。",
-        "en": "Track transported_entity and from/to compartments. A regulator of B translocation is not automatically a binding partner or the transported entity."
+        "zh": "默认无因果箭头。只有原文明示 A→B 时记录 modifier.direction=source_to_target，渲染器才使用 arrow；direct 证据本身不证明方向。",
+        "en": "Recruitment is arrowless by default. Only explicit A-to-B direction may set modifier.direction=source_to_target and enable an arrow; direct evidence alone is insufficient."
+      },
+      "examples": [
+        {
+          "source_text": "A recruits B to the membrane.",
+          "interpretation": { "source": "A", "target": "B", "relation": "recruitment", "modifier": { "direction": "source_to_target", "to": "membrane" } },
+          "caution": "若主要是 B 的亚细胞转位，另建 translocation；不自动推断跨膜。 / Use translocation only if movement is stated; recruitment does not imply spanning."
+        }
+      ],
+      "visual": { "marker": "none", "directed_marker": "arrow", "line": "solid", "style_key": "recruitment" },
+      "evidence_rules": "直接募集观察可为 direct；共定位归因为 indirect；施事或方向不明须保留 uncertainty。 / Observed recruitment may be direct; colocalization inference is indirect; unknown actor or direction remains explicit."
+    },
+    "translocation": {
+      "label": { "zh": "转位", "en": "translocation" },
+      "phrases": {
+        "zh": ["A 从胞质转位到细胞核", "A 促进 B 的核转位"],
+        "en": ["A translocates from cytoplasm to nucleus", "A promotes nuclear translocation of B"]
+      },
+      "direction_cues": {
+        "zh": "连接被移动实体的不同区室状态；同实体自环必须有明确且不同的 modifier.from/to。调控者与被移动实体不得混同。",
+        "en": "Connect distinct location states of the moved entity; a self-loop requires explicit, distinct modifier.from/to. A regulator is not automatically the moved entity."
       },
       "examples": [
         {
           "source_text": "A translocates from cytoplasm to nucleus.",
-          "interpretation": { "source": "A", "target": "A", "relation": "transport", "modifier": { "transported_entity": "A", "from": "cytoplasm", "to": "nucleus" } },
-          "caution": "允许同一实体自环表达状态/位置变化；目标区室须明确。"
-        },
-        {
-          "source_text": "A recruits B to the membrane.",
-          "interpretation": { "source": "A", "target": "B", "relation": "binding", "possible_additional_relation": "transport only if movement is stated" },
-          "caution": "募集不必然等于已观察到的转运。"
+          "interpretation": { "source": "A_cytoplasm", "target": "A_nucleus", "relation": "translocation", "modifier": { "transported_entity": "A", "from": "cytoplasm", "to": "nucleus" } },
+          "caution": "from/to 必须解析到已声明区室。 / from/to must resolve to declared compartments."
         }
       ],
-      "visual": { "marker": "arrow", "style_key": "transport" },
-      "evidence_rules": "明确移动路径可为 direct；由间接定位读数推断为 indirect；只有“膜相关”不能推断跨膜或转位。"
+      "visual": { "marker": "arrow", "line": "solid", "style_key": "translocation", "abbreviation": "Transloc" },
+      "evidence_rules": "明确移动路径可为 direct；由定位读数推断为 indirect；膜相关不等于跨膜或转位。 / An explicit path may be direct; localization inference is indirect; membrane association alone is insufficient."
+    },
+    "transport": {
+      "label": { "zh": "转运", "en": "transport" },
+      "phrases": {
+        "zh": ["A 被从胞质转运到细胞核", "A 转运 B", "A 输出 B"],
+        "en": ["A is transported from cytoplasm to nucleus", "A transports B", "A exports B"]
+      },
+      "direction_cues": {
+        "zh": "记录 transported_entity，并连接不同区室状态或使用有效 from/to；A 转运 B 时不要把转运者误作被转运物。",
+        "en": "Record transported_entity and connect distinct states or valid from/to; do not confuse transporter with transported entity."
+      },
+      "examples": [
+        {
+          "source_text": "A is transported from cytoplasm to nucleus.",
+          "interpretation": { "source": "A_cytoplasm", "target": "A_nucleus", "relation": "transport", "modifier": { "transported_entity": "A", "from": "cytoplasm", "to": "nucleus" } },
+          "caution": "若只有起点和终点而没有状态节点，可用明确自环与 from/to，但不得省略路径。 / An explicit self-loop needs valid from/to; never omit the path."
+        }
+      ],
+      "visual": { "marker": "arrow", "line": "solid", "style_key": "transport", "abbreviation": "Transport" },
+      "evidence_rules": "明确转运路径可为 direct；间接定位证据为 indirect；无不同起点/终点则不通过校验。 / Explicit transport may be direct; indirect localization is indirect; missing distinct endpoints fails validation."
+    },
+    "expression": {
+      "label": { "zh": "表达", "en": "expression" },
+      "phrases": {
+        "zh": ["基因 A 表达产生蛋白 B", "A 的表达产生 B"],
+        "en": ["gene A expresses protein B", "expression of A produces B"]
+      },
+      "direction_cues": {
+        "zh": "仅在材料明确基因/转录本与产物时 A → B；不得把上调表达自动改成 activation。",
+        "en": "Point A to product B only when the gene/transcript-product relation is stated; expression upregulation is not automatically activation."
+      },
+      "examples": [
+        {
+          "source_text": "Gene A expresses protein B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "expression" },
+          "caution": "使用 Expr 标签和 expression 箭头。 / Use the Expr label and expression arrow."
+        }
+      ],
+      "visual": { "marker": "arrow", "line": "solid", "style_key": "expression", "abbreviation": "Expr" },
+      "evidence_rules": "明确表达产物关系可为 direct；仅由组学相关推断为 indirect/uncertain。 / An explicit product relation may be direct; omics correlation alone is indirect or uncertain."
+    },
+    "flow": {
+      "label": { "zh": "物质／通量流动", "en": "material or flux flow" },
+      "phrases": {
+        "zh": ["物质从 A 流向 B", "A 到 B 的通量"],
+        "en": ["material flows from A to B", "flux from A to B"]
+      },
+      "direction_cues": {
+        "zh": "A → B 仅表示材料明确的流动方向，不表示激活；与 transport 分开，后者要求区室转移。",
+        "en": "A points to B only for stated flow direction and does not imply activation; transport separately requires compartment transition."
+      },
+      "examples": [
+        {
+          "source_text": "Material flows from A to B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "flow" },
+          "caution": "使用 Flow 标签和独立线宽，不只靠颜色区分。 / Use the Flow label and distinct width, not color alone."
+        }
+      ],
+      "visual": { "marker": "arrow", "line": "solid", "style_key": "flow", "abbreviation": "Flow" },
+      "evidence_rules": "直接通量测量可为 direct；由浓度推断为 indirect；方向不明用 unknown。 / Measured flux may be direct; concentration inference is indirect; unknown direction uses unknown."
+    },
+    "cleavage": {
+      "label": { "zh": "切割／裂解", "en": "cleavage" },
+      "phrases": {
+        "zh": ["A 切割 B", "A 介导 B 的裂解", "B 被 A 切割"],
+        "en": ["A cleaves B", "A mediates cleavage of B", "B is cleaved by A"]
+      },
+      "direction_cues": {
+        "zh": "切割施事 A → 底物 B；切割不自动等于 activation、inhibition 或 degradation。",
+        "en": "Cleavage actor A points to substrate B; cleavage does not automatically imply activation, inhibition, or degradation."
+      },
+      "examples": [
+        {
+          "source_text": "A cleaves B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "cleavage" },
+          "caution": "切割位点仅在原文明确时保存。 / Record a cleavage site only when stated."
+        }
+      ],
+      "visual": { "marker": "diamond", "line": "solid", "style_key": "cleavage", "abbreviation": "Clv" },
+      "evidence_rules": "明确切割关系可为 direct；仅由片段读数归因施事为 indirect/uncertain。 / Explicit cleavage may be direct; fragment-based actor attribution is indirect or uncertain."
     },
     "unknown": {
       "label": { "zh": "未知关系／方向", "en": "unknown relation or direction" },
       "phrases": {
-        "zh": ["A 与 B 有关", "A 影响 B，机制不明", "A 和 B 的关系尚不明确", "A 可能调控 B"],
-        "en": ["A is linked to B", "A affects B by an unknown mechanism", "the A–B relationship is unclear", "A may regulate B"]
+        "zh": ["A 与 B 有关", "A 影响 B，机制不明", "A 和 B 的关系尚不明确"],
+        "en": ["A is linked to B", "A affects B by an unknown mechanism", "the A–B relationship is unclear"]
       },
       "direction_cues": {
-        "zh": "类型未知或方向未知均使用 unknown；不得根据节点类型、常见通路、图中位置或名称猜箭头。",
+        "zh": "类型未知或方向未知均使用 unknown；不得根据节点类型、常见通路、布局或名称猜箭头。",
         "en": "Use unknown for unknown type or direction; never infer an arrow from node kinds, canonical pathways, layout, or names."
       },
       "examples": [
         {
           "source_text": "A is associated with B, but the mechanism is unknown.",
           "interpretation": { "source": "A", "target": "B", "relation": "unknown", "modifier": { "direction": "unknown" }, "evidence": "uncertain" },
-          "caution": "若 association 仅指统计相关，也不能升级为 binding。"
+          "caution": "不参与拓扑排序。 / Unknown edges do not affect topology ranks."
         }
       ],
-      "visual": { "marker": "question", "style_key": "unknown" },
-      "evidence_rules": "默认 uncertain；保留原始短语和开放不确定性，禁止虚构方向、类型或置信度数值。"
+      "visual": { "marker": "question", "line": "dashed", "style_key": "unknown", "abbreviation": "?" },
+      "evidence_rules": "默认 uncertain；保留原始短语和开放不确定性，禁止虚构方向、类型或置信度数值。 / Default to uncertain evidence and retain an open uncertainty; never invent direction, type, or numeric confidence."
+    },
+    "uncertain": {
+      "label": { "zh": "关系不确定", "en": "uncertain relation" },
+      "phrases": {
+        "zh": ["A 可能调控 B", "提示 A 作用于 B 但尚未确证"],
+        "en": ["A may regulate B", "A is suggested to affect B but this is not established"]
+      },
+      "direction_cues": {
+        "zh": "可保留原文提示的 A/B 顺序，但不得显示确定因果箭头；modifier.direction 记录 stated 或 unknown。",
+        "en": "Retain stated A/B order without a deterministic causal arrow; record modifier.direction as stated or unknown."
+      },
+      "examples": [
+        {
+          "source_text": "A may regulate B.",
+          "interpretation": { "source": "A", "target": "B", "relation": "uncertain", "directness": "uncertain", "modifier": { "direction": "stated" } },
+          "caution": "显示虚线问号与 uncertain 标签，不参与拓扑排序。 / Show a dashed question mark and uncertainty; exclude from topology ranks."
+        }
+      ],
+      "visual": { "marker": "question", "line": "dashed", "style_key": "uncertain", "abbreviation": "?" },
+      "evidence_rules": "通常 directness/evidence=uncertain；即使另有 direct 证据字段，uncertain 关系自身仍保持虚线和问号。 / Usually uncertain evidence; the uncertain relation remains dashed with a question mark even if an evidence field says direct."
     }
   }
 }

@@ -1,67 +1,63 @@
-# 创新点、边界与可核验证据
+# V2 设计增量、证据与边界
 
-以下是与“直接把材料交给通用绘图生成器”的概念基线相比的设计增量，不是已测得的质量或效率增益。实际相对效果必须由平台在相同案例、权限与重复条件下验证；本提交不声称任何基准分数、提升比例或节省时间。
+以下是与“直接把材料交给通用绘图生成器”的概念基线相比的**设计能力**，不是已测得的质量、效率或基准增益。本提交不声称官方 Harness 已运行、科学正确性已被证明或分数已有提升；相对效果只能在相同真实案例、权限和重复条件下另行验证。
 
-## 1. 来源绑定的机制 IR 映射
+## 1. 两阶段编排与来源绑定 spec
 
-**新增能力**：把实体、边、区室、数据映射、不确定性和修改记录放入同一 schema，并要求每项实体／边／数据映射携带 source_id、精确定位和逐字引文。对象或多来源数组都使用同一引用结构。
+**能力**：`run_case.py prepare/execute` 把预检、证据解析、机制/chart/edit 分支、真实导出、独立校验、rubric 和 finalize 串成可恢复流程。Agent 阅读真实材料并写 evidence/spec/rubric review，脚本不调用模型。
 
-**相对基线的方法价值**：通用流程常在绘完后才补说明，图元和证据容易脱节；这里先生成可审计 IR，再绘制，未知项也有显式表示。
+**可核验证据**：input manifest、实际源字节 SHA-256、逐字 statement、结构化 locator、resolved IR、content map、checkpoints 和 request ledger。文本可精确子串检查；PDF/图像必须保留代理复核。
 
-**可核验证据**：`schema/mechanism.schema.json`、实际运行的 `mechanism.json`、引用完整性与引文检查报告。可抽查任一图元 id → IR → 页／段／表／单元格 → 原文。
+**边界**：证据字段和哈希不能证明材料本身真实，PDF/图像引文仍可能误读；输入提示注入只作不可信证据，不执行。
 
-**边界**：schema 本身不能证明科学陈述真实，也不能独自表达跨记录引用完整性；需验证器与实际来源。OCR 和复杂版面仍可能出错。
+## 2. 17 类 canonical relations 与显式不确定性
 
-## 2. 双语关系语义决策表
+**能力**：activation/inhibition/binding/association、六类修饰/切割语义、recruitment、translocation/transport、expression/flow、unknown/uncertain 分别绑定方向、端点、标签和证据规则。unknown/uncertain 保留问号，recruitment 只有显式 source_to_target 才有箭头，跨膜有三带实际几何检查。
 
-**新增能力**：`relation_map.json` 将中英文激活、抑制、结合、募集、磷酸化、泛素化、乙酰化、一般修饰、转位和未知关系与方向、否定、证据、端点关联，明确区分“A phosphorylates B”和“phosphorylated A activates B”。
+**可核验证据**：relation_map、schema/style、IR source/target/modifier、SVG marker/虚线/标签和 validate 报告；至少 18 条语义规则见 METHOD。
 
-**相对基线的方法价值**：把关系判定从绘图时的隐式语言直觉变成可复查规则，避免看到一个关系词就覆盖整句，也避免把未知方向画成确定箭头。
+**边界**：词表不是完整自然语言理解，无法代替句法、共指和实验推断。结构一致性不等于科学正确，冲突和含混必须保留。
 
-**可核验证据**：决策表中的正反例、IR relation/source/target/evidence、SVG marker 与虚线，以及针对未知方向的负例测试。
+## 3. 真实源行 chart 与独立坐标读回
 
-**边界**：词表不是完整自然语言理解，不能解决所有句法、共指和实验推断；冲突或含混仍需保留不确定性，规则不能创造材料未给的机制。
+**能力**：bar/line/scatter/dose_response 直接消费 CSV/TSV/XLSX；SD/SEM 等对称误差来自源列，显著性标签来自源证据；默认不聚合，离散组使用颜色+形状。validate_chart 独立重读源文件、重算坐标，content map 绑定成稿元素到源行/单元格。
 
-## 3. 区室与跨膜约束的确定性布局
+**可核验证据**：chart.schema、实际表头/单元格、源文件 SHA、SVG data-row/data-cell-*、validation 和 content_map。
 
-**新增能力**：linear、branched、feedback、multi_compartment 四类模板把区室带顺序、稳定排序、分支扇出、反馈曲线、膜中线、溢出拆版作为机器可读约束，坐标由拓扑和 id 决定。
+**边界**：不计算 p 值、不隐式聚合/补零；坐标读回不证明实验设计、误差定义或统计解释恰当。XLSX 依赖 openpyxl 和缓存值，不执行公式。
 
-**相对基线的方法价值**：布局不再只是“减少交叉”的美观目标，而是不能违反定位和通路方向的科学约束；相同 IR 可重复得到相同结构。
+## 4. 原字节授权的 SVG 保源编辑
 
-**可核验证据**：布局配置、渲染报告的排序／面板／跨膜检查、重复运行去时间戳后的结构比较，以及膜关联非跨膜的反例。
+**能力**：在首次修改前由原始 ID 固定原始 UTF-8 授权 spans，以 old guards 限定操作；用完整 byte opcodes、equal 字节、最终重建和非 equal hunk 包含关系证明 spans 外不变，并保留原件、baseline 与 edited 导出。
 
-**边界**：模板不判断真实细胞定位；材料未支持时不会自动跨膜。极复杂图的交叉与可读性仍可能需拆版，稳定坐标不等于所有导出后端字节一致。
+**可核验证据**：source.original.svg、edit-map、change-records、byte-preservation.json、原件/成稿 SHA、baseline/export-record 和实际预览。
 
-## 4. 图例—图面—数据的同源生成与自动校验
+**边界**：set_relation/set_data 仅支持 renderer-compatible SVG；普通 SVG 只能安全执行明确的标签/属性小改。byte locality 不证明新关系科学恰当，复杂原稿失败须原子回退并标 partial。
 
-**新增能力**：渲染器和图例共同消费 `style.json` 与解析后的 data_mappings；关系端点、证据虚线、修饰缩写、色带、定义域、单位和缺失值可以按键值核对，而非只检查图例存在。
+## 5. 真实多后端导出与可重开产物
 
-**相对基线的方法价值**：把常见的手工图例漂移变成可检测错误；没有实际数据列时明确禁止数值编码。
+**能力**：按 Inkscape → rsvg-convert → CairoSVG → Chrome/Chromium+Poppler 选择实际后端；PNG 至少 300 DPI、可解码且非空，PDF 检查矢量证据、pdfinfo、pdffonts 字体嵌入及 pdftoppm 非空预览。finalize 重开文件、规范化相对路径、json.tool 并读回。
 
-**可核验证据**：样式文件、data_mappings、SVG legend 层、validate 的映射差异与缺失列报告。修改 style 后，图面和图例应同时变化；删除来源列应触发失败而非生成假色阶。
+**可核验证据**：export-record 中实际后端/版本/命令/返回码、PNG pHYs 与像素检查、PDF 工具输出、产物 SHA 和 result checks。
 
-**边界**：一致性检查不验证实验统计是否恰当，也不替代单位语义判断；复杂自定义图形可能需额外规则。本提交没有据此宣称可量化的错误下降。
+**边界**：只声称选中的后端已执行；缺 Pillow/Poppler 等验证能力会 pending/partial。不同后端不承诺字节或视觉完全相同，真实未嵌入字体不得通过。
 
-## 5. 分层、可编辑、可源保留的 SVG 工作流
+## 6. 实际 rubric 优先的可审计 review
 
-**新增能力**：symbol 图元、live text、命名图层和稳定 id 与 change_records 联动；从零绘制与源保留编辑分开，导出后仍保留可修改来源。
+**能力**：own16rubric 等实际案例条目优先，generic 16 项仅作无实际 rubric 时 fallback。`verification.items` 每项保留 item/verdict/evidence/observed/pending；实际科学项须显式、逐项、有证据的 review，缺 review 不自动通过。
 
-**相对基线的方法价值**：不仅交付预览，还让其他用户能改标签、关系或样式并重新导出；源编辑不要求整图栅格化或重画。
+**可核验证据**：rubric_source、actual_case_rubric、review coverage/errors、每项真实文件/locator/SHA 和 finalize 降级原因。
 
-**可核验证据**：`library.svg`、输出 SVG 的图层／文本／use/marker 结构、编辑 before/after 记录、PNG/PDF 实际渲染检查。可独立修改一个文本节点并重导出。
+**边界**：review 是材料约束的代理判断，不是独立实验证明；export 通过不能替代科学 review，pending 必须进入最终状态。
 
-**边界**：不同编辑器对 SVG2、context-stroke、字体和滤镜支持不同；复杂原始 SVG 的完全保真并非保证，失败须标 partial 并保留未修改内容。
+## 7. 类型保持契约、早期 partial 与诚实预算
 
-## 6. 可恢复的检查点与有界处理
+**能力**：深拷贝实际 output_contract 的全部字段/层级/值类型，不硬编码典型七键；prepare 早写 partial，检查点可恢复。request ledger 把脚本模型请求 0 与 Agent 实际记录分开。
 
-**新增能力**：材料、证据、IR、渲染、导出、验证分阶段落盘，模型请求目标不超过 40；面板超限先扩展再语义拆版，失败也能汇总真实状态。
+**可核验证据**：前后 result 的自定义字段及类型、产物相对路径、checkpoints、request_ledger、失败/限制列表和原子读回。
 
-**相对基线的方法价值**：把长任务从一次性生成变成可定位、可恢复流程，避免预算耗尽后只剩无法解释的图片。
-
-**可核验证据**：工作目录检查点、各报告时间顺序、partial 的 limits/failed_checks、同检查点恢复记录和面板交叉引用。
-
-**边界**：40 是调度目标而非实测效率结论；工具不可用或材料缺失仍可能无法完成主结果，检查点不会自动补全科学事实。
+**边界**：检查点不会补全科学事实，空 Agent 记录不证明总请求为零；合成集成测试只证明其覆盖的接口行为，不是官方 benchmark。
 
 ## 综合验证原则
 
-创新的“存在”可由上述配置和输出结构检查；“有效”需在任意真实案例上运行并抽查；“相对增益”只能来自平台固定案例的同条件对照和原生轨迹。不得用合成示例、文档自述、单次导出成功或预先制作的图稿替代这些证据。
+“能力存在”可由代码、配置和合成接口测试核验；“对真实案例有效”需逐案材料复核；“相对增益”只能来自正式同条件对照。文档自述、单次成功、SVG/PNG 可打开、预先制作图稿或 SELF_CHECK 中的合成计数都不能替代这些证据。

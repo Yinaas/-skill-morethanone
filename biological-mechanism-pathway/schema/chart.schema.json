@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/chart.schema.json",
+  "title": "Evidence-bound source-data chart specification",
+  "description": "Structural contract for the chart branch. Source rows, not prose or screenshots, supply numeric values. Validation and readback do not establish scientific appropriateness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["case_id", "title", "branch", "chart", "evidence_ledger", "sources", "uncertainty", "change_records"],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "branch": {"const": "chart"},
+    "chart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "data_file", "x_column", "y_column", "x_units", "y_units", "missing_values", "significance", "encodings"],
+      "properties": {
+        "type": {"enum": ["bar", "line", "scatter", "dose_response"]},
+        "data_file": {"type": "string", "minLength": 1, "description": "Relative CSV, TSV, or XLSX path below the CLI --input root."},
+        "sheet": {"type": ["string", "null"], "minLength": 1, "description": "Actual XLSX worksheet title; null or omitted selects the active sheet. Not valid for CSV/TSV."},
+        "x_column": {"type": "string", "minLength": 1},
+        "y_column": {"type": "string", "minLength": 1},
+        "group_column": {"type": ["string", "null"], "minLength": 1},
+        "error_column": {"type": ["string", "null"], "minLength": 1},
+        "error_type": {"enum": ["SD", "SEM", "CI", "other"], "description": "Required when error_column is used. The column is interpreted as a symmetric half-width; no error values are derived."},
+        "error_description": {"type": ["string", "null"], "description": "Required nonempty description when error_type=other; optional clarification otherwise."},
+        "x_units": {"type": ["string", "null"], "description": "Null requires an uncertainty item whose field is chart.x_units."},
+        "y_units": {"type": ["string", "null"], "description": "Null requires an uncertainty item whose field is chart.y_units."},
+        "x_scale": {"enum": ["linear", "log", "categorical"], "description": "Defaults: categorical for bar, log for dose_response, linear for line/scatter. Bar requires categorical; dose_response requires log; line/scatter require linear or log."},
+        "x_order": {"type": "array", "items": {"type": ["string", "number", "integer"]}, "uniqueItems": true, "description": "Exact explicit category order for categorical x; omitted means first included source-row order."},
+        "group_order": {"type": "array", "items": {"type": ["string", "number", "integer"]}, "uniqueItems": true, "description": "Exact explicit used-group order; omitted means first included source-row order."},
+        "missing_values": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "description": "Exact cell strings (after surrounding whitespace is trimmed) treated as missing. Empty cells are always missing. Numeric NaN and infinities are separately counted as nonfinite."},
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["column", "op", "evidence_refs"],
+            "properties": {
+              "column": {"type": "string", "minLength": 1},
+              "op": {"enum": ["eq", "ne", "in", "not_in"]},
+              "value": {"type": ["string", "number", "integer", "boolean", "null"]},
+              "values": {"type": "array", "items": {"type": ["string", "number", "integer", "boolean", "null"]}, "minItems": 1},
+              "evidence_refs": {"$ref": "#/$defs/evidenceRefs"}
+            },
+            "allOf": [
+              {"if": {"properties": {"op": {"enum": ["eq", "ne"]}}}, "then": {"required": ["value"], "not": {"required": ["values"]}}},
+              {"if": {"properties": {"op": {"enum": ["in", "not_in"]}}}, "then": {"required": ["values"], "not": {"required": ["value"]}}}
+            ]
+          }
+        },
+        "aggregation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "evidence_refs"],
+          "properties": {
+            "method": {"enum": ["none", "sum"]},
+            "evidence_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+          },
+          "allOf": [
+            {"if": {"properties": {"method": {"const": "sum"}}}, "then": {"properties": {"evidence_refs": {"minItems": 1}}}}
+          ],
+          "description": "Default {method:none}. sum is supported only for bar charts without an error column; it sums all included rows in each x/group bucket and records every contributing source row."
+        },
+        "significance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "x2", "label", "evidence_refs"],
+            "properties": {
+              "x": {"type": ["string", "number", "integer"]},
+              "group": {"type": ["string", "number", "integer", "null"]},
+              "x2": {"type": ["string", "number", "integer"]},
+              "group2": {"type": ["string", "number", "integer", "null"]},
+              "label": {"type": "string", "minLength": 1, "description": "A sourced annotation reproduced verbatim; never interpreted as or converted to a p-value."},
+              "evidence_refs": {"$ref": "#/$defs/evidenceRefs"}
+            }
+          }
+        },
+        "encodings": {
+          "type": "array",
+          "description": "Exact declarations for x/x, y/y, optional group/fill and group/marker, and optional error/error. Undeclared or extra data-bearing encodings fail data_encoding_declared.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "channel", "scale", "evidence_refs"],
+            "properties": {
+              "source": {"enum": ["x", "y", "group", "error"]},
+              "channel": {"enum": ["x", "y", "fill", "marker", "error"]},
+              "scale": {"enum": ["linear", "log", "categorical"]},
+              "evidence_refs": {"$ref": "#/$defs/evidenceRefs"}
+            }
+          }
+        },
+        "dimensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": {"type": "number", "exclusiveMinimum": 0, "description": "Requested total SVG CSS-pixel width; expanded if needed for plot and legend."},
+            "height": {"type": "number", "exclusiveMinimum": 0, "description": "Requested total SVG CSS-pixel height; expanded for labels/significance."}
+          }
+        }
+      },
+      "allOf": [
+        {"if": {"required": ["error_column"], "properties": {"error_column": {"type": "string"}}}, "then": {"required": ["error_type"]}},
+        {"if": {"required": ["error_type"], "properties": {"error_type": {"const": "other"}}}, "then": {"required": ["error_description"], "properties": {"error_description": {"type": "string", "minLength": 1}}}},
+        {"if": {"required": ["x_units"], "properties": {"x_units": {"type": "null"}}}, "then": {"description": "The enclosing root must contain explicit uncertainty for chart.x_units; enforced by the stdlib validator."}},
+        {"if": {"required": ["y_units"], "properties": {"y_units": {"type": "null"}}}, "then": {"description": "The enclosing root must contain explicit uncertainty for chart.y_units; enforced by the stdlib validator."}}
+      ]
+    },
+    "evidence_ledger": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "source", "locator", "statement", "version", "sha256"],
+        "properties": {
+          "key": {"type": "string", "minLength": 1},
+          "source": {"type": "string", "minLength": 1, "description": "Resolvable sources[].source_id."},
+          "locator": {"type": "object", "minProperties": 1, "description": "For source rows use actual CSV/TSV headers or XLSX sheet/cell coordinates; a file-only locator is insufficient for data evidence."},
+          "statement": {"type": "string", "minLength": 1},
+          "version": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"}
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_id", "locator"],
+        "properties": {
+          "source_id": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["data", "publication", "protocol", "other"]},
+          "locator": {"type": "object", "minProperties": 1, "properties": {"file": {"type": "string"}}},
+          "description": {"type": "string"}
+        }
+      }
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "statement"],
+        "properties": {
+          "field": {"type": "string", "minLength": 1},
+          "statement": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "change_records": {"type": "array", "items": {"type": "object"}}
+  },
+  "$defs": {
+    "evidenceRefs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+  }
+}

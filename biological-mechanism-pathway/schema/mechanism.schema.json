@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/schemas/mechanism.schema.json",
   "title": "Source-bound biological mechanism intermediate representation",
-  "description": "可复用的机制图中间表示。JSON Schema 校验字段结构；source_id 对 sources 的存在性、引文逐字性、实体/边端点存在性及 data_mappings 对输入数据列的对应关系须由校验器追加做引用完整性检查。未知方向和未知关系以 unknown 与 uncertainty 显式保存，不靠省略必填字段表示。",
+  "description": "可复用的机制图中间表示。JSON Schema 校验字段结构；source_id 对 sources 的存在性、引文逐字性、实体/边端点存在性、跨膜实际几何及 data_mappings 对输入数据列的对应关系须由校验器追加检查。evidence_ref/evidence_refs 只增加证据账本链接，不替代规范化 IR 的 source_ref。未知方向和未知关系以 unknown、uncertain 与 uncertainty 显式保存。",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,6 +19,7 @@
     "change_records"
   ],
   "properties": {
+    "branch": { "type": "string", "const": "mechanism", "default": "mechanism" },
     "case_id": { "type": "string", "minLength": 1 },
     "title": { "type": "string", "minLength": 1 },
     "species": {
@@ -46,6 +47,11 @@
     "constraints": {
       "type": "array",
       "items": { "$ref": "#/$defs/constraint" }
+    },
+    "evidence_ledger": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/evidenceLedgerEntry" },
+      "description": "可选证据账本；key 唯一性及 source 引用完整性由校验器检查。运行编排层在渲染前把证据键解析为完整 source_ref。"
     },
     "sources": {
       "type": "array",
@@ -110,6 +116,19 @@
         }
       ]
     },
+    "evidenceLedgerEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "source", "locator", "statement", "version", "sha256"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1, "description": "必须指向 sources[].source_id，供编排层解析。" },
+        "locator": { "$ref": "#/$defs/locator" },
+        "statement": { "type": "string", "minLength": 1, "description": "支持该证据键的原始陈述，不以摘要代替。" },
+        "version": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" }
+      }
+    },
     "compartment": {
       "type": "object",
       "additionalProperties": false,
@@ -131,6 +150,15 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "label", "kind", "compartment", "source_ref", "confidence"],
+      "allOf": [
+        {
+          "if": {
+            "properties": { "membrane_spanning": { "const": true } },
+            "required": ["membrane_spanning"]
+          },
+          "then": { "required": ["spans", "membrane"] }
+        }
+      ],
       "properties": {
         "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
         "label": { "type": "string", "minLength": 1 },
@@ -144,11 +172,32 @@
           "description": "必须匹配 compartments[].id；移动过程另以 transport 边的 modifier 表达。"
         },
         "source_ref": { "$ref": "#/$defs/sourceRefValue" },
+        "evidence_ref": { "type": "string", "minLength": 1 },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "confidence": { "$ref": "#/$defs/confidence" },
         "membrane_spanning": {
           "type": "boolean",
           "default": false,
-          "description": "仅在材料支持跨膜定位时为 true；膜关联不等于跨膜。"
+          "description": "仅在材料支持跨膜定位时为 true；膜关联不等于跨膜。true 时必须同时给出 spans 与 membrane。"
+        },
+        "spans": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
+          "description": "恰好两个已知非膜区室 id；引用、语义 kind 和真实矩形相交由校验器检查。"
+        },
+        "membrane": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "description": "kind=membrane 的区室 id；非跨膜膜关联实体仍留在 compartment 指定的材料支持侧。"
         },
         "complex_members": {
           "type": "array",
@@ -201,10 +250,18 @@
         "target": { "type": "string", "minLength": 1 },
         "relation": {
           "type": "string",
-          "enum": ["activation", "inhibition", "binding", "phosphorylation", "ubiquitination", "acetylation", "modification", "transport", "unknown"]
+          "enum": ["activation", "inhibition", "binding", "association", "phosphorylation", "dephosphorylation", "ubiquitination", "acetylation", "modification", "recruitment", "translocation", "transport", "expression", "flow", "cleavage", "unknown", "uncertain"]
         },
         "source_ref": { "$ref": "#/$defs/sourceRefValue" },
+        "evidence_ref": { "type": "string", "minLength": 1 },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "confidence": { "$ref": "#/$defs/confidence" },
+        "condition": { "type": "string", "minLength": 1, "description": "原文支持的条件、语境或前提；不得由渲染器推测。" },
         "modifier": {
           "type": ["object", "null"],
           "description": "可含 from、to、site、residue、transported_entity、context、polarity 等原文支持的修饰信息。",
@@ -213,7 +270,12 @@
         "evidence": {
           "type": "string",
           "enum": ["direct", "indirect", "uncertain"],
-          "default": "uncertain"
+          "default": "direct"
+        },
+        "directness": {
+          "type": "string",
+          "enum": ["direct", "indirect", "uncertain"],
+          "description": "evidence 的可读别名；渲染与校验统一归一化为 evidence。两者同时出现时校验器要求值一致。"
         },
         "feedback": {
           "type": ["string", "null"],
@@ -251,6 +313,13 @@
         },
         "units": { "type": ["string", "null"] },
         "source_ref": { "$ref": "#/$defs/sourceRefValue" },
+        "evidence_ref": { "type": "string", "minLength": 1 },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "missing_value": {
           "type": "string",
           "enum": ["neutral", "hatched", "omit_encoding", "unknown"],

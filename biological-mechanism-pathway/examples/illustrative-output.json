@@ -35,7 +35,7 @@
   "sources": [
     {
       "source_id": "SYNTHETIC-NARRATIVE-001",
-      "locator": { "file": "examples/synthetic-mechanism.json", "paragraph": 1 },
+      "locator": { "file": "examples/synthetic-narrative.txt", "paragraph": 1 },
       "quote": "Receptor-X phosphorylates Kinase-Y.",
       "synthetic": true
     },

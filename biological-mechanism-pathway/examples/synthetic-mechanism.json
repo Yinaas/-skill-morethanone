@@ -1,7 +1,9 @@
 {
   "case_id": "synthetic-demo-001",
   "title": "合成示例 / SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT",
-  "species": ["human"],
+  "species": [
+    "human"
+  ],
   "compartments": [
     {
       "id": "extracellular",
@@ -10,7 +12,9 @@
       "order": 0,
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Ligand-X is an extracellular small molecule."
       }
     },
@@ -21,7 +25,9 @@
       "order": 1,
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Receptor-X is a membrane-spanning receptor."
       }
     },
@@ -32,7 +38,9 @@
       "order": 2,
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Kinase-Y is a kinase and TF-Z is a transcription factor; both are cytoplasmic."
       }
     },
@@ -43,7 +51,9 @@
       "order": 3,
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "GENE-Q is nuclear."
       }
     },
@@ -54,7 +64,9 @@
       "order": 4,
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "The compartment of GENE-Q protein is unspecified."
       }
     }
@@ -67,30 +79,59 @@
       "compartment": "extracellular",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Ligand-X is an extracellular small molecule."
       },
       "confidence": "high",
       "membrane_spanning": false,
-      "aliases": ["Ligand X", "配体-X"],
-      "data": { "fictional": true },
-      "uncertainty": null
+      "aliases": [
+        "Ligand X",
+        "配体-X"
+      ],
+      "data": {
+        "fictional": true
+      },
+      "uncertainty": null,
+      "evidence_ref": "EV-LIGAND-001"
     },
     {
       "id": "receptor_x",
       "label": "Receptor-X",
       "kind": "receptor",
       "compartment": "membrane",
-      "source_ref": {
-        "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
-        "quote": "Receptor-X is a membrane-spanning receptor."
-      },
+      "source_ref": [
+        {
+          "source_id": "SYNTHETIC-NARRATIVE-001",
+          "locator": {
+            "paragraph": 1
+          },
+          "quote": "Receptor-X is a membrane-spanning receptor."
+        },
+        {
+          "source_id": "SYNTHETIC-NARRATIVE-001",
+          "locator": {
+            "paragraph": 1
+          },
+          "quote": "Receptor-X spans extracellular and cytoplasm across membrane."
+        }
+      ],
       "confidence": "high",
       "membrane_spanning": true,
-      "aliases": ["Receptor X", "受体-X"],
-      "data": { "fictional": true },
-      "uncertainty": null
+      "aliases": [
+        "Receptor X",
+        "受体-X"
+      ],
+      "data": {
+        "fictional": true
+      },
+      "uncertainty": null,
+      "spans": [
+        "extracellular",
+        "cytoplasm"
+      ],
+      "membrane": "membrane"
     },
     {
       "id": "kinase_y",
@@ -99,13 +140,21 @@
       "compartment": "cytoplasm",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Kinase-Y is a kinase and TF-Z is a transcription factor; both are cytoplasmic."
       },
       "confidence": "high",
       "membrane_spanning": false,
-      "aliases": ["Kinase Y", "激酶-Y"],
-      "data": { "fictional": true, "intensity": 0.82 },
+      "aliases": [
+        "Kinase Y",
+        "激酶-Y"
+      ],
+      "data": {
+        "fictional": true,
+        "intensity": 0.82
+      },
       "uncertainty": null
     },
     {
@@ -115,13 +164,20 @@
       "compartment": "cytoplasm",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Kinase-Y is a kinase and TF-Z is a transcription factor; both are cytoplasmic."
       },
       "confidence": "high",
       "membrane_spanning": false,
-      "aliases": ["TF Z", "转录因子-Z"],
-      "data": { "fictional": true },
+      "aliases": [
+        "TF Z",
+        "转录因子-Z"
+      ],
+      "data": {
+        "fictional": true
+      },
       "uncertainty": null
     },
     {
@@ -131,13 +187,20 @@
       "compartment": "nucleus",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "TF-Z translocates from cytoplasm to nucleus."
       },
       "confidence": "high",
       "membrane_spanning": false,
-      "aliases": ["nuclear TF-Z"],
-      "data": { "fictional": true, "state": "nuclear" },
+      "aliases": [
+        "nuclear TF-Z"
+      ],
+      "data": {
+        "fictional": true,
+        "state": "nuclear"
+      },
       "uncertainty": null
     },
     {
@@ -147,15 +210,24 @@
       "compartment": "nucleus",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "GENE-Q is a fictional human gene and GENE-Q protein is its fictional protein product."
       },
       "confidence": "high",
       "membrane_spanning": false,
-      "aliases": ["Gene-Q"],
+      "aliases": [
+        "Gene-Q"
+      ],
       "data": {
         "fictional": true,
-        "typography": { "role": "gene", "species": "human", "font_style": "italic", "text_transform": "uppercase" }
+        "typography": {
+          "role": "gene",
+          "species": "human",
+          "font_style": "italic",
+          "text_transform": "uppercase"
+        }
       },
       "uncertainty": null
     },
@@ -166,17 +238,50 @@
       "compartment": "unknown_location",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "GENE-Q is a fictional human gene and GENE-Q protein is its fictional protein product."
       },
       "confidence": "high",
       "membrane_spanning": false,
-      "aliases": ["GENE-Q protein", "Protein-Q"],
+      "aliases": [
+        "GENE-Q protein",
+        "Protein-Q"
+      ],
       "data": {
         "fictional": true,
-        "typography": { "role": "protein", "species": "human", "font_style": "normal", "text_transform": "uppercase" }
+        "typography": {
+          "role": "protein",
+          "species": "human",
+          "font_style": "normal",
+          "text_transform": "uppercase"
+        }
       },
       "uncertainty": "亚细胞定位未提供；不得根据基因核定位推断蛋白定位。"
+    },
+    {
+      "id": "ligand_x_cytoplasm",
+      "label": "Ligand-X (cytoplasm)",
+      "kind": "small_molecule",
+      "compartment": "cytoplasm",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "Ligand-X is transported from extracellular to cytoplasm."
+      },
+      "confidence": "high",
+      "membrane_spanning": false,
+      "aliases": [
+        "cytoplasmic Ligand-X"
+      ],
+      "data": {
+        "fictional": true,
+        "state": "cytoplasmic"
+      },
+      "uncertainty": null
     }
   ],
   "edges": [
@@ -187,7 +292,9 @@
       "relation": "activation",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Ligand-X activates Receptor-X."
       },
       "confidence": "high",
@@ -202,11 +309,16 @@
       "relation": "phosphorylation",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Receptor-X phosphorylates Kinase-Y."
       },
       "confidence": "high",
-      "modifier": { "abbreviation": "P", "site": null },
+      "modifier": {
+        "abbreviation": "P",
+        "site": null
+      },
       "evidence": "direct",
       "feedback": null
     },
@@ -217,7 +329,9 @@
       "relation": "activation",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Kinase-Y activates TF-Z through an unspecified intermediate."
       },
       "confidence": {
@@ -225,7 +339,9 @@
         "basis": "合成原文明确激活，但存在未指定中间环节。",
         "reported_value": null
       },
-      "modifier": { "intermediate": "unspecified" },
+      "modifier": {
+        "intermediate": "unspecified"
+      },
       "evidence": "indirect",
       "feedback": null
     },
@@ -236,7 +352,9 @@
       "relation": "inhibition",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "TF-Z inhibits Receptor-X, forming a negative feedback loop."
       },
       "confidence": "high",
@@ -248,14 +366,20 @@
       "id": "edge_transport_tf_nucleus",
       "source": "tf_z",
       "target": "tf_z_nucleus",
-      "relation": "transport",
+      "relation": "translocation",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "TF-Z translocates from cytoplasm to nucleus."
       },
       "confidence": "high",
-      "modifier": { "transported_entity": "tf_z", "from": "cytoplasm", "to": "nucleus" },
+      "modifier": {
+        "transported_entity": "tf_z",
+        "from": "cytoplasm",
+        "to": "nucleus"
+      },
       "evidence": "direct",
       "feedback": null
     },
@@ -266,7 +390,9 @@
       "relation": "unknown",
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Whether Ligand-X regulates GENE-Q protein is unknown."
       },
       "confidence": {
@@ -274,8 +400,248 @@
         "basis": "合成原文只声明调控问题未知，未给方向或类型。",
         "reported_value": null
       },
-      "modifier": { "direction": "unknown", "type": "unknown" },
+      "modifier": {
+        "direction": "unknown",
+        "type": "unknown"
+      },
       "evidence": "uncertain",
+      "feedback": null
+    },
+    {
+      "id": "edge_binding_ligand_receptor",
+      "source": "ligand_x",
+      "target": "receptor_x",
+      "relation": "binding",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "Ligand-X binds Receptor-X."
+      },
+      "confidence": "high",
+      "modifier": {
+        "symmetric": true
+      },
+      "directness": "direct",
+      "evidence_ref": "EV-BINDING-001",
+      "feedback": null
+    },
+    {
+      "id": "edge_association_kinase_tf",
+      "source": "kinase_y",
+      "target": "tf_z",
+      "relation": "association",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "Under synthetic condition A, Kinase-Y associates with TF-Z in an indirect assay readout."
+      },
+      "confidence": {
+        "level": "medium",
+        "basis": "合成原文仅给出间接检测读数。",
+        "reported_value": null
+      },
+      "modifier": {
+        "symmetric": true
+      },
+      "directness": "indirect",
+      "condition": "synthetic condition A",
+      "feedback": null
+    },
+    {
+      "id": "edge_dephosphorylation_protein_kinase",
+      "source": "protein_q",
+      "target": "kinase_y",
+      "relation": "dephosphorylation",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "GENE-Q protein dephosphorylates Kinase-Y."
+      },
+      "confidence": "high",
+      "modifier": {
+        "site": null
+      },
+      "evidence": "direct",
+      "feedback": null
+    },
+    {
+      "id": "edge_ubiquitination_tf_protein",
+      "source": "tf_z",
+      "target": "protein_q",
+      "relation": "ubiquitination",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "TF-Z ubiquitinates GENE-Q protein."
+      },
+      "confidence": "high",
+      "modifier": {
+        "site": null
+      },
+      "evidence": "direct",
+      "feedback": null
+    },
+    {
+      "id": "edge_acetylation_tf_protein",
+      "source": "tf_z",
+      "target": "protein_q",
+      "relation": "acetylation",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "TF-Z acetylates GENE-Q protein."
+      },
+      "confidence": "high",
+      "modifier": {
+        "site": null
+      },
+      "evidence": "direct",
+      "feedback": null
+    },
+    {
+      "id": "edge_modification_receptor_protein",
+      "source": "receptor_x",
+      "target": "protein_q",
+      "relation": "modification",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "Receptor-X modifies GENE-Q protein by an unspecified modification."
+      },
+      "confidence": {
+        "level": "medium",
+        "basis": "合成原文明确修饰但未指定亚型。",
+        "reported_value": null
+      },
+      "modifier": {
+        "type": "unspecified"
+      },
+      "evidence": "direct",
+      "feedback": null
+    },
+    {
+      "id": "edge_recruitment_receptor_kinase",
+      "source": "receptor_x",
+      "target": "kinase_y",
+      "relation": "recruitment",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "Kinase-Y is recruited to Receptor-X, but the recruiter and recruitment direction are unspecified."
+      },
+      "confidence": "unknown",
+      "modifier": {
+        "direction": "unknown"
+      },
+      "evidence": "uncertain",
+      "feedback": null
+    },
+    {
+      "id": "edge_transport_ligand_cytoplasm",
+      "source": "ligand_x",
+      "target": "ligand_x_cytoplasm",
+      "relation": "transport",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "Ligand-X is transported from extracellular to cytoplasm."
+      },
+      "confidence": "high",
+      "modifier": {
+        "transported_entity": "ligand_x",
+        "from": "extracellular",
+        "to": "cytoplasm"
+      },
+      "evidence": "direct",
+      "feedback": null
+    },
+    {
+      "id": "edge_expression_gene_protein",
+      "source": "gene_q",
+      "target": "protein_q",
+      "relation": "expression",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "GENE-Q expresses GENE-Q protein."
+      },
+      "confidence": "high",
+      "modifier": null,
+      "evidence": "direct",
+      "feedback": null
+    },
+    {
+      "id": "edge_flow_ligand_receptor",
+      "source": "ligand_x",
+      "target": "receptor_x",
+      "relation": "flow",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "Material flows from Ligand-X to Receptor-X in the synthetic model."
+      },
+      "confidence": "high",
+      "modifier": null,
+      "evidence": "direct",
+      "feedback": null
+    },
+    {
+      "id": "edge_cleavage_receptor_ligand",
+      "source": "receptor_x",
+      "target": "ligand_x",
+      "relation": "cleavage",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "Under synthetic condition C, Receptor-X cleaves Ligand-X."
+      },
+      "confidence": "high",
+      "modifier": {
+        "site": null
+      },
+      "evidence": "direct",
+      "condition": "synthetic condition C",
+      "feedback": null
+    },
+    {
+      "id": "edge_uncertain_kinase_protein",
+      "source": "kinase_y",
+      "target": "protein_q",
+      "relation": "uncertain",
+      "source_ref": {
+        "source_id": "SYNTHETIC-NARRATIVE-001",
+        "locator": {
+          "paragraph": 1
+        },
+        "quote": "Kinase-Y may regulate GENE-Q protein, but the relation is uncertain."
+      },
+      "confidence": "unknown",
+      "modifier": {
+        "direction": "stated"
+      },
+      "directness": "uncertain",
       "feedback": null
     }
   ],
@@ -286,34 +652,73 @@
       "column": "intensity",
       "encoding": "fill",
       "scale": "linear",
-      "domain": [-1, 1],
-      "range": ["#440154", "#21918C", "#FDE725"],
+      "domain": [
+        -1,
+        1
+      ],
+      "range": [
+        "#440154",
+        "#21918C",
+        "#FDE725"
+      ],
       "units": "synthetic relative units",
       "source_ref": {
         "source_id": "SYNTHETIC-DATA-001",
-        "locator": { "file": "examples/synthetic-data.csv", "data_cell": { "row": 2, "column": "intensity", "entity_id": "kinase_y" } },
+        "locator": {
+          "file": "examples/synthetic-data.csv",
+          "data_cell": {
+            "row": 2,
+            "column": "intensity",
+            "entity_id": "kinase_y"
+          }
+        },
         "quote": "0.82"
       },
       "missing_value": "unknown",
-      "legend_label": "Kinase-Y synthetic intensity / 合成强度"
+      "legend_label": "Kinase-Y synthetic intensity / 合成强度",
+      "evidence_refs": [
+        "EV-DATA-001"
+      ]
     }
   ],
   "constraints": [
     {
       "id": "constraint_receptor_membrane",
       "type": "membrane_spanning",
-      "value": { "entity_id": "receptor_x", "membrane_spanning": true },
+      "value": {
+        "entity_id": "receptor_x",
+        "membrane_spanning": true,
+        "spans": [
+          "extracellular",
+          "cytoplasm"
+        ],
+        "membrane": "membrane"
+      },
       "description": "仅合成原文明确的 Receptor-X 跨膜。",
-      "source_ref": {
-        "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
-        "quote": "Receptor-X is a membrane-spanning receptor."
-      }
+      "source_ref": [
+        {
+          "source_id": "SYNTHETIC-NARRATIVE-001",
+          "locator": {
+            "paragraph": 1
+          },
+          "quote": "Receptor-X is a membrane-spanning receptor."
+        },
+        {
+          "source_id": "SYNTHETIC-NARRATIVE-001",
+          "locator": {
+            "paragraph": 1
+          },
+          "quote": "Receptor-X spans extracellular and cytoplasm across membrane."
+        }
+      ]
     },
     {
       "id": "constraint_synthetic_only",
       "type": "other",
-      "value": { "benchmark_result": false, "real_pathway_answer": false },
+      "value": {
+        "benchmark_result": false,
+        "real_pathway_answer": false
+      },
       "description": "合成示例 / SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT"
     }
   ],
@@ -322,11 +727,14 @@
       "source_id": "SYNTHETIC-NARRATIVE-001",
       "title": "合成示例 / SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT",
       "kind": "text",
-      "locator": { "file": "examples/synthetic-mechanism.json", "paragraph": 1 },
-      "quote": "Ligand-X is an extracellular small molecule. Receptor-X is a membrane-spanning receptor. Kinase-Y is a kinase and TF-Z is a transcription factor; both are cytoplasmic. GENE-Q is nuclear. The compartment of GENE-Q protein is unspecified. Ligand-X activates Receptor-X. Receptor-X phosphorylates Kinase-Y. Kinase-Y activates TF-Z through an unspecified intermediate. TF-Z inhibits Receptor-X, forming a negative feedback loop. TF-Z translocates from cytoplasm to nucleus. Whether Ligand-X regulates GENE-Q protein is unknown. GENE-Q is a fictional human gene and GENE-Q protein is its fictional protein product.",
-      "version": "synthetic-v1",
+      "locator": {
+        "file": "examples/synthetic-narrative.txt",
+        "paragraph": 1
+      },
+      "quote": "Ligand-X is an extracellular small molecule. Receptor-X is a membrane-spanning receptor. Kinase-Y is a kinase and TF-Z is a transcription factor; both are cytoplasmic. GENE-Q is nuclear. The compartment of GENE-Q protein is unspecified. Ligand-X activates Receptor-X. Receptor-X phosphorylates Kinase-Y. Kinase-Y activates TF-Z through an unspecified intermediate. TF-Z inhibits Receptor-X, forming a negative feedback loop. TF-Z translocates from cytoplasm to nucleus. Whether Ligand-X regulates GENE-Q protein is unknown. GENE-Q is a fictional human gene and GENE-Q protein is its fictional protein product. Receptor-X spans extracellular and cytoplasm across membrane. Ligand-X binds Receptor-X. Under synthetic condition A, Kinase-Y associates with TF-Z in an indirect assay readout. GENE-Q protein dephosphorylates Kinase-Y. TF-Z ubiquitinates GENE-Q protein. TF-Z acetylates GENE-Q protein. Receptor-X modifies GENE-Q protein by an unspecified modification. Kinase-Y is recruited to Receptor-X, but the recruiter and recruitment direction are unspecified. Ligand-X is transported from extracellular to cytoplasm. GENE-Q expresses GENE-Q protein. Material flows from Ligand-X to Receptor-X in the synthetic model. Under synthetic condition C, Receptor-X cleaves Ligand-X. Kinase-Y may regulate GENE-Q protein, but the relation is uncertain.",
+      "version": "synthetic-v2",
       "uri": null,
-      "content_hash": null,
+      "content_hash": "e347d37248f1368e4e4f8f42a31459a865b10a11ff6e993783487a5d11ba9179",
       "synthetic": true,
       "notes": "全部陈述为本接口示例虚构，不是实际论文、隐藏案例或真实通路答案。"
     },
@@ -334,11 +742,14 @@
       "source_id": "SYNTHETIC-DATA-001",
       "title": "合成数据 / SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT",
       "kind": "csv",
-      "locator": { "file": "examples/synthetic-data.csv", "table": "synthetic-data" },
+      "locator": {
+        "file": "examples/synthetic-data.csv",
+        "table": "synthetic-data"
+      },
       "quote": "Kinase-Y,0.82,synthetic relative units,合成示例 / SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT",
-      "version": "synthetic-v1",
+      "version": "synthetic-v2",
       "uri": null,
-      "content_hash": null,
+      "content_hash": "40a1788e3a5dbcdb62d436d1cb6edabf99d8562262040e225dd3e5e33474688a",
       "synthetic": true,
       "notes": "数值仅用于演示列映射，不代表真实实验。"
     }
@@ -352,7 +763,9 @@
       "resolution": null,
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "Whether Ligand-X regulates GENE-Q protein is unknown."
       }
     },
@@ -364,7 +777,9 @@
       "resolution": null,
       "source_ref": {
         "source_id": "SYNTHETIC-NARRATIVE-001",
-        "locator": { "paragraph": 1 },
+        "locator": {
+          "paragraph": 1
+        },
         "quote": "The compartment of GENE-Q protein is unspecified."
       }
     }
@@ -384,10 +799,76 @@
     {
       "id": "panel_synthetic_main",
       "title": "合成示例 / SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT",
-      "entity_ids": ["ligand_x", "receptor_x", "kinase_y", "tf_z", "tf_z_nucleus", "gene_q", "protein_q"],
+      "entity_ids": [
+        "ligand_x",
+        "receptor_x",
+        "kinase_y",
+        "tf_z",
+        "tf_z_nucleus",
+        "gene_q",
+        "protein_q",
+        "ligand_x_cytoplasm"
+      ],
       "layout": "feedback",
-      "edge_ids": ["edge_activation_ligand_receptor", "edge_phosphorylation_receptor_kinase", "edge_activation_kinase_tf", "edge_feedback_tf_receptor", "edge_transport_tf_nucleus", "edge_unknown_ligand_protein"],
+      "edge_ids": [
+        "edge_activation_ligand_receptor",
+        "edge_phosphorylation_receptor_kinase",
+        "edge_activation_kinase_tf",
+        "edge_feedback_tf_receptor",
+        "edge_transport_tf_nucleus",
+        "edge_unknown_ligand_protein",
+        "edge_binding_ligand_receptor",
+        "edge_association_kinase_tf",
+        "edge_dephosphorylation_protein_kinase",
+        "edge_ubiquitination_tf_protein",
+        "edge_acetylation_tf_protein",
+        "edge_modification_receptor_protein",
+        "edge_recruitment_receptor_kinase",
+        "edge_transport_ligand_cytoplasm",
+        "edge_expression_gene_protein",
+        "edge_flow_ligand_receptor",
+        "edge_cleavage_receptor_ligand",
+        "edge_uncertain_kinase_protein"
+      ],
       "overflow_group": null
+    }
+  ],
+  "branch": "mechanism",
+  "evidence_ledger": [
+    {
+      "key": "EV-LIGAND-001",
+      "source": "SYNTHETIC-NARRATIVE-001",
+      "locator": {
+        "paragraph": 1
+      },
+      "statement": "Ligand-X is an extracellular small molecule.",
+      "version": "synthetic-v2",
+      "sha256": "e347d37248f1368e4e4f8f42a31459a865b10a11ff6e993783487a5d11ba9179"
+    },
+    {
+      "key": "EV-BINDING-001",
+      "source": "SYNTHETIC-NARRATIVE-001",
+      "locator": {
+        "paragraph": 1
+      },
+      "statement": "Ligand-X binds Receptor-X.",
+      "version": "synthetic-v2",
+      "sha256": "e347d37248f1368e4e4f8f42a31459a865b10a11ff6e993783487a5d11ba9179"
+    },
+    {
+      "key": "EV-DATA-001",
+      "source": "SYNTHETIC-DATA-001",
+      "locator": {
+        "file": "examples/synthetic-data.csv",
+        "data_cell": {
+          "row": 2,
+          "column": "intensity",
+          "entity_id": "kinase_y"
+        }
+      },
+      "statement": "0.82",
+      "version": "synthetic-v2",
+      "sha256": "40a1788e3a5dbcdb62d436d1cb6edabf99d8562262040e225dd3e5e33474688a"
     }
   ]
 }

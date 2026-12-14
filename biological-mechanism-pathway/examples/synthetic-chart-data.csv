@@ -1,0 +1,5 @@
+dataset_status,condition,response,sd,treatment,significance_label
+SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT,Control,10,1.0,Vehicle,illustrative sourced comparison (not a p-value)
+SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT,Control,14,1.4,Drug A,
+SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT,Treated,16,1.8,Vehicle,illustrative sourced comparison (not a p-value)
+SYNTHETIC EXAMPLE — NOT A BENCHMARK RESULT,Treated,NA,2.0,Drug A,

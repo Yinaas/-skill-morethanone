@@ -15,9 +15,16 @@ import re
 import sys
 from typing import Any, Iterable
 
-VERSION = "1.1.0"
-RELATIONS = {"activation", "inhibition", "binding", "phosphorylation", "ubiquitination", "acetylation", "modification", "transport", "unknown"}
+VERSION = "1.2.0"
+RELATIONS = {
+    "activation", "inhibition", "binding", "association", "phosphorylation", "dephosphorylation",
+    "ubiquitination", "acetylation", "modification", "recruitment", "translocation", "transport",
+    "expression", "flow", "cleavage", "unknown", "uncertain",
+}
 KINDS = {"receptor", "kinase", "transcription_factor", "complex", "gene", "protein", "cell_type", "organelle", "small_molecule", "process", "other"}
+COMPARTMENT_KINDS = {"extracellular", "membrane", "cytoplasm", "nucleus", "organelle", "tissue", "other", "unknown"}
+EVIDENCE_LEVELS = {"direct", "indirect", "uncertain"}
+SHA256_HEX = re.compile(r"^[0-9a-fA-F]{64}$")
 ENCODING_ALIASES = {"color": "fill", "stroke_width": "stroke"}
 ENCODINGS = {"fill", "size", "stroke", "opacity"}
 SCALES = {"linear", "log", "symlog", "ordinal", "categorical", "identity"}
@@ -27,20 +34,28 @@ SAFE_ID = re.compile(r"^[A-Za-z0-9_.:-]+$")
 
 DEFAULT_STYLE: dict[str, Any] = {
     "version": "1",
-    "canvas": {"width": 1200, "margin": 32, "band_height": 180, "entity_width": 150, "entity_height": 54, "column_gap": 42, "row_gap": 38, "legend_width": 290, "max_entities_per_panel": 24},
+    "canvas": {"width": 1200, "margin": 32, "band_height": 180, "membrane_band_height": 32, "entity_width": 150, "entity_height": 54, "column_gap": 42, "row_gap": 38, "legend_width": 290, "max_entities_per_panel": 24},
     "fonts": {"stack": "Arial, Helvetica, sans-serif"},
     "colors": {"background": "#ffffff", "compartment": "#f7f9fb", "membrane": "#fff3cd", "text": "#17202a", "compartment_stroke": "#9aa5b1"},
     "entity_kinds": {},
     "relations": {
         "activation": {"label": "activation", "marker": "arrow", "line": "solid", "color": "#2374ab", "width": 2},
         "inhibition": {"label": "inhibition", "marker": "t-bar", "line": "solid", "color": "#c43c39", "width": 2},
-        "binding": {"label": "binding", "marker": "circle", "line": "solid", "color": "#555555", "width": 2},
-        "phosphorylation": {"label": "phosphorylation", "marker": "arrow", "line": "solid", "color": "#6a4c93", "width": 2, "abbreviation": "P"},
-        "ubiquitination": {"label": "ubiquitination", "marker": "arrow", "line": "solid", "color": "#6a4c93", "width": 2, "abbreviation": "Ub"},
-        "acetylation": {"label": "acetylation", "marker": "arrow", "line": "solid", "color": "#6a4c93", "width": 2, "abbreviation": "Ac"},
-        "modification": {"label": "modification", "marker": "arrow", "line": "solid", "color": "#6a4c93", "width": 2, "abbreviation": "Mod"},
-        "transport": {"label": "transport", "marker": "arrow", "line": "solid", "color": "#21867a", "width": 2},
-        "unknown": {"label": "unknown", "marker": "question", "line": "solid", "color": "#6c757d", "width": 2},
+        "binding": {"label": "binding", "marker": "none", "line": "solid", "color": "#555555", "width": 2},
+        "association": {"label": "association", "marker": "none", "line": "dotted", "color": "#555555", "width": 2},
+        "phosphorylation": {"label": "phosphorylation", "marker": "diamond", "line": "solid", "color": "#6a4c93", "width": 2, "abbreviation": "P"},
+        "dephosphorylation": {"label": "dephosphorylation", "marker": "diamond", "line": "solid", "color": "#6a4c93", "width": 2, "abbreviation": "deP"},
+        "ubiquitination": {"label": "ubiquitination", "marker": "diamond", "line": "solid", "color": "#6a4c93", "width": 2, "abbreviation": "Ub"},
+        "acetylation": {"label": "acetylation", "marker": "diamond", "line": "solid", "color": "#6a4c93", "width": 2, "abbreviation": "Ac"},
+        "modification": {"label": "modification", "marker": "diamond", "line": "solid", "color": "#6a4c93", "width": 2, "abbreviation": "M"},
+        "recruitment": {"label": "recruitment", "marker": "none", "directed_marker": "arrow", "line": "solid", "color": "#2374ab", "width": 2},
+        "translocation": {"label": "translocation", "marker": "arrow", "line": "solid", "color": "#21867a", "width": 2, "abbreviation": "Transloc"},
+        "transport": {"label": "transport", "marker": "arrow", "line": "solid", "color": "#21867a", "width": 2, "abbreviation": "Transport"},
+        "expression": {"label": "expression", "marker": "arrow", "line": "solid", "color": "#b2182b", "width": 2, "abbreviation": "Expr"},
+        "flow": {"label": "flow", "marker": "arrow", "line": "solid", "color": "#2166ac", "width": 3, "abbreviation": "Flow"},
+        "cleavage": {"label": "cleavage", "marker": "diamond", "line": "solid", "color": "#6a4c93", "width": 2, "abbreviation": "Clv"},
+        "unknown": {"label": "unknown", "marker": "question", "line": "dashed", "color": "#6c757d", "width": 2, "abbreviation": "?"},
+        "uncertain": {"label": "uncertain", "marker": "question", "line": "dashed", "color": "#6c757d", "width": 2, "abbreviation": "?"},
     },
     "evidence": {"direct": None, "indirect": "7 4", "uncertain": "3 3"},
     "data": {"continuous_colormap": ["#2166ac", "#f7f7f7", "#b2182b"]},
@@ -191,6 +206,11 @@ def compartment_sort_key(compartment: dict[str, Any]) -> tuple[int, float, str]:
     return COMPARTMENT_RANK.get(kind, COMPARTMENT_RANK["unknown"]), float(order) if isinstance(order, int) and not isinstance(order, bool) else math.inf, str(compartment.get("id", ""))
 
 
+def evidence_level(edge: dict[str, Any]) -> str:
+    """Normalize directness to the canonical evidence field without guessing."""
+    return edge.get("evidence", edge.get("directness", "direct"))
+
+
 def validate_ir(ir: Any) -> list[str]:
     errors: list[str] = []
     if not isinstance(ir, dict):
@@ -198,11 +218,19 @@ def validate_ir(ir: Any) -> list[str]:
     for key in ("case_id", "title", "species", "compartments", "entities", "edges", "data_mappings", "constraints", "sources", "uncertainty", "change_records"):
         if key not in ir:
             errors.append(f"missing top-level field: {key}")
-    for key in ("compartments", "entities", "edges", "data_mappings", "sources", "uncertainty", "change_records"):
+    list_fields = ("compartments", "entities", "edges", "data_mappings", "constraints", "sources", "uncertainty", "change_records", "evidence_ledger")
+    for key in list_fields:
         if key in ir and not isinstance(ir[key], list):
             errors.append(f"{key} must be a list")
-    source_ids = {s.get("source_id", s.get("id")) for s in ir.get("sources", []) if isinstance(s, dict)}
-    for index, source in enumerate(ir.get("sources", [])):
+
+    def entries(key: str) -> list[Any]:
+        value = ir.get(key, [])
+        return value if isinstance(value, list) else []
+
+    if ir.get("branch", "mechanism") != "mechanism":
+        errors.append("branch, when present, must be 'mechanism'")
+    source_ids = {s.get("source_id", s.get("id")) for s in entries("sources") if isinstance(s, dict)}
+    for index, source in enumerate(entries("sources")):
         if not isinstance(source, dict):
             errors.append("source entries must be objects")
             continue
@@ -210,15 +238,46 @@ def validate_ir(ir: Any) -> list[str]:
             errors.append(f"source {source.get('source_id', index)} requires a nonempty object locator")
         if not isinstance(source.get("quote"), str) or not source["quote"].strip():
             errors.append(f"source {source.get('source_id', index)} requires a verbatim quote")
+    ledger_keys: set[str] = set()
+    for index, item in enumerate(entries("evidence_ledger")):
+        if not isinstance(item, dict):
+            errors.append(f"evidence_ledger entry {index} must be an object")
+            continue
+        key = item.get("key")
+        owner = f"evidence_ledger {key or index}"
+        if not isinstance(key, str) or not key.strip():
+            errors.append(f"{owner} requires a nonempty key")
+        elif key in ledger_keys:
+            errors.append(f"duplicate evidence_ledger key: {key}")
+        else:
+            ledger_keys.add(key)
+        if not isinstance(item.get("source"), str) or not item["source"].strip():
+            errors.append(f"{owner} requires a nonempty source")
+        elif item["source"] not in source_ids:
+            errors.append(f"{owner} has unresolved source: {item['source']}")
+        if not valid_locator(item.get("locator")):
+            errors.append(f"{owner} requires a nonempty object locator")
+        if not isinstance(item.get("statement"), str) or not item["statement"].strip():
+            errors.append(f"{owner} requires a nonempty statement")
+        if not isinstance(item.get("version"), str) or not item["version"].strip():
+            errors.append(f"{owner} requires a nonempty version")
+        if not isinstance(item.get("sha256"), str) or not SHA256_HEX.fullmatch(item["sha256"]):
+            errors.append(f"{owner} sha256 must be exactly 64 hexadecimal characters")
+
     ids: set[str] = set()
-    compartments: set[str] = set()
-    for compartment in ir.get("compartments", []):
+    compartment_defs: dict[str, dict[str, Any]] = {}
+    for compartment in entries("compartments"):
         if not isinstance(compartment, dict) or not compartment.get("id"):
             errors.append("every compartment requires an id")
-        elif compartment["id"] in compartments:
-            errors.append(f"duplicate compartment id: {compartment['id']}")
+            continue
+        cid = compartment["id"]
+        if cid in compartment_defs:
+            errors.append(f"duplicate compartment id: {cid}")
         else:
-            compartments.add(compartment["id"])
+            compartment_defs[cid] = compartment
+        if compartment.get("kind") not in COMPARTMENT_KINDS:
+            errors.append(f"compartment {cid} has unknown kind: {compartment.get('kind')}")
+
     def check_refs(owner: str, obj: dict[str, Any], confidence_required: bool = True) -> None:
         refs = ref_list(obj.get("source_ref"))
         if not refs:
@@ -230,9 +289,51 @@ def validate_ir(ir: Any) -> list[str]:
                 errors.append(f"{owner} source_ref requires a nonempty object locator")
             if not isinstance(ref.get("quote"), str) or not ref["quote"].strip():
                 errors.append(f"{owner} source_ref requires a verbatim quote")
+        evidence_refs: list[Any] = []
+        if "evidence_ref" in obj:
+            evidence_refs.append(obj["evidence_ref"])
+            if not isinstance(obj["evidence_ref"], str) or not obj["evidence_ref"].strip():
+                errors.append(f"{owner} evidence_ref must be a nonempty ledger key")
+        if "evidence_refs" in obj:
+            values = obj["evidence_refs"]
+            if not isinstance(values, list) or not values or not all(isinstance(value, str) and value.strip() for value in values):
+                errors.append(f"{owner} evidence_refs must be a nonempty list of ledger keys")
+            else:
+                if len(set(values)) != len(values):
+                    errors.append(f"{owner} evidence_refs must not contain duplicates")
+                evidence_refs.extend(values)
+        for ref in evidence_refs:
+            if isinstance(ref, str) and ref not in ledger_keys:
+                errors.append(f"{owner} has unresolved evidence ledger key: {ref}")
         if confidence_required and not valid_confidence(obj.get("confidence")):
             errors.append(f"{owner} confidence must be high/medium/low/unknown or an object with level, basis, and optional reported_value")
-    for entity in ir.get("entities", []):
+
+    def check_membrane(entity: dict[str, Any], eid: str) -> None:
+        spanning = entity.get("membrane_spanning") is True
+        spans, membrane = entity.get("spans"), entity.get("membrane")
+        if spanning and ("spans" not in entity or "membrane" not in entity):
+            errors.append(f"entity {eid} membrane_spanning=true requires both spans and membrane")
+        if "spans" in entity:
+            if not isinstance(spans, list) or len(spans) != 2 or not all(isinstance(cid, str) and cid for cid in spans) or len(set(spans)) != 2:
+                errors.append(f"entity {eid} spans must contain exactly two distinct compartment IDs")
+            else:
+                for cid in spans:
+                    definition = compartment_defs.get(cid)
+                    if definition is None:
+                        errors.append(f"entity {eid} spans unknown compartment: {cid}")
+                    elif definition.get("kind") in {"membrane", "unknown"}:
+                        errors.append(f"entity {eid} span {cid} must be a known non-membrane compartment")
+        if "membrane" in entity:
+            definition = compartment_defs.get(membrane) if isinstance(membrane, str) else None
+            if definition is None:
+                errors.append(f"entity {eid} membrane references unknown compartment: {membrane}")
+            elif definition.get("kind") != "membrane":
+                errors.append(f"entity {eid} membrane compartment must have kind=membrane")
+        if spanning and isinstance(spans, list) and isinstance(membrane, str) and membrane in spans:
+            errors.append(f"entity {eid} membrane must be distinct from its two spans")
+
+    entity_by_id: dict[str, dict[str, Any]] = {}
+    for entity in entries("entities"):
         if not isinstance(entity, dict):
             errors.append("entity entries must be objects")
             continue
@@ -243,17 +344,19 @@ def validate_ir(ir: Any) -> list[str]:
         if eid in ids:
             errors.append(f"duplicate entity id: {eid}")
         ids.add(eid)
+        entity_by_id[eid] = entity
         if not isinstance(entity.get("label"), str) or not entity["label"]:
             errors.append(f"entity {eid} requires label")
         if entity.get("kind") not in KINDS:
             errors.append(f"entity {eid} has unknown kind: {entity.get('kind')}")
-        if entity.get("compartment") not in compartments:
+        if entity.get("compartment") not in compartment_defs:
             errors.append(f"entity {eid} references unknown compartment: {entity.get('compartment')}")
-        if entity.get("membrane_spanning") is True and not any(isinstance(c, dict) and c.get("kind") == "membrane" for c in ir.get("compartments", [])):
-            errors.append(f"entity {eid} is membrane-spanning but no compartment has kind=membrane")
+        if "membrane_spanning" in entity and not isinstance(entity["membrane_spanning"], bool):
+            errors.append(f"entity {eid} membrane_spanning must be boolean")
+        check_membrane(entity, eid)
         check_refs(f"entity {eid}", entity)
     edge_ids: set[str] = set()
-    for edge in ir.get("edges", []):
+    for edge in entries("edges"):
         if not isinstance(edge, dict):
             errors.append("edge entries must be objects")
             continue
@@ -268,21 +371,30 @@ def validate_ir(ir: Any) -> list[str]:
             errors.append(f"edge {eid} has unresolved endpoint")
         if edge.get("relation") not in RELATIONS:
             errors.append(f"edge {eid} has unknown relation: {edge.get('relation')}")
-        if edge.get("evidence", "direct") not in {"direct", "indirect", "uncertain"}:
+        if "evidence" in edge and edge["evidence"] not in EVIDENCE_LEVELS:
             errors.append(f"edge {eid} has unknown evidence")
+        if "directness" in edge and edge["directness"] not in EVIDENCE_LEVELS:
+            errors.append(f"edge {eid} has unknown directness")
+        if "evidence" in edge and "directness" in edge and edge["evidence"] != edge["directness"]:
+            errors.append(f"edge {eid} evidence and directness aliases disagree")
+        if "condition" in edge and (not isinstance(edge["condition"], str) or not edge["condition"].strip()):
+            errors.append(f"edge {eid} condition must be a nonempty string")
         if edge.get("feedback") not in {None, "positive", "negative"}:
             errors.append(f"edge {eid} feedback must be positive, negative, or null")
-        if edge.get("relation") == "transport":
-            entity_by_id = {entity.get("id"): entity for entity in ir.get("entities", []) if isinstance(entity, dict)}
+        if edge.get("relation") in {"transport", "translocation"}:
             modifier = edge.get("modifier") if isinstance(edge.get("modifier"), dict) else {}
-            distinct_nodes = entity_by_id.get(edge.get("source"), {}).get("compartment") != entity_by_id.get(edge.get("target"), {}).get("compartment")
+            source_entity, target_entity = entity_by_id.get(edge.get("source")), entity_by_id.get(edge.get("target"))
+            distinct_nodes = bool(source_entity and target_entity and source_entity.get("compartment") in compartment_defs and target_entity.get("compartment") in compartment_defs and source_entity.get("compartment") != target_entity.get("compartment"))
             from_to = modifier.get("from"), modifier.get("to")
-            explicit_transition = all(isinstance(value, str) and value in compartments for value in from_to) and from_to[0] != from_to[1]
-            if not (distinct_nodes or explicit_transition):
-                errors.append(f"edge {eid} transport requires distinct compartment states or explicit, resolvable modifier.from/to")
+            explicit_transition = all(isinstance(value, str) and value in compartment_defs for value in from_to) and from_to[0] != from_to[1]
+            transported_entity = modifier.get("transported_entity")
+            transported_ok = isinstance(transported_entity, str) and transported_entity in ids and transported_entity in {edge.get("source"), edge.get("target")}
+            endpoints_match = bool(source_entity and target_entity and explicit_transition and source_entity.get("compartment") == from_to[0] and target_entity.get("compartment") == from_to[1])
+            if not (distinct_nodes and explicit_transition and transported_ok and endpoints_match):
+                errors.append(f"edge {eid} {edge.get('relation')} requires distinct source/target compartment states, matching resolvable modifier.from/to, and transported_entity at one endpoint")
         check_refs(f"edge {eid}", edge)
     mapping_ids: set[str] = set()
-    for mapping in ir.get("data_mappings", []):
+    for mapping in entries("data_mappings"):
         if not isinstance(mapping, dict):
             errors.append("data mapping entries must be objects")
             continue
@@ -377,9 +489,9 @@ def topology_ranks(entities: list[dict[str, Any]], edges: list[dict[str, Any]]) 
     outgoing = {eid: [] for eid in ids}
     indegree = {eid: 0 for eid in ids}
     for edge in sorted(edges, key=lambda e: e["id"]):
-        # Unknown relations and self-transport/state loops carry no justified
-        # upstream/downstream ordering signal and must not force a rank.
-        if edge.get("feedback") is not None or edge.get("relation") == "unknown":
+        # Unknown/uncertain relations or evidence and self-state loops carry no
+        # justified upstream/downstream ordering signal and must not force a rank.
+        if edge.get("feedback") is not None or edge.get("relation") in {"unknown", "uncertain"} or evidence_level(edge) == "uncertain":
             continue
         source, target = edge["source"], edge["target"]
         if source == target:
@@ -507,13 +619,37 @@ def mapped_value(entity: dict[str, Any], mapping: dict[str, Any], style: dict[st
     return value, float(values_range[0]) + fraction * (float(values_range[1]) - float(values_range[0])), fraction
 
 
-def relation_style(style: dict[str, Any], relation: str, evidence: str) -> dict[str, Any]:
-    relation_config = style["relations"].get(relation)
+def relation_style(style: dict[str, Any], relation: str, evidence: str, edge: dict[str, Any] | None = None) -> dict[str, Any]:
+    if relation not in RELATIONS:
+        raise ValueError(f"Unknown canonical relation: {relation}")
+    relation_config = style.get("relations", {}).get(relation)
     if not isinstance(relation_config, dict):
         raise ValueError(f"Style has no relation configuration for {relation}")
     result = dict(relation_config)
-    result["dash"] = style.get("evidence", {}).get(evidence)
+    # Recruitment is non-causal unless the IR explicitly records phrase-supported
+    # source_to_target direction. Direct experimental evidence alone is insufficient.
+    modifier = edge.get("modifier") if isinstance(edge, dict) and isinstance(edge.get("modifier"), dict) else {}
+    if relation == "recruitment" and modifier.get("direction") == "source_to_target":
+        result["marker"] = result.get("directed_marker", "arrow")
+        result["direction_evidence"] = "modifier.direction=source_to_target"
+    line = result.get("line", "solid")
+    if line not in {"solid", "dotted", "dashed"}:
+        raise ValueError(f"Relation {relation} has unsupported line style: {line}")
+    relation_dash = {"solid": None, "dotted": "1 4", "dashed": "6 4"}[line]
+    evidence_dash = style.get("evidence", {}).get(evidence)
+    result["relation_dash"] = relation_dash
+    result["evidence_dash"] = evidence_dash
+    result["dash"] = evidence_dash if evidence != "direct" else relation_dash
     return result
+
+
+def marker_reference(relation: str, config: dict[str, Any]) -> str | None:
+    marker = str(config.get("marker", "")).lower()
+    if marker == "none":
+        return None
+    if marker not in {"arrow", "t-bar", "tbar", "bar", "circle", "dot", "question", "diamond"}:
+        raise ValueError(f"Relation {relation} has unsupported marker: {marker}")
+    return f"url(#marker:{relation}:{marker})"
 
 
 def evidence_label(style: dict[str, Any], level: str) -> str:
@@ -533,17 +669,19 @@ def evidence_label(style: dict[str, Any], level: str) -> str:
 
 def concise_edge_label(edge: dict[str, Any], config: dict[str, Any]) -> str:
     relation = edge["relation"]
-    if relation == "unknown":
-        label = "?"
+    if relation in {"unknown", "uncertain"}:
+        label = "?" if relation == "unknown" else "? (uncertain)"
     else:
         label = str(config.get("abbreviation") or config.get("modification_abbreviation") or relation)
     modifier = edge.get("modifier")
     details: list[str] = []
-    if isinstance(modifier, dict) and relation in {"phosphorylation", "ubiquitination", "acetylation", "modification"}:
+    if isinstance(modifier, dict) and relation in {"phosphorylation", "dephosphorylation", "ubiquitination", "acetylation", "modification", "cleavage"}:
         for key in ("site", "residue", "modifier"):
             value = modifier.get(key)
             if isinstance(value, (str, int, float)) and not isinstance(value, bool) and str(value).strip():
                 details.append(str(value).strip())
+    if isinstance(edge.get("condition"), str) and edge["condition"].strip():
+        details.append(f"if {edge['condition'].strip()}")
     if edge.get("feedback") in {"positive", "negative"}:
         details.append(f"{edge['feedback']} feedback")
     if details:
@@ -571,7 +709,10 @@ def box_boundary(box: dict[str, float], toward_x: float, toward_y: float) -> tup
 
 
 def marker_def(relation: str, config: dict[str, Any]) -> str:
-    marker = str(config.get("marker", "arrow")).lower()
+    marker = str(config.get("marker", "")).lower()
+    marker_reference(relation, config)  # Reject unsupported markers; none has no definition.
+    if marker == "none":
+        return ""
     color = config.get("color", "#333333")
     mid = f"marker:{relation}:{marker}"
     common = {"id": mid, "markerWidth": 12, "markerHeight": 12, "refX": 10, "refY": 6, "orient": "auto", "markerUnits": "strokeWidth", "viewBox": "0 0 12 12"}
@@ -581,8 +722,12 @@ def marker_def(relation: str, config: dict[str, Any]) -> str:
         shape = element("circle", {"cx": 8, "cy": 6, "r": 3.5, "fill": color})
     elif marker == "question":
         shape = element("text", {"x": 5, "y": 10, "font-size": 12, "font-weight": "bold", "fill": color}, "?")
-    else:
+    elif marker == "diamond":
+        shape = element("polygon", {"points": "8,0 12,6 8,12 4,6", "fill": color, "stroke": color, "stroke-width": 1})
+    elif marker == "arrow":
         shape = element("path", {"d": "M 0 0 L 12 6 L 0 12 z", "fill": color})
+    else:  # marker_reference above makes this unreachable; keep failure explicit.
+        raise ValueError(f"Relation {relation} has unsupported marker: {marker}")
     return element("marker", common, shape)
 
 
@@ -607,6 +752,19 @@ def shape_svg(entity: dict[str, Any], box: dict[str, float], config: dict[str, A
     return element("rect", {**attributes, "x": x, "y": y, "width": width, "height": height, "rx": 8 if shape in {"roundrect", "rounded"} else 0})
 
 
+def spanning_vertical_bounds(entity: dict[str, Any], band_boxes: dict[str, dict[str, float]]) -> tuple[float, float]:
+    """Return a rectangle interval that really crosses both side bands and the membrane."""
+    referenced = list(entity["spans"]) + [entity["membrane"]]
+    ordered = sorted((band_boxes[cid] for cid in referenced), key=lambda box: (box["y"], box["height"]))
+    first, last = ordered[0], ordered[-1]
+    overlap = 8.0
+    top = first["y"] + first["height"] - overlap
+    bottom = last["y"] + overlap
+    if bottom <= top:
+        raise ValueError(f"Cannot place membrane-spanning entity {entity['id']} across its declared bands")
+    return top, bottom
+
+
 def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], all_panels: list[dict[str, Any]]) -> tuple[str, dict[str, Any]]:
     canvas = style["canvas"]
     margin = float(canvas["margin"])
@@ -622,13 +780,12 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
     ranks = topology_ranks(ir["entities"], ir["edges"])
     compartment_defs = {c["id"]: c for c in ir["compartments"]}
     ordered_compartments = [c["id"] for c in sorted(ir["compartments"], key=compartment_sort_key)]
-    membrane_compartments = [cid for cid in ordered_compartments if compartment_defs[cid].get("kind") == "membrane"]
     # Semantic kind determines rank; explicit order and then id break ties deterministically.
     band_entities = {compartment: [] for compartment in ordered_compartments}
     for entity in (entity_by_id[eid] for eid in panel["entity_ids"]):
-        band = entity["compartment"]
-        if entity.get("membrane_spanning") is True:
-            band = band if compartment_defs[band].get("kind") == "membrane" else membrane_compartments[0]
+        # A spanning glyph is laid out in its declared membrane band, then its
+        # rectangle is extended into both declared side bands below.
+        band = entity["membrane"] if entity.get("membrane_spanning") is True else entity["compartment"]
         band_entities[band].append(entity)
     for values in band_entities.values():
         values.sort(key=lambda e: (ranks[e["id"]], e["label"], e["id"]))
@@ -636,13 +793,40 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
     for compartment, values in band_entities.items():
         rows = max(1, math.ceil(len(values) / columns))
         needed = rows * entity_height + max(0, rows - 1) * row_gap + 48
-        band_heights[compartment] = max(float(canvas["band_height"]), needed)
+        if compartment_defs[compartment].get("kind") == "membrane":
+            # One spanning row uses a narrow, readable membrane. Extra rows and
+            # ordinary membrane-resident glyphs still receive enough vertical room.
+            narrow = float(canvas["membrane_band_height"])
+            only_one_spanning_row = rows == 1 and all(entity.get("membrane_spanning") is True for entity in values)
+            needed = narrow if only_one_spanning_row else needed
+            band_heights[compartment] = max(narrow, needed)
+        else:
+            band_heights[compartment] = max(float(canvas["band_height"]), needed)
     used_relations = sorted({edge_by_id[eid]["relation"] for eid in panel["edges"]})
     used_kinds = sorted({entity_by_id[eid]["kind"] for eid in panel["entity_ids"]})
     used_mappings = [normalized_mapping(m) for m in ir["data_mappings"] if m["entity_id"] in selected]
-    used_evidence = sorted({edge_by_id[eid].get("evidence", "direct") for eid in panel["edges"]}, key=lambda level: ({"direct": 0, "indirect": 1, "uncertain": 2}[level], level))
-    legend_height = 100 + len(used_kinds) * 36 + len(used_relations) * 100 + len(used_evidence) * 70 + sum(230 + len(json_attr(m.get("range"))) * 0.8 for m in used_mappings)
-    height = max(margin * 2 + sum(band_heights.values()), legend_height + margin * 2, 300)
+    used_evidence = sorted({evidence_level(edge_by_id[eid]) for eid in panel["edges"]}, key=lambda level: ({"direct": 0, "indirect": 1, "uncertain": 2}[level], level))
+    # Estimate the actual wrapped legend layout rather than reserving a fixed
+    # 100/70/230 px per item, which previously created a large blank canvas tail.
+    legend_height = margin + 52 + len(used_kinds) * 36
+    for relation in used_relations:
+        config = relation_style(style, relation, "direct")
+        evidence_used = sorted({evidence_level(edge_by_id[eid]) for eid in panel["edges"] if edge_by_id[eid]["relation"] == relation})
+        label = f"{config.get('label', relation)} [{', '.join(evidence_used)}]"
+        label_lines = len(wrap_preserving(label, (legend_width - 86) / 12))
+        legend_height += max(48, 18 + label_lines * 15)
+    for level in used_evidence:
+        evidence_lines = len(wrap_preserving(evidence_label(style, level), (legend_width - 86) / 12))
+        legend_height += max(42, 18 + evidence_lines * 15)
+    for mapping in sorted(used_mappings, key=lambda m: m["id"]):
+        label = mapping.get("legend_label") or f"{mapping['column']} → {mapping['encoding']}"
+        details = f"scale={mapping.get('scale')}; domain={json_attr(mapping.get('domain'))}; range={json_attr(mapping.get('range'))}"
+        if mapping.get("units"):
+            details += f"; units={mapping['units']}"
+        title_lines = len(wrap_preserving(label, (legend_width - 10) / 12))
+        details_lines = len(wrap_preserving(details, (legend_width - 10) / 10))
+        legend_height += 8 + title_lines * 15 + details_lines * 13 + 57
+    height = max(margin * 2 + sum(band_heights.values()), legend_height + margin + 24, 300)
     positions: dict[str, dict[str, float]] = {}
     compartments_svg: list[str] = []
     band_boxes: dict[str, dict[str, float]] = {}
@@ -704,13 +888,18 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
                 box["width"] = max(4.0, float(visual_value))
                 box["height"] = max(4.0, float(visual_value) * entity_height / entity_width)
                 box["x"], box["y"] = old_cx - box["width"] / 2, old_cy - box["height"] / 2
+        if entity.get("membrane_spanning") is True:
+            # Reapply after size mappings so no mapping can collapse a required crossing.
+            box["y"], bottom = spanning_vertical_bounds(entity, band_boxes)
+            box["height"] = bottom - box["y"]
         positions[eid] = box
         mapping_records[eid] = applied
         kind_config = style.get("entity_kinds", {}).get(entity["kind"], {})
         group_attributes = {
             "id": f"entity:{eid}:{entity['kind']}", "class": "entity-glyph", "data-entity-id": eid,
             "data-kind": entity["kind"], "data-compartment": entity["compartment"], "data-confidence": json_attr(entity["confidence"]),
-            "data-source-ref": json_attr(entity["source_ref"]), "data-membrane-spanning": str(entity.get("membrane_spanning") is True).lower(),
+            "data-source-ref": json_attr(entity["source_ref"]), "data-evidence-ref": json_attr(entity.get("evidence_ref")), "data-evidence-refs": json_attr(entity.get("evidence_refs")),
+            "data-membrane-spanning": str(entity.get("membrane_spanning") is True).lower(), "data-spans": json_attr(entity.get("spans")), "data-membrane": entity.get("membrane"),
             "data-topology-rank": ranks[eid], "data-bbox": json_attr(box), "data-mappings": json_attr(applied),
         }
         content = [shape_svg(entity, box, kind_config, visual)]
@@ -723,13 +912,27 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
         entities_svg.append(element("g", group_attributes, "".join(content)))
     defs: list[str] = []
     relation_configs: dict[str, dict[str, Any]] = {}
+    marker_configs: dict[tuple[str, str], dict[str, Any]] = {}
     for relation in used_relations:
-        evidence = next((edge_by_id[eid].get("evidence", "direct") for eid in panel["edges"] if edge_by_id[eid]["relation"] == relation), "direct")
-        config = relation_style(style, relation, evidence)
+        config = relation_style(style, relation, "direct")
         relation_configs[relation] = config
-        defs.append(marker_def(relation, config))
+        marker_configs[(relation, str(config.get("marker", "")).lower())] = config
+    for eid in panel["edges"]:
+        edge = edge_by_id[eid]
+        config = relation_style(style, edge["relation"], evidence_level(edge), edge)
+        marker_configs[(edge["relation"], str(config.get("marker", "")).lower())] = config
+    for (relation, _marker), config in sorted(marker_configs.items()):
+        definition = marker_def(relation, config)
+        if definition:
+            defs.append(definition)
     edges_svg: list[str] = []
     annotations: list[str] = []
+    pair_totals: dict[tuple[str, str], int] = {}
+    for eid in panel["edges"]:
+        edge = edge_by_id[eid]
+        key = (edge["source"], edge["target"])
+        pair_totals[key] = pair_totals.get(key, 0) + 1
+    pair_seen: dict[tuple[str, str], int] = {}
     for edge_index, eid in enumerate(sorted(panel["edges"])):
         edge = edge_by_id[eid]
         source, target = edge["source"], edge["target"]
@@ -742,7 +945,7 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
         else:
             target_cx, target_cy = margin * 2 + plot_width - 10, source_cy + ((edge_index % 5) - 2) * 20
             annotations.append(element("text", {"x": target_cx - 5, "y": target_cy - 10, "text-anchor": "end", "font-size": 11, "class": "external-endpoint", "data-endpoint-ref": target}, esc(f"→ {entity_by_id[target]['label']} (other panel)")))
-        feedback = edge.get("feedback") is not None or (edge["relation"] != "unknown" and target_present and ranks[target] <= ranks[source] and source != target)
+        feedback = edge.get("feedback") is not None or (edge["relation"] not in {"unknown", "uncertain"} and evidence_level(edge) != "uncertain" and target_present and ranks[target] <= ranks[source] and source != target)
         fanout = ((edge_index % 7) - 3) * 9
         label_x, label_y = source_cx, source_cy - 12
         if source == target:
@@ -773,18 +976,31 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
                 path = f"M {sx} {start_y} C {control_1[0]} {control_1[1]}, {control_2[0]} {control_2[1]}, {tx} {ty}"
                 label_x = (sx + 3 * control_1[0] + 3 * control_2[0] + tx) / 8
                 label_y = (start_y + 3 * control_1[1] + 3 * control_2[1] + ty) / 8 - 8
-        config = relation_style(style, edge["relation"], edge.get("evidence", "direct"))
-        marker = str(config.get("marker", "arrow")).lower()
+        pair_key = (source, target)
+        occurrence = pair_seen.get(pair_key, 0)
+        pair_seen[pair_key] = occurrence + 1
+        pair_count = pair_totals[pair_key]
+        if pair_count > 1 and source != target:
+            dx, dy = target_cx - source_cx, target_cy - source_cy
+            length = math.hypot(dx, dy)
+            if length > 1e-9:
+                offset = (occurrence - (pair_count - 1) / 2) * 24
+                label_x += -dy / length * offset
+                label_y += dx / length * offset
+        label_x = min(max(label_x, margin + 20), width - legend_width - 20)
+        label_y = min(max(label_y, margin + 12), height - 30)
+        config = relation_style(style, edge["relation"], evidence_level(edge), edge)
         group_attributes = {
             "id": f"edge:{eid}:{edge['relation']}", "class": "edge-glyph", "data-edge-id": eid,
             "data-source": source, "data-target": target, "data-target-present": str(target_present).lower(),
-            "data-relation": edge["relation"], "data-evidence": edge.get("evidence", "direct"), "data-feedback": edge.get("feedback"),
+            "data-relation": edge["relation"], "data-evidence": evidence_level(edge), "data-directness": evidence_level(edge), "data-condition": edge.get("condition"), "data-feedback": edge.get("feedback"),
             "data-confidence": json_attr(edge["confidence"]), "data-source-ref": json_attr(edge["source_ref"]),
+            "data-evidence-ref": json_attr(edge.get("evidence_ref")), "data-evidence-refs": json_attr(edge.get("evidence_refs")),
         }
         line_attributes = {
             "class": "edge-line", "d": path, "fill": "none", "stroke": config.get("color", "#333333"),
             "stroke-width": config.get("width", 2), "stroke-dasharray": config.get("dash"),
-            "marker-end": f"url(#marker:{edge['relation']}:{marker})", "data-relation-style": json_attr(config),
+            "marker-end": marker_reference(edge["relation"], config), "data-relation-style": json_attr(config),
         }
         label = concise_edge_label(edge, config)
         content = [element("path", line_attributes), element("text", {"class": "edge-label", "x": label_x, "y": label_y, "text-anchor": "middle", "font-size": 12, "fill": config.get("color", "#333333")}, esc(label))]
@@ -800,10 +1016,10 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
         legend_y += 36
     for relation in used_relations:
         config = relation_style(style, relation, "direct")
-        evidence_used = sorted({edge_by_id[eid].get("evidence", "direct") for eid in panel["edges"] if edge_by_id[eid]["relation"] == relation})
-        # The swatch uses direct/solid semantics; per-edge evidence dashes are separately labelled below.
-        marker = str(config.get("marker", "arrow")).lower()
-        line = element("line", {"class": "legend-relation-line", "x1": width - legend_width, "y1": legend_y, "x2": width - legend_width + 62, "y2": legend_y, "stroke": config.get("color"), "stroke-width": config.get("width", 2), "stroke-dasharray": None, "marker-end": f"url(#marker:{relation}:{marker})", "data-relation-style": json_attr({**config, "dash": None})})
+        evidence_used = sorted({evidence_level(edge_by_id[eid]) for eid in panel["edges"] if edge_by_id[eid]["relation"] == relation})
+        # Direct evidence preserves the relation's own solid/dotted/dashed semantics;
+        # indirect/uncertain evidence dashes are independently labelled below.
+        line = element("line", {"class": "legend-relation-line", "x1": width - legend_width, "y1": legend_y, "x2": width - legend_width + 62, "y2": legend_y, "stroke": config.get("color"), "stroke-width": config.get("width", 2), "stroke-dasharray": config.get("relation_dash"), "marker-end": marker_reference(relation, config), "data-relation-style": json_attr({**config, "dash": config.get("relation_dash")})})
         label_text, label_lines = multiline_text(width - legend_width + 76, legend_y + 5, f"{config.get('label', relation)} [{', '.join(evidence_used)}]", (legend_width - 86) / 12, 12, 15)
         legend.append(element("g", {"id": f"legend:relation:{relation}", "class": "legend-relation", "data-relation": relation, "data-evidence": json_attr(evidence_used)}, line + label_text))
         legend_y += max(48, 18 + label_lines * 15)
@@ -843,15 +1059,15 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
                 content.append(element("text", {"class": "legend-data-tick", "data-value": tick_text, "x": tick_x, "y": swatch_y + 27, "font-size": 9, "text-anchor": "middle"}, esc(tick_text)))
         legend.append(element("g", {"id": f"legend:data:{mapping['id']}", "class": "legend-data", "data-mapping-id": mapping["id"], "data-entity-id": mapping["entity_id"], "data-encoding": mapping["encoding"], "data-source-encoding": mapping.get("source_encoding"), "data-column": mapping["column"], "data-domain": json_attr(mapping.get("domain")), "data-range": json_attr(mapping.get("range")), "data-resolved-stops": json_attr(resolved_stops), "data-scale": mapping.get("scale"), "data-units": mapping.get("units")}, "".join(content)))
         legend_y = swatch_y + 52
-    evidence_items = sorted({edge_by_id[eid].get("evidence", "direct") for eid in panel["edges"]})
+    evidence_items = sorted({evidence_level(edge_by_id[eid]) for eid in panel["edges"]})
     annotations.extend(element("text", {"x": margin, "y": height - 12, "font-size": 10, "class": "evidence-note"}, esc(f"Evidence line styles: {', '.join(evidence_items) or 'none'}; source references and confidence are embedded in metadata and data attributes.")) for _ in [0])
     metadata = {
-        "case_id": ir["case_id"], "title": ir["title"], "species": ir["species"], "generator": {"name": "render.py", "version": VERSION},
+        "case_id": ir["case_id"], "title": ir["title"], "species": ir["species"], "branch": ir.get("branch", "mechanism"), "generator": {"name": "render.py", "version": VERSION},
         "panel": {"id": panel["id"], "title": panel["title"], "entity_ids": panel["entity_ids"], "edge_ids": panel["edges"]},
-        "sources": ir["sources"],
-        "entities": [{"id": e["id"], "source_ref": e["source_ref"], "confidence": e["confidence"], "uncertainty": e.get("uncertainty")} for e in ir["entities"] if e["id"] in selected],
-        "edges": [{"id": e["id"], "source_ref": e["source_ref"], "confidence": e["confidence"]} for e in ir["edges"] if e["id"] in panel["edges"]],
-        "data_mappings": [{"id": m["id"], "source_ref": m["source_ref"]} for m in used_mappings],
+        "sources": ir["sources"], "evidence_ledger": ir.get("evidence_ledger", []),
+        "entities": [{"id": e["id"], "source_ref": e["source_ref"], "evidence_ref": e.get("evidence_ref"), "evidence_refs": e.get("evidence_refs"), "confidence": e["confidence"], "uncertainty": e.get("uncertainty"), "membrane_spanning": e.get("membrane_spanning", False), "spans": e.get("spans"), "membrane": e.get("membrane")} for e in ir["entities"] if e["id"] in selected],
+        "edges": [{"id": e["id"], "source_ref": e["source_ref"], "evidence_ref": e.get("evidence_ref"), "evidence_refs": e.get("evidence_refs"), "confidence": e["confidence"], "condition": e.get("condition"), "evidence": evidence_level(e)} for e in ir["edges"] if e["id"] in panel["edges"]],
+        "data_mappings": [{"id": m["id"], "source_ref": m["source_ref"], "evidence_ref": m.get("evidence_ref"), "evidence_refs": m.get("evidence_refs")} for m in used_mappings],
     }
     background = element("rect", {"id": "canvas:background", "x": 0, "y": 0, "width": width, "height": height, "fill": style["colors"].get("background", "#FFFFFF")})
     layers = [
@@ -907,6 +1123,10 @@ def main() -> int:
         if not isinstance(loaded_style, dict):
             raise ValueError("Style must be a JSON object")
         style = merge(DEFAULT_STYLE, loaded_style)
+        if set(style.get("relations", {})) != RELATIONS:
+            raise ValueError(f"Style relations must exactly cover canonical types: {sorted(RELATIONS)}")
+        if not EVIDENCE_LEVELS.issubset(style.get("evidence", {})):
+            raise ValueError("Style evidence must define direct, indirect, and uncertain dashes")
         if args.template:
             template = load_json(Path(args.template))
             if not isinstance(template, dict):
@@ -934,7 +1154,7 @@ def main() -> int:
             "status": "success", "generator": {"name": "render.py", "version": VERSION}, "case_id": ir["case_id"],
             "mode": "single" if len(panels) == 1 else "panels", "files": files, "panels": panel_records,
             "canvas": style["canvas"], "dimensions": [{"filename": p["filename"], "width": p["width"], "height": p["height"]} for p in panel_records],
-            "layout": {"compartment_order": "kind rank extracellular/membrane/cytoplasm/nucleus/organelle/tissue/other/unknown, then explicit order, then id", "topology": "deterministic Kahn ranks; feedback edges excluded from ranking", "branch_fanout": "stable edge-ID ordering with deterministic offsets", "feedback": "cubic return curves", "edge_anchors": "shape bounding-box boundaries; self loops use top-edge anchors"},
+            "layout": {"compartment_order": "kind rank extracellular/membrane/cytoplasm/nucleus/organelle/tissue/other/unknown, then explicit order, then id", "topology": "deterministic Kahn ranks; feedback, unknown/uncertain relations, and uncertain-evidence edges excluded from ranking", "branch_fanout": "stable edge-ID ordering with deterministic offsets", "feedback": "cubic return curves", "edge_anchors": "shape bounding-box boundaries; self loops use top-edge anchors"},
             "limitations": ["Data encodings shape and label are explicitly rejected as unimplemented; no arbitrary source-SVG template rendering is supported."],
             "export_relevant": {"svg_units": "CSS pixels", "viewBox": True, "raster_images": False, "recommended_dpi": 300, "font_stack": style["fonts"]["stack"]},
             "style_sha256": sha256(Path(args.style)), "ir_sha256": sha256(Path(args.ir)), "warnings": warnings, "errors": [],

@@ -1,0 +1,23 @@
+{
+  "schema_version": "1",
+  "kind": "generic_skeleton_only",
+  "note": "These sixteen generic criteria are a fallback interface, not a scientific answer. Actual case-attached rubric/own16rubric items take precedence. Scientific items require an evidence-citing review; export success never proves scientific correctness.",
+  "items": [
+    {"id": "R01", "item": "Actual case, task, materials, and source versions are inventoried with hashes.", "review_required": true, "machine_check": "workorder"},
+    {"id": "R02", "item": "Every requested biological entity is present and linked to evidence.", "review_required": true},
+    {"id": "R03", "item": "Gene/protein, complex/family, aliases, species, and naming roles are distinguished.", "review_required": true},
+    {"id": "R04", "item": "Compartments, membrane association, and membrane-spanning claims match the materials.", "review_required": true},
+    {"id": "R05", "item": "Interaction and modification types are semantically correct and evidence-bound.", "review_required": true},
+    {"id": "R06", "item": "Pathway directions, branches, and feedback polarity match the materials.", "review_required": true},
+    {"id": "R07", "item": "Transport states and from/to compartments are represented without unsupported inference.", "review_required": true},
+    {"id": "R08", "item": "All requested panels, reference-figure constraints, and edit items are addressed.", "review_required": true, "machine_check": "workorder"},
+    {"id": "R09", "item": "Actual input data columns, units, rows, and requested values are used without fabrication.", "review_required": true},
+    {"id": "R10", "item": "Visual encodings, scales, domains, ranges, and legends agree with data and style.", "review_required": true, "machine_check": "validation"},
+    {"id": "R11", "item": "Requested target language, dimensions, formats, and deliverable names are satisfied.", "review_required": true, "machine_check": "workorder"},
+    {"id": "R12", "item": "Editable SVG retains live text, stable identifiers, and requested layers or source bytes.", "review_required": true, "machine_check": "validation"},
+    {"id": "R13", "item": "Each requested PNG/PDF export exists, opens, and has the required resolution/vector evidence.", "review_required": false, "machine_check": "export"},
+    {"id": "R14", "item": "Independent validation completed and reported no failed checks.", "review_required": false, "machine_check": "validation"},
+    {"id": "R15", "item": "Element-to-evidence content map and source locators support independent traceability.", "review_required": true},
+    {"id": "R16", "item": "Scientific readback, uncertainty, exceptions, and change records are complete and honest.", "review_required": true, "machine_check": "readback"}
+  ]
+}
