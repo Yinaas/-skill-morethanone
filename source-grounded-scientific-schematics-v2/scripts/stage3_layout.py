@@ -482,7 +482,7 @@ def existing_svg_layout(figure: dict[str, Any], spec: dict[str, Any]) -> dict[st
             "base_svg": figure["base_svg"], "edits": figure["edits"], "base_mapping": figure["base_mapping"],
             "width": width, "height": height, "width_mm": width / PX_PER_MM, "height_mm": height / PX_PER_MM,
             "nodes": [], "edges": [], "labels": [{"text": edit["text"], "source": edit["source"]}
-                                                  for edit in figure["edits"]],
+                                                  for edit in figure["edits"] if edit.get("edit_kind", "text") == "text"],
             "legend": [], "marks": [], "axis_shapes": [], "issues": [],
             "overlap_detected": False, "overflow_detected": False}
 

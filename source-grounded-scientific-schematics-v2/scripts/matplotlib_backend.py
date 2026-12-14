@@ -22,7 +22,9 @@ def render_existing_svg(layout: dict, spec: dict, target: Path, fmt: str,
     import matplotlib
     matplotlib.rcParams["pdf.fonttype"] = 42
     root = ET.parse(INPUT / layout["base_svg"]).getroot()
-    edits = {item["target_id"]: item["text"] for item in layout.get("edits", [])}
+    edits = {item["target_id"]: item["text"] for item in layout.get("edits", []) if item.get("edit_kind", "text") == "text"}
+    style_edits = {item["target_id"]: item["style"] for item in layout.get("edits", []) if item.get("edit_kind") == "style"}
+    relation_edits = {item["target_id"]: item["new_type"] for item in layout.get("edits", []) if item.get("edit_kind") == "relation"}
     size = (width_px / dpi, height_px / dpi) if fmt == "png" else (layout["width_mm"] / 25.4, layout["height_mm"] / 25.4)
     fig = plt.figure(figsize=size)
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, layout["width"]); ax.set_ylim(layout["height"], 0); ax.axis("off")
@@ -33,6 +35,8 @@ def render_existing_svg(layout: dict, spec: dict, target: Path, fmt: str,
             raise ValueError("Matplotlib edit fallback cannot verify general SVG transforms")
         style = dict(item.split(":", 1) for item in element.attrib.get("style", "").split(";") if ":" in item)
         def attr(name, default=None):
+            if name in style_edits.get(element.attrib.get("id"), {}):
+                return str(style_edits[element.attrib["id"]][name])
             return element.attrib.get(name, style.get(name, default))
         if element.tag.endswith("}rect"):
             ax.add_patch(plt.Rectangle((float(attr("x", 0)), float(attr("y", 0))), float(attr("width", 0)), float(attr("height", 0)),
@@ -54,6 +58,16 @@ def render_existing_svg(layout: dict, spec: dict, target: Path, fmt: str,
                     points.append((float(tokens[index]), float(tokens[index + 1]))); index += 2
                 ax.plot([p[0] for p in points], [p[1] for p in points], color=attr("stroke", "#4A5560"),
                         linewidth=float(attr("stroke-width", 0.75)) * scale_pt, linestyle="--" if attr("stroke-dasharray") else "-")
+                relation_type = relation_edits.get(element.attrib.get("id"), attr("data-relation-type"))
+                if relation_type in {"activation", "upstream", "sequence", "inhibition"} and len(points) >= 2:
+                    dx, dy = points[-1][0] - points[-2][0], points[-1][1] - points[-2][1]
+                    length = max(1e-6, math.hypot(dx, dy)); ux, uy = dx / length, dy / length
+                    px, py = -uy * 5, ux * 5; tip = points[-1]
+                    if relation_type == "inhibition":
+                        ax.plot([tip[0] - px, tip[0] + px], [tip[1] - py, tip[1] + py], color=attr("stroke", "#4A5560"), linewidth=0.9)
+                    else:
+                        base = (tip[0] - ux * 10, tip[1] - uy * 10)
+                        ax.fill([tip[0], base[0] + px, base[0] - px], [tip[1], base[1] + py, base[1] - py], color=attr("stroke", "#4A5560"))
         elif element.tag.endswith("}text"):
             text = edits.get(element.attrib.get("id"), "".join(element.itertext()))
             if not text.strip():

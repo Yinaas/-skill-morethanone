@@ -22,6 +22,24 @@ def run_stage(script: str, logger: RunLogger) -> None:
         raise RuntimeError(f"{script} failed with exit {result.returncode}: {result.stderr[-1000:]}")
 
 
+def compile_edit(edit: dict, glyph: dict) -> dict:
+    compiled = {"target_id": edit["target_id"], "source": edit.get("source", edit.get("evidence", {}))}
+    if edit.get("style") or edit.get("new_style"):
+        compiled.update({"edit_kind": "style", "style": edit.get("style", edit.get("new_style")),
+                         "old_style": edit.get("old_style", {})})
+    elif edit.get("new_polarity"):
+        polarity = edit["new_polarity"]
+        if polarity not in glyph["polarities"]:
+            raise ValueError(f"unsupported edit polarity: {polarity}")
+        compiled.update({"edit_kind": "relation", "new_polarity": polarity,
+                         "new_type": glyph["polarities"][polarity]["legacy_type"],
+                         "old_type": edit.get("old_type")})
+    else:
+        compiled.update({"edit_kind": "text", "old_text": edit.get("old_text"),
+                         "text": edit.get("new_text", edit.get("text"))})
+    return compiled
+
+
 def main() -> int:
     started = time.monotonic()
     logger = RunLogger(STAGE)
@@ -64,9 +82,7 @@ def main() -> int:
     elif route == "C":
         figure["kind"] = figure.get("kind", "mechanism")
         figure["base_svg"] = figure.get("base_svg", read_json(WORK / "route.json")["svg_sources"][0])
-        figure["edits"] = [{"target_id": edit["target_id"], "old_text": edit.get("old_text"),
-                            "text": edit.get("new_text", edit.get("text")), "source": edit.get("source", edit.get("evidence", {}))}
-                           for edit in extraction.get("edits", [])]
+        figure["edits"] = [compile_edit(edit, glyph) for edit in extraction.get("edits", [])]
         figure["base_mapping"] = extraction.get("base_mapping", [])
     else:
         figure["kind"] = figure.get("kind", "mechanism")

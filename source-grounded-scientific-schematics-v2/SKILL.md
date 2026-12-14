@@ -59,7 +59,7 @@ Route B record:
 {"id":"series1","type":"data_series","name":"value","attributes":{"data_file":"data.csv","x":"condition","y":"value","series":"group","unit":"dimensionless","chart_type":"bar"},"evidence":{"id":"c1","file":"data.csv","page":1,"cell":"C1","quote":"value"},"confidence":1.0}
 ```
 
-Also supply sourced `figure.x_label` and `figure.y_label`. Route C supplies `figure.base_svg`, top-level `edits[{target_id,old_text,new_text,evidence}]` and `base_mapping`; targets must be true `<text>` nodes. Every base-mapped SVG text must occur in its cited source quote.
+Also supply sourced `figure.x_label` and `figure.y_label`. Route C supplies `figure.base_svg`, top-level `edits` and `base_mapping`. Text edits use `{target_id,old_text,new_text,evidence}` and must target true `<text>` nodes. Style edits use `{target_id,old_style,new_style,evidence}` with non-geometric properties only. Relation edits use `{target_id,old_type,new_polarity,evidence}` and support activation/inhibition/binding/upstream glyph changes without moving geometry. Every base-mapped SVG text must occur in its cited source quote.
 
 ## Seven executable steps
 

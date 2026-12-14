@@ -263,9 +263,28 @@ def main() -> int:
             for edit_index, edit in enumerate(figure.get("edits", []), 1):
                 if not edit.get("target_id"):
                     raise ValueError("each edit requires target_id")
+                kind_of_edit = edit.get("edit_kind", "text")
+                if kind_of_edit != "text":
+                    source = dict(edit.get("source", {}))
+                    verified, reason = verify_source(source, index)
+                    if not verified or edit["target_id"] not in base_elements:
+                        uncertainties.append({"element": edit["target_id"], "reason": reason if not verified else "edit target absent", "severity": "high"})
+                        continue
+                    source["id"] = source_id(source)
+                    if kind_of_edit == "style":
+                        forbidden = {"x", "y", "x1", "x2", "y1", "y2", "width", "height", "d", "points", "cx", "cy", "r"}
+                        if not isinstance(edit.get("style"), dict) or forbidden.intersection(edit["style"]):
+                            raise ValueError("style edits must be a nonempty non-geometric property mapping")
+                    elif kind_of_edit == "relation":
+                        if edit.get("new_type") not in {"activation", "inhibition", "binding", "upstream"}:
+                            raise ValueError("relation edit supports activation/inhibition/binding/upstream without rebuilding labels or clusters")
+                    else:
+                        raise ValueError(f"unsupported edit_kind {kind_of_edit}")
+                    edits.append({**edit, "source": source, "verified": True})
+                    continue
                 sourced = sourced_text(edit, index, f"{figure['id']}_edit_{edit_index}", uncertainties)
                 if sourced:
-                    edits.append({"target_id": edit["target_id"], "old_text": edit.get("old_text"), **sourced})
+                    edits.append({"target_id": edit["target_id"], "edit_kind": "text", "old_text": edit.get("old_text"), **sourced})
             if not edits:
                 raise ValueError("edit mode requires at least one source-grounded text edit")
             figure["edits"] = edits

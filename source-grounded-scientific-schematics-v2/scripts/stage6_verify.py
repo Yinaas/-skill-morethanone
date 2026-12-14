@@ -124,6 +124,15 @@ def change_log(spec: dict[str, Any], materials: dict[str, Any], redraws: list[di
                   f"- Export preset: `{spec['preset']}`; requested font: `{spec['font_requested']}`; used font: `{spec['font_family']}`.",
                   "- Layout, rendering, exports, and checks were executed by deterministic scripts without model calls.",
                   "- Relation glyphs follow `references/relation_vocabulary.json`; contains is nested and inhibition uses a T bar."])
+    for figure in spec["figures"]:
+        for edit in figure.get("edits", []):
+            kind = edit.get("edit_kind", "text")
+            if kind == "text":
+                lines.append(f"- Edit `{edit['target_id']}` text: `{edit.get('old_text', '')}` → `{edit['text']}`; source `{edit['source'].get('quote', '')}`.")
+            elif kind == "style":
+                lines.append(f"- Edit `{edit['target_id']}` style only: `{edit['style']}`; IDs and coordinates retained; source `{edit['source'].get('quote', '')}`.")
+            elif kind == "relation":
+                lines.append(f"- Edit `{edit['target_id']}` relation: `{edit.get('old_type', '')}` → `{edit['new_type']}`; geometry retained; source `{edit['source'].get('quote', '')}`.")
     conflicts_path = WORK / "conflicts.json"
     conflicts = read_json(conflicts_path) if conflicts_path.is_file() else []
     for conflict in conflicts:

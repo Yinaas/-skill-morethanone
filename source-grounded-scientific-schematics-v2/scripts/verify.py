@@ -63,10 +63,12 @@ def mechanical_checks() -> list[dict]:
         root = ET.fromstring(svg)
         texts = [normalize_space("".join(node.itertext())) for node in root.iter() if node.tag.endswith("}text")]
         joined = "\n".join(texts).casefold()
+        compact_joined = re.sub(r"\s+", "", joined)
         if route == "A":
             for identifier, name in expected_entities.items():
-                if name.casefold() not in joined:
+                if re.sub(r"\s+", "", name.casefold()) not in compact_joined:
                     issues.append(issue("entity_not_rendered", f"{identifier}: {name}", True, figure["id"]))
+            expected_compact = {re.sub(r"\s+", "", name.casefold()) for name in expected_entities.values()}
             for element in root.iter():
                 if "entity" not in element.attrib.get("class", "").split():
                     continue
@@ -74,6 +76,9 @@ def mechanical_checks() -> list[dict]:
                 mapping = mappings.get(identifier)
                 if not mapping or mapping.get("figure_id") != figure["id"]:
                     issues.append(issue("rendered_entity_without_mapping", identifier or "missing ID", True, figure["id"]))
+                actual_name = re.sub(r"\s+", "", "".join(element.itertext()).casefold())
+                if actual_name not in expected_compact:
+                    issues.append(issue("rendered_entity_not_in_extraction", f"{identifier}: {actual_name}", True, figure["id"]))
         for edge in layout.get("edges", []):
             elements = [element for element in root.iter() if element.attrib.get("data-relation-id") == edge["relation_id"]]
             if not elements:
@@ -94,6 +99,23 @@ def mechanical_checks() -> list[dict]:
                 reverse = distance_to_center(edge["points"][0], nodes[edge["target"]]) + distance_to_center(edge["points"][-1], nodes[edge["source"]])
                 if forward > reverse:
                     issues.append(issue("reversed_relation_direction", edge["relation_id"], True, figure["id"]))
+        if route == "C":
+            for edit in layout.get("edits", []):
+                target = next((element for element in root.iter() if element.attrib.get("id") == edit["target_id"]), None)
+                if target is None:
+                    issues.append(issue("edit_target_missing", edit["target_id"], False, figure["id"]))
+                    continue
+                if edit.get("edit_kind") == "relation":
+                    expected_marker = "none" if edit["new_type"] == "binding" else "tee" if edit["new_type"] == "inhibition" else "arrow"
+                    actual_marker = target.attrib.get("marker-end", "none").rsplit("#", 1)[-1].rstrip(")")
+                    if target.attrib.get("data-relation-type") != edit["new_type"] or actual_marker != expected_marker:
+                        issues.append(issue("edited_relation_glyph", edit["target_id"], True, figure["id"]))
+                elif edit.get("edit_kind") == "style":
+                    for prop, value in edit["style"].items():
+                        if target.attrib.get(prop) != str(value) and f"{prop}:{value}" not in target.attrib.get("style", ""):
+                            issues.append(issue("edited_style_mismatch", f"{edit['target_id']}:{prop}", True, figure["id"]))
+                elif normalize_space("".join(target.itertext())) != normalize_space(edit["text"]):
+                    issues.append(issue("edited_text_mismatch", edit["target_id"], True, figure["id"]))
         sizes = font_sizes(svg, root, layout)
         if sizes and min(sizes) + 0.05 < spec["min_font_pt"]:
             issues.append(issue("font_below_minimum", f"minimum={min(sizes):.3f}pt", True, figure["id"]))

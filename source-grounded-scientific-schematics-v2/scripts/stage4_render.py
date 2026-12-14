@@ -197,6 +197,40 @@ def render_existing_svg(spec: dict[str, Any], layout: dict[str, Any]) -> tuple[s
         target = elements.get(edit["target_id"])
         if target is None:
             raise ValueError(f"edit target_id absent from base SVG: {edit['target_id']}")
+        kind_of_edit = edit.get("edit_kind", "text")
+        if kind_of_edit == "style":
+            inline = dict(item.split(":", 1) for item in target.attrib.get("style", "").split(";") if ":" in item)
+            for prop, old_value in edit.get("old_style", {}).items():
+                current = inline.get(prop, target.attrib.get(prop))
+                if current != str(old_value):
+                    raise ValueError(f"style old value mismatch for {edit['target_id']}:{prop}: {current!r}")
+            for prop, value in edit["style"].items():
+                inline[prop] = str(value)
+                target.attrib[prop] = str(value)
+            if inline:
+                target.attrib["style"] = ";".join(f"{prop}:{value}" for prop, value in sorted(inline.items()))
+            target.attrib.update({key: str(value) for key, value in source_attributes(edit["source"]).items()})
+            mappings.append({"element_id": edit["target_id"], "element_type": "style", "figure_id": layout["id"],
+                             "source": edit["source"], "confidence": 1.0, "verified": True})
+            continue
+        if kind_of_edit == "relation":
+            current_type = target.attrib.get("data-relation-type")
+            if not current_type or not (target.tag.endswith("}path") or target.tag.endswith("}g")):
+                raise ValueError("relation edit target must be an SVG path/group with data-relation-type")
+            if edit.get("old_type") and current_type != edit["old_type"]:
+                raise ValueError(f"relation old_type mismatch: {current_type!r}")
+            new_type = edit["new_type"]
+            target.attrib["data-relation-type"] = new_type
+            classes = [item for item in target.attrib.get("class", "").split() if item != current_type]
+            target.attrib["class"] = " ".join(classes + [new_type])
+            if new_type == "binding":
+                target.attrib.pop("marker-end", None)
+            else:
+                target.attrib["marker-end"] = "url(#tee)" if new_type == "inhibition" else "url(#arrow)"
+            target.attrib.update({key: str(value) for key, value in source_attributes(edit["source"]).items()})
+            mappings.append({"element_id": edit["target_id"], "element_type": "relation", "figure_id": layout["id"],
+                             "source": edit["source"], "confidence": 1.0, "verified": True})
+            continue
         if not target.tag.endswith("}text"):
             raise ValueError(f"edit target must be a true SVG <text> element: {edit['target_id']}")
         current_text = normalize_space("".join(target.itertext()))
