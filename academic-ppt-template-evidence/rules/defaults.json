@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "text": {
+    "font_steps_pt": [32, 30, 28, 26, 24, 22, 20, 18, 16, 14],
+    "body_min_pt": 14,
+    "title_min_pt": 22,
+    "default_body_pt": 22,
+    "default_title_pt": 30,
+    "line_spacing": 1.15,
+    "paragraph_space_after_pt": 6,
+    "max_bullets": 5,
+    "max_bullet_chars": 180,
+    "max_claim_chars": 150,
+    "measurement_safety": 1.06,
+    "box_padding_in": 0.08,
+    "allow_split": true,
+    "allow_clause_ellipsis": true
+  },
+  "figures": {
+    "raster_dpi": 240,
+    "minimum_dpi": 200,
+    "minimum_source_width_px": 600,
+    "minimum_axis_text_height_px": 10,
+    "preview_dpi": 130,
+    "max_crop_height_page_fraction": 0.68,
+    "caption_gap_pt": 8,
+    "lock_aspect_ratio": true,
+    "vector_extensions": [".emf", ".svg"],
+    "raster_extensions": [".png"]
+  },
+  "render": {
+    "max_iterations": 2,
+    "blank_foreground_fraction": 0.001,
+    "blank_stddev": 2.0,
+    "edge_band_px": 3,
+    "edge_ink_fraction": 0.08,
+    "image_region_stddev": 1.0,
+    "timeout_seconds": 180
+  },
+  "evidence": {
+    "quote_max_chars": 360,
+    "maximum_slide_numeric_mismatches": 0,
+    "accepted_number_equivalence": "decimal normalization only; never approximate factual values"
+  },
+  "layout_mapping": {
+    "cover": ["title", "cover", "标题"],
+    "outline": ["content", "agenda", "section", "内容"],
+    "background": ["content", "text", "正文"],
+    "method": ["content", "two", "comparison", "正文"],
+    "results_figure": ["picture", "content", "caption", "图片"],
+    "results_table": ["content", "table", "正文"],
+    "limitations": ["content", "text", "正文"],
+    "conclusion": ["content", "summary", "正文"],
+    "qa": ["blank", "title", "section", "结束"]
+  },
+  "font_fallbacks": {
+    "Arial": "Liberation Sans",
+    "Calibri": "Carlito",
+    "Cambria": "Caladea",
+    "Times New Roman": "Liberation Serif",
+    "SimSun": "Noto Serif CJK SC",
+    "Microsoft YaHei": "Noto Sans CJK SC",
+    "SimHei": "Noto Sans CJK SC"
+  }
+}
