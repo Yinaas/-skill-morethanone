@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source-grounded academic slide plan",
+  "type": "object",
+  "required": ["slides"],
+  "properties": {
+    "slides": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["role", "assertion", "bullets", "notes", "evidence", "figures"],
+        "properties": {
+          "id": {"type": "string"},
+          "role": {"type": "string", "description": "overview/problem/method/result/limitations/conclusion or a paper-appropriate equivalent."},
+          "assertion": {"type": "string", "description": "One source-supported conclusion, not a topic label."},
+          "bullets": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "required": ["text", "evidence"],
+              "properties": {
+                "text": {"type": "string"},
+                "evidence": {"$ref": "#/$defs/evidenceList"}
+              }
+            }
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "mode", "caption"],
+              "properties": {
+                "id": {"type": "string"},
+                "mode": {"enum": ["original", "redraw", "missing"]},
+                "caption": {"type": "string", "description": "Verbatim caption excerpt from paper.json."},
+                "bbox": {"description": "Optional [x0,y0,x1,y1] PDF points, or object with normalized:true."},
+                "chart_spec": {"type": "object", "description": "Required for redraw; see extract_figures.py docstring."}
+              }
+            }
+          },
+          "notes": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+          "evidence": {"$ref": "#/$defs/evidenceList"},
+          "symbols": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "evidenceList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["page", "quote"],
+        "properties": {
+          "page": {"type": "integer", "minimum": 1},
+          "section": {"type": ["string", "null"]},
+          "paragraph_id": {"type": ["string", "null"]},
+          "figure": {"type": ["string", "null"]},
+          "table": {"type": ["string", "null"]},
+          "quote": {"type": "string", "description": "Verbatim whitespace-normalized substring of the source PDF text."}
+        }
+      }
+    }
+  }
+}

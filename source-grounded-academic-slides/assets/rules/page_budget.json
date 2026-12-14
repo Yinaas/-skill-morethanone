@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "defaults": {
+    "slide_limit": "Always read task_spec.json; never use this file to override a case constraint.",
+    "max_bullets_per_slide": 5,
+    "max_bullet_characters": 180,
+    "max_title_characters": 110,
+    "max_figures_without_extra_review": 2,
+    "repair_rounds": 3
+  },
+  "narrative_priority_high_to_low": [
+    "research_question_and_main_claim",
+    "primary_result_and_direct_source_figure",
+    "method_needed_to_interpret_primary_result",
+    "limitations_and_conclusion",
+    "secondary_result",
+    "implementation_detail"
+  ],
+  "overflow_repair_order": [
+    "Move supporting detail into native speaker notes with its evidence locator.",
+    "Compress wording without changing numbers, symbols, polarity, or claim strength.",
+    "Split a slide only if the hard slide limit still permits it.",
+    "Merge lower-priority pages according to narrative_priority_high_to_low.",
+    "Record unresolved overflow instead of reducing font size indefinitely."
+  ],
+  "capacity_estimation": {
+    "cjk_em_width": 1.0,
+    "latin_lowercase_em_width": 0.54,
+    "latin_uppercase_em_width": 0.65,
+    "space_em_width": 0.3,
+    "warning_height_ratio": 0.85,
+    "note": "Static estimates are screening only; real PDF/PNG rendering and page inspection remain required."
+  }
+}
