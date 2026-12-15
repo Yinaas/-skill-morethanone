@@ -19,15 +19,15 @@
     "change_records"
   ],
   "properties": {
+    "ir_version": { "type": "string", "default": "3.0" },
     "branch": { "type": "string", "const": "mechanism", "default": "mechanism" },
     "case_id": { "type": "string", "minLength": 1 },
     "title": { "type": "string", "minLength": 1 },
     "species": {
-      "type": "array",
-      "items": { "type": "string", "minLength": 1 },
-      "uniqueItems": true,
-      "description": "材料明确的物种名称或 taxon；未说明时使用 unspecified，不得推定。"
+      "type": ["array", "object", "string"],
+      "description": "V2 可保留名称数组；V3 推荐 {scientific_name, common_name, taxon_id}。未说明时使用 unspecified，不得推定。"
     },
+    "entity_registry": { "type": "object", "description": "可选身份登记报告；无联网查询不隐含已核验。" },
     "compartments": {
       "type": "array",
       "items": { "$ref": "#/$defs/compartment" }
@@ -138,7 +138,7 @@
         "label": { "type": "string", "minLength": 1 },
         "kind": {
           "type": "string",
-          "enum": ["extracellular", "membrane", "cytoplasm", "nucleus", "organelle", "tissue", "other", "unknown"]
+          "enum": ["extracellular", "cytosol", "nucleus", "plasma_membrane", "membrane", "mitochondrion", "mitochondrial_matrix", "intermembrane_space", "inner_mitochondrial_membrane", "outer_mitochondrial_membrane", "endoplasmic_reticulum", "er_lumen", "er_membrane", "golgi", "golgi_lumen", "golgi_membrane", "lysosome", "lysosomal_lumen", "endosome", "endosomal_lumen", "peroxisome", "vacuole", "chloroplast", "cytoplasm", "nucleoplasm", "nuclear_membrane", "vesicle", "vesicle_lumen", "membrane_vesicle", "cell_wall", "organelle", "tissue", "other", "unknown"]
         },
         "parent_id": { "type": ["string", "null"] },
         "order": { "type": "integer", "minimum": 0 },
@@ -162,9 +162,18 @@
       "properties": {
         "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
         "label": { "type": "string", "minLength": 1 },
+        "entity_type": { "type": "string" },
+        "canonical_name": { "type": ["string", "null"] },
+        "original_label": { "type": ["string", "null"] },
+        "species": { "type": ["object", "string", "null"] },
+        "database_id": { "type": ["string", "null"] },
+        "database_source": { "type": ["string", "null"] },
+        "database_version": { "type": ["string", "null"] },
+        "identity_confidence": { "type": ["string", "null"], "enum": ["high", "medium", "low", "unknown", null] },
+        "identity_status": { "type": ["string", "null"], "enum": ["verified", "unverified", "ambiguous", "error", null] },
         "kind": {
           "type": "string",
-          "enum": ["receptor", "kinase", "transcription_factor", "complex", "gene", "protein", "cell_type", "organelle", "small_molecule", "process", "other"]
+          "enum": ["receptor", "kinase", "transcription_factor", "complex", "gene", "protein", "cell_type", "organelle", "small_molecule", "process", "other", "rna", "ion", "family", "isoform", "modified_protein", "cell", "compartment", "dna", "metabolite", "transporter", "lipid", "peptide", "structure", "phenotype", "unknown"]
         },
         "compartment": {
           "type": "string",
@@ -250,7 +259,7 @@
         "target": { "type": "string", "minLength": 1 },
         "relation": {
           "type": "string",
-          "enum": ["activation", "inhibition", "binding", "association", "phosphorylation", "dephosphorylation", "ubiquitination", "acetylation", "modification", "recruitment", "translocation", "transport", "expression", "flow", "cleavage", "unknown", "uncertain"]
+          "enum": ["activation", "inhibition", "binding", "association", "phosphorylation", "dephosphorylation", "ubiquitination", "acetylation", "modification", "recruitment", "translocation", "transport", "expression", "flow", "cleavage", "unknown", "uncertain", "deubiquitination", "deacetylation", "methylation", "demethylation", "sumoylation", "glycosylation", "degradation", "dissociation", "transcriptional_regulation", "translation_regulation", "complex_formation", "secretion", "endocytosis", "feedback_regulation"]
         },
         "source_ref": { "$ref": "#/$defs/sourceRefValue" },
         "evidence_ref": { "type": "string", "minLength": 1 },
@@ -261,6 +270,14 @@
           "items": { "type": "string", "minLength": 1 }
         },
         "confidence": { "$ref": "#/$defs/confidence" },
+        "relation_parent": { "type": ["string", "null"] },
+        "causal": { "type": ["boolean", "null"] },
+        "negated": { "type": "boolean", "default": false },
+        "polarity": { "type": ["string", "null"] },
+        "scope": { "type": ["string", "null"] },
+        "target_scope": { "type": ["string", "null"] },
+        "actor_resolution": { "type": ["string", "null"], "description": "主动/被动句施事解析及原文依据；不得由词序猜测。" },
+        "data": { "type": "object" },
         "condition": { "type": "string", "minLength": 1, "description": "原文支持的条件、语境或前提；不得由渲染器推测。" },
         "modifier": {
           "type": ["object", "null"],
@@ -288,15 +305,19 @@
     "dataMapping": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "entity_id", "column", "encoding", "scale", "domain", "range", "units", "source_ref"],
+      "required": ["id", "column", "encoding", "scale", "domain", "range", "units", "source_ref"],
+      "anyOf": [{"required": ["entity_id"]}, {"required": ["edge_id"]}],
       "properties": {
         "id": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_.:-]+$" },
-        "entity_id": { "type": "string", "minLength": 1 },
+        "entity_id": { "type": ["string", "null"] },
+        "edge_id": { "type": ["string", "null"] },
+        "source_cell": { "type": ["string", "null"] },
+        "source_cells": { "type": "object", "additionalProperties": {"type": "string"} },
         "column": { "type": "string", "minLength": 1 },
         "encoding": {
           "type": "string",
-          "enum": ["fill", "color", "size", "stroke", "stroke_width", "opacity", "shape", "label"],
-          "description": "fill 为填充色，stroke 可为描边颜色或数值线宽；color/stroke_width 为可读别名。实现须在渲染前归一化为明确的视觉通道。"
+          "enum": ["fill", "color", "stroke", "stroke_width", "opacity", "size", "shape", "label", "marker", "line_style", "line", "dash"],
+          "description": "V3 九通道均真实执行：fill/stroke 颜色、stroke_width 宽度、opacity、size、shape、label、marker、line_style。color 兼容为 fill；V2 数值 stroke 兼容为宽度。"
         },
         "scale": { "type": "string", "enum": ["linear", "log", "symlog", "ordinal", "categorical", "identity"] },
         "domain": {
@@ -322,7 +343,7 @@
         },
         "missing_value": {
           "type": "string",
-          "enum": ["neutral", "hatched", "omit_encoding", "unknown"],
+          "enum": ["neutral", "hatched", "omit_encoding", "unknown", "default", "omit", "gray", "hatch", "error"],
           "default": "unknown"
         },
         "legend_label": { "type": "string" }
@@ -361,6 +382,17 @@
         "version": { "type": ["string", "null"] },
         "uri": { "type": ["string", "null"] },
         "content_hash": { "type": ["string", "null"] },
+        "input_file": { "type": "string", "description": "编排层核验后的输入清单相对路径。" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "hash_verified_against": { "type": "string", "enum": ["input-manifest.json"] },
+        "quote_verification": {
+          "type": "object",
+          "required": ["status", "method"],
+          "properties": {
+            "status": { "type": "string", "enum": ["passed", "not_machine_checked_for_binary_source"] },
+            "method": { "type": "string", "minLength": 1 }
+          }
+        },
         "synthetic": { "type": "boolean", "default": false },
         "notes": { "type": ["string", "null"] }
       }

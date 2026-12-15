@@ -1,17 +1,17 @@
-# V2 依赖、环境与版本声明
+# V3 依赖、环境与版本声明
 
 ## 1. 核心要求
 
 - **Python >=3.10** 是兼容要求，不是对当前环境已安装版本的声明。核心 JSON、CSV/TSV、XML、哈希、路径、diff 和子进程处理使用标准库，包括 `json`、`csv`、`xml.etree.ElementTree`、`pathlib`、`hashlib`、`difflib`、`subprocess`。
 - 核心脚本不要求联网、私人目录、作者机器字体路径或未声明服务。路径来自 CLI、实际输入清单或安装后的 Skill 根目录。
-- mechanism/chart schema 使用 JSON Schema draft 2020-12。无 jsonschema 时仍有标准库核心检查，但不能声称完成完整 draft 2020-12 验证。
+- mechanism/chart/science_review schema 使用 JSON Schema draft 2020-12。V3 完整校验与科学审查门禁需要 jsonschema；无该模块时相关阶段 pending/failed，标准库核心检查不能替代完整验证。
 - 资源版本和实际可用性只由当次 preflight/export 记录；本包不虚构依赖版本。完整来源与使用条件见 `RESOURCE_MANIFEST.md`。
 
 ## 2. Python 与系统依赖
 
 | 依赖 | 用途 | 可用性与降级 |
 |---|---|---|
-| `jsonschema` | 可选完整 JSON Schema 校验 | 导入可用时使用支持 draft 2020-12 的实测安装版本；缺失时明确仅做核心校验 |
+| `jsonschema` | V3 完整 JSON Schema 与科学审查门禁 | 使用支持 draft 2020-12 的实测安装版本；缺失时相关验证阻断，不宣称成功 |
 | CairoSVG | SVG→PNG/PDF 后端之一 | 包内兼容要求 **>=2.5**，不是已安装声明；仅在优先工具不存在时发现并调用 |
 | Pillow (`PIL`) | PNG 解码、尺寸一致性、白底合成和非空像素检查 | export 完整验证所需；不可用时像素检查 pending，export 不称完整成功 |
 | openpyxl | XLSX 只读、`data_only=True` 缓存值读取 | chart 的 XLSX 必需；CSV/TSV 不需要。不执行公式，缺依赖时失败/降级 |

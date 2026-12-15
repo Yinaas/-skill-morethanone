@@ -11,23 +11,24 @@ import os
 from pathlib import Path
 import re
 import struct
+import subprocess
 import sys
 from typing import Any
 import xml.etree.ElementTree as ET
 
-VERSION = "1.2.0"
-RELATIONS = {
-    "activation", "inhibition", "binding", "association", "phosphorylation", "dephosphorylation",
-    "ubiquitination", "acetylation", "modification", "recruitment", "translocation", "transport",
-    "expression", "flow", "cleavage", "unknown", "uncertain",
-}
-KINDS = {"receptor", "kinase", "transcription_factor", "complex", "gene", "protein", "cell_type", "organelle", "small_molecule", "process", "other"}
-COMPARTMENT_KINDS = {"extracellular", "membrane", "cytoplasm", "nucleus", "organelle", "tissue", "other", "unknown"}
+from ontology import (COMPARTMENTS, ENCODINGS, ENTITY_TYPES, MEMBRANES, MISSING_ALIASES, MODIFICATION_RELATIONS,
+                      RELATIONS as RELATION_REGISTRY, canonical_encoding, edge_directed,
+                      relation_style as registry_relation_style, schema_validation_errors,
+                      semantic_errors, source_bound_errors)
+from entity_registry import typography as entity_typography, visual_units
+
+VERSION = "3.0.0"
+RELATIONS = set(RELATION_REGISTRY)
+KINDS = set(ENTITY_TYPES)
+COMPARTMENT_KINDS = COMPARTMENTS
 EVIDENCE_LEVELS = {"direct", "indirect", "uncertain"}
 SHA256_HEX = re.compile(r"^[0-9a-fA-F]{64}$")
-MODIFICATION_RELATIONS = {"phosphorylation", "dephosphorylation", "ubiquitination", "acetylation", "modification", "cleavage"}
-ENCODING_ALIASES = {"color": "fill", "stroke_width": "stroke"}
-ENCODINGS = {"fill", "size", "stroke", "opacity"}
+ENCODING_ALIASES = {"color": "fill", "line": "line_style", "dash": "line_style"}
 SCALES = {"linear", "log", "symlog", "ordinal", "categorical", "identity"}
 CONFIDENCE_LEVELS = {"high", "medium", "low", "unknown"}
 DEFAULT_CONTINUOUS_COLORMAP = ["#2166ac", "#f7f7f7", "#b2182b"]
@@ -100,28 +101,14 @@ def evidence_level(edge: dict[str, Any]) -> str:
 
 def expected_relation_style(style: dict[str, Any], edge: dict[str, Any]) -> tuple[dict[str, Any], str, str | None, str | None]:
     relation = edge.get("relation")
-    config = style.get("relations", {}).get(relation)
-    if not isinstance(config, dict):
-        raise ValueError(f"Style does not define relation {relation}")
+    config = registry_relation_style(relation, evidence_level(edge), edge.get("modifier"), style)
     marker = str(config.get("marker", "")).lower()
-    modifier = edge.get("modifier") if isinstance(edge.get("modifier"), dict) else {}
-    if relation == "recruitment" and modifier.get("direction") == "source_to_target":
-        marker = str(config.get("directed_marker", "arrow")).lower()
-    if marker not in {"none", "arrow", "t-bar", "tbar", "bar", "circle", "dot", "question", "diamond"}:
-        raise ValueError(f"Relation {relation} has unsupported marker {marker}")
-    line_kind = config.get("line", "solid")
-    if line_kind not in {"solid", "dotted", "dashed"}:
-        raise ValueError(f"Relation {relation} has unsupported line kind {line_kind}")
-    relation_dash = {"solid": None, "dotted": "1 4", "dashed": "6 4"}[line_kind]
-    level = evidence_level(edge)
-    evidence_dash = style.get("evidence", {}).get(level)
-    dash = evidence_dash if level != "direct" else relation_dash
     marker_url = None if marker == "none" else f"url(#marker:{relation}:{marker})"
-    return config, marker, marker_url, dash
+    return config, marker, marker_url, config.get("dash")
 
 
 def normalized_encoding(value: Any) -> Any:
-    return ENCODING_ALIASES.get(value, value)
+    return canonical_encoding(value)
 
 
 def category_key(value: Any) -> str:
@@ -138,8 +125,8 @@ def normalized_mapping(mapping: dict[str, Any]) -> dict[str, Any]:
     mid = mapping.get("id", "<unknown>")
     raw_encoding = mapping.get("encoding")
     encoding = normalized_encoding(raw_encoding)
-    if encoding in {"shape", "label"}:
-        raise ValueError(f"data mapping {mid}: encoding {encoding!r} is not implemented (documented limitation)")
+    if raw_encoding == "stroke_width" or (raw_encoding == "stroke" and isinstance(mapping.get("range"), list) and mapping.get("range") and all(finite_number(item) for item in mapping["range"])):
+        encoding = "stroke_width"
     if encoding not in ENCODINGS:
         raise ValueError(f"data mapping {mid}: unknown encoding {raw_encoding!r}")
     result["encoding"] = encoding
@@ -157,10 +144,10 @@ def normalized_mapping(mapping: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"data mapping {mid}: categorical range must match domain length")
         if encoding == "fill" and not all(color_stop(value) for value in values_range):
             raise ValueError(f"data mapping {mid}: categorical fill range must contain six-digit hex colors")
-        if encoding in {"size", "opacity"} and not all(finite_number(value) for value in values_range):
+        if encoding in {"size", "opacity", "stroke_width"} and not all(finite_number(value) for value in values_range):
             raise ValueError(f"data mapping {mid}: categorical {encoding} range must contain finite numbers")
-        if encoding == "stroke" and not (all(color_stop(value) for value in values_range) or all(finite_number(value) for value in values_range)):
-            raise ValueError(f"data mapping {mid}: categorical stroke range must be uniformly colors or finite widths")
+        if encoding == "stroke" and not all(color_stop(value) for value in values_range):
+            raise ValueError(f"data mapping {mid}: categorical stroke range must contain colors")
     elif scale == "identity":
         if values_range is not None and (not isinstance(values_range, list) or not values_range):
             raise ValueError(f"data mapping {mid}: identity range, when supplied, must be nonempty")
@@ -177,7 +164,7 @@ def normalized_mapping(mapping: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError(f"data mapping {mid}: continuous fill range must contain six-digit hex colors")
         elif not isinstance(values_range, list) or len(values_range) != 2 or not all(finite_number(value) for value in values_range):
             raise ValueError(f"data mapping {mid}: continuous {encoding} range must contain two finite numbers")
-    if mapping.get("missing_value", "unknown") not in {"neutral", "hatched", "omit_encoding", "unknown"}:
+    if mapping.get("missing_value", "unknown") not in {"neutral", "hatched", "omit_encoding", "unknown", "default", "omit", "gray", "hatch", "error"}:
         raise ValueError(f"data mapping {mid}: invalid missing_value policy")
     return result
 
@@ -328,13 +315,13 @@ def validate_ir(ir: Any, report: Report) -> tuple[dict[str, dict[str, Any]], dic
                     definition = compartment_defs.get(cid)
                     report.check(f"ir.entity.{eid}.span.{cid}.reference", definition is not None, f"Entity {eid} span compartment does not resolve: {cid}")
                     if definition is not None:
-                        report.check(f"ir.entity.{eid}.span.{cid}.kind", definition.get("kind") not in {"membrane", "unknown"}, f"Entity {eid} span {cid} must be a known non-membrane compartment")
+                        report.check(f"ir.entity.{eid}.span.{cid}.kind", definition.get("kind") not in MEMBRANES | {"unknown"}, f"Entity {eid} span {cid} must be a known non-membrane compartment")
         if "membrane" in entity:
             membrane = entity["membrane"]
             definition = compartment_defs.get(membrane) if isinstance(membrane, str) else None
             report.check(f"ir.entity.{eid}.membrane.reference", definition is not None, f"Entity {eid} membrane compartment does not resolve: {membrane}")
             if definition is not None:
-                report.check(f"ir.entity.{eid}.membrane.kind", definition.get("kind") == "membrane", f"Entity {eid} membrane compartment must have kind=membrane")
+                report.check(f"ir.entity.{eid}.membrane.kind", definition.get("kind") in MEMBRANES, f"Entity {eid} membrane compartment must have kind=membrane")
             if spanning and isinstance(entity.get("spans"), list):
                 report.check(f"ir.entity.{eid}.membrane.distinct", membrane not in entity["spans"], f"Entity {eid} membrane must be distinct from its spans")
 
@@ -369,7 +356,7 @@ def validate_ir(ir: Any, report: Report) -> tuple[dict[str, dict[str, Any]], dic
         report.check(f"ir.edge.{eid}.evidence_alias", "evidence" not in edge or "directness" not in edge or edge["evidence"] == edge["directness"], f"Edge {eid} evidence and directness aliases must agree when both are present")
         report.check(f"ir.edge.{eid}.condition", "condition" not in edge or (isinstance(edge["condition"], str) and bool(edge["condition"].strip())), f"Edge {eid} condition must be a nonempty string")
         report.check(f"ir.edge.{eid}.feedback", edge.get("feedback") in {None, "positive", "negative"}, f"Edge {eid} feedback must be positive, negative, or null")
-        if edge.get("relation") in {"transport", "translocation"}:
+        if edge.get("relation") in {"transport", "translocation", "secretion", "endocytosis"}:
             modifier = edge.get("modifier") if isinstance(edge.get("modifier"), dict) else {}
             source_entity = entities.get(edge.get("source"), {})
             target_entity = entities.get(edge.get("target"), {})
@@ -390,7 +377,7 @@ def validate_ir(ir: Any, report: Report) -> tuple[dict[str, dict[str, Any]], dic
             report.failure(f"ir.data_mapping.{index}.id", f"Missing or duplicate mapping id: {mid}")
             continue
         mappings[mid] = mapping
-        report.check(f"ir.data_mapping.{mid}.entity", mapping.get("entity_id") in entities, f"Mapping {mid} target entity does not resolve")
+        report.check(f"ir.data_mapping.{mid}.entity", (mapping.get("entity_id") in entities) ^ (mapping.get("edge_id") in edges), f"Mapping {mid} must resolve to exactly one entity or edge")
         report.check(f"ir.data_mapping.{mid}.encoding", normalized_encoding(mapping.get("encoding")) in ENCODINGS, f"Mapping {mid} encoding is unknown or unsupported: {mapping.get('encoding')}")
         report.check(f"ir.data_mapping.{mid}.column", isinstance(mapping.get("column"), str) and bool(mapping.get("column")), f"Mapping {mid} requires a source column")
         try:
@@ -399,6 +386,8 @@ def validate_ir(ir: Any, report: Report) -> tuple[dict[str, dict[str, Any]], dic
         except (ValueError, TypeError) as exc:
             report.failure(f"ir.data_mapping.{mid}.definition", str(exc))
         check_provenance(f"ir.data_mapping.{mid}", mapping, False)
+    for message in semantic_errors(ir):
+        report.failure("ir.semantic", message)
     return entities, edges, mappings
 
 def number(value: Any) -> float | None:
@@ -481,7 +470,7 @@ def expected_visual(entity: dict[str, Any], mapping: dict[str, Any], style: dict
             raise ValueError("identity fill value must be a six-digit hex color")
         if encoding == "stroke" and not (color_stop(value) or finite_number(value)):
             raise ValueError("identity stroke value must be a six-digit hex color or finite width")
-        if encoding in {"size", "opacity"} and not finite_number(value):
+        if encoding in {"size", "opacity", "stroke_width"} and not finite_number(value):
             raise ValueError(f"identity {encoding} value must be finite")
         return value
     if scale in {"categorical", "ordinal"}:
@@ -509,7 +498,37 @@ def expected_visual(entity: dict[str, Any], mapping: dict[str, Any], style: dict
     return float(values_range[0]) + fraction * (float(values_range[1]) - float(values_range[0]))
 
 
+def expected_edge_config(style: dict[str, Any], edge: dict[str, Any], mappings: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    config = registry_relation_style(edge["relation"], evidence_level(edge), edge.get("modifier"), style)
+    for mapping in sorted((item for item in mappings.values() if item.get("edge_id") == edge.get("id")), key=lambda item: item["id"]):
+        visual = expected_visual(edge, mapping, style)
+        channel = normalized_encoding(mapping.get("encoding"))
+        if visual is None:
+            if channel == "stroke" and MISSING_ALIASES.get(mapping.get("missing_value", "unknown")) == "gray":
+                config["color"] = "#BDBDBD"
+            continue
+        if channel == "stroke":
+            config["color"] = visual
+        elif channel == "stroke_width":
+            config["width"] = visual
+        elif channel == "opacity":
+            config["opacity"] = visual
+        elif channel == "marker":
+            config["marker"] = str(visual).lower()
+        elif channel == "line_style":
+            config["line"] = visual
+            config["dash"] = {"solid": None, "dotted": "1 4", "dashed": "6 4"}[visual]
+        elif channel == "label":
+            config["label_override"] = str(visual)
+    return config
+
+
 def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, dict[str, Any]], edges: dict[str, dict[str, Any]], mappings: dict[str, dict[str, Any]], report: Report) -> None:
+    def omitted_policy(mapping: dict[str, Any]) -> bool:
+        return MISSING_ALIASES.get(mapping.get("missing_value", "unknown")) == "omit"
+    omitted_entities = {mapping.get("entity_id") for mapping in mappings.values() if mapping.get("entity_id") in entities and omitted_policy(mapping) and entities[mapping["entity_id"]].get("data", {}).get(mapping.get("column")) is None}
+    omitted_edges = {mapping.get("edge_id") for mapping in mappings.values() if mapping.get("edge_id") in edges and omitted_policy(mapping) and edges[mapping["edge_id"]].get("data", {}).get(mapping.get("column")) is None}
+    omitted_edges |= {eid for eid, edge in edges.items() if edge.get("source") in omitted_entities or edge.get("target") in omitted_entities}
     entity_expected = {f"entity:{eid}:{entity.get('kind')}": eid for eid, entity in entities.items()}
     edge_expected = {f"edge:{eid}:{edge.get('relation')}": eid for eid, edge in edges.items()}
     drawn_entities: dict[str, list[tuple[Path, ET.Element]]] = {eid: [] for eid in entities}
@@ -562,10 +581,14 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
                 report.check(f"svg.entity.confidence.{path.name}.{eid}", confidence_matches, f"Entity {eid} data-confidence must be JSON equal to the qualitative IR confidence")
                 text_nodes = [child for child in node.iter() if local(child.tag) == "text"]
                 labels = ["".join(child.itertext()) for child in text_nodes]
-                report.check(f"svg.entity.text.{path.name}.{eid}", entities[eid].get("label") in labels, f"Entity {eid} label must remain an editable SVG text element")
-                if entities[eid].get("kind") == "gene":
-                    matching = [child for child in text_nodes if "".join(child.itertext()) == entities[eid].get("label")]
-                    report.check(f"svg.gene.italic.{path.name}.{eid}", bool(matching) and all(child.get("font-style") == "italic" for child in matching), f"Gene {eid} label must have font-style=italic")
+                expected_label = entities[eid].get("label")
+                for candidate in mappings.values():
+                    if candidate.get("entity_id") == eid and normalized_encoding(candidate.get("encoding")) == "label":
+                        expected_label = str(expected_visual(entities[eid], candidate, style))
+                report.check(f"svg.entity.text.{path.name}.{eid}", expected_label in labels, f"Entity {eid} source/data-mapped label must remain an editable SVG text element")
+                matching = [child for child in text_nodes if "".join(child.itertext()) == expected_label]
+                expected_type = entity_typography(entities[eid])
+                report.check(f"svg.entity.typography.{path.name}.{eid}", bool(matching) and all((child.get("font-style") or "normal") == expected_type["font_style"] for child in matching), f"Entity {eid} typography must follow entity type/species without case-only gene inference")
                 mappings_raw = node.get("data-mappings")
                 applied: list[dict[str, Any]] = []
                 if mappings_raw:
@@ -600,10 +623,18 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
                                     drawing_matches = same_number(shapes[0].get("opacity"), visual)
                                 elif encoding == "stroke":
                                     drawing_matches = shapes[0].get("stroke") == visual if isinstance(visual, str) else same_number(shapes[0].get("stroke-width"), visual)
+                                elif encoding == "stroke_width":
+                                    drawing_matches = same_number(shapes[0].get("stroke-width"), visual)
+                                elif encoding == "shape":
+                                    drawing_matches = shapes[0].get("data-shape") == visual
+                                elif encoding == "label":
+                                    drawing_matches = any("".join(child.itertext()) == str(visual) for child in text_nodes)
+                                elif encoding == "size":
+                                    bounds = element_bounds(shapes[0])
+                                    drawing_matches = bounds is not None and same_number(bounds[2] - bounds[0], visual)
                                 else:
-                                    box = json.loads(node.get("data-bbox", ""))
-                                    drawing_matches = same_number(box.get("width"), visual)
-                                report.check(f"svg.mapping.visual.{path.name}.{mapping['id']}", metadata_matches and drawing_matches, f"Mapping {mapping['id']} encoded visual and metadata must match its domain/range/scale and the shared colormap")
+                                    drawing_matches = False
+                                report.check(f"svg.mapping.visual.{path.name}.{mapping['id']}", metadata_matches and drawing_matches, f"Mapping {mapping['id']} encoded visual and actual SVG geometry/text must match its domain/range/scale")
                             except (ValueError, TypeError, KeyError, IndexError, ZeroDivisionError, json.JSONDecodeError) as exc:
                                 report.failure(f"svg.mapping.visual.{path.name}.{mapping['id']}", f"Cannot verify mapping {mapping['id']} visual encoding: {exc}")
             elif svg_id.startswith("edge:"):
@@ -629,11 +660,16 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
                 line = lines[0]
                 try:
                     config, marker, expected_marker, expected_dash = expected_relation_style(style, edge)
+                    config = expected_edge_config(style, edge, mappings)
+                    marker = str(config.get("marker", "")).lower()
+                    expected_marker = None if marker == "none" else f"url(#marker:{relation}:{marker})"
+                    expected_dash = config.get("dash")
                     style_matches = (
                         line.get("stroke") == config.get("color")
                         and same_number(line.get("stroke-width"), config.get("width", 2))
                         and normalize_dash(line.get("stroke-dasharray")) == normalize_dash(expected_dash)
                         and line.get("marker-end") == expected_marker
+                        and (config.get("opacity") is None or same_number(line.get("opacity"), config.get("opacity")))
                     )
                     report.check(f"svg.edge.style.{path.name}.{eid}", style_matches, f"Edge {eid} line color, width, independent evidence/relation dash, and marker must exactly match style config")
                     if expected_marker is None:
@@ -655,13 +691,15 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
                 text_labels = ["".join(child.itertext()) for child in node.iter() if local(child.tag) == "text" and child.get("class") == "edge-label"]
                 if relation in {"unknown", "uncertain"}:
                     report.check(f"svg.uncertainty.visible.{path.name}.{eid}", any("?" in value for value in text_labels) and (relation != "uncertain" or any("uncertain" in value for value in text_labels)), f"{relation} edge {eid} must have a visible question mark and uncertainty semantics")
-                if relation in MODIFICATION_RELATIONS:
+                if config.get("label_override") is not None:
+                    report.check(f"svg.edge.mapped_label.{path.name}.{eid}", text_labels == [config["label_override"]], f"Edge {eid} must use the actual data-mapped label")
+                if relation in MODIFICATION_RELATIONS and config.get("label_override") is None:
                     abbreviation = config.get("abbreviation") or config.get("modification_abbreviation")
                     report.check(f"svg.modification.label.{path.name}.{eid}", any(isinstance(abbreviation, str) and value.startswith(abbreviation) for value in text_labels), f"Edge {eid} must use its configured concise modification label {abbreviation}")
-                if relation in {"expression", "flow", "transport", "translocation"}:
+                if relation in {"expression", "flow", "transport", "translocation", "secretion", "endocytosis"} and config.get("label_override") is None:
                     abbreviation = config.get("abbreviation")
                     report.check(f"svg.directional.label.{path.name}.{eid}", any(isinstance(abbreviation, str) and value.startswith(abbreviation) for value in text_labels), f"Edge {eid} must use configured distinguishable label {abbreviation}")
-                if edge.get("feedback") in {"positive", "negative"}:
+                if edge.get("feedback") in {"positive", "negative"} and config.get("label_override") is None:
                     expected_feedback = f"{edge['feedback']} feedback"
                     report.check(f"svg.feedback.visible.{path.name}.{eid}", any(expected_feedback in value for value in text_labels), f"Edge {eid} must visibly state {expected_feedback}")
                 report.check(f"svg.edge.concise_label.{path.name}.{eid}", all("{" not in value and "}" not in value for value in text_labels), f"Edge {eid} label must not contain a Python/JSON modifier object representation")
@@ -685,7 +723,8 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
             if local(rectangle.tag) == "rect" and rectangle.get("class") == "compartment-band" and cid:
                 compartment_rectangles.setdefault(cid, []).append(rectangle)
         membrane_rects = [node for node in root.iter() if node.get("data-band") == "membrane"]
-        report.check(f"svg.membrane_band.{path.name}", bool(membrane_rects), f"{path.name} requires at least one membrane-kind band geometry")
+        membrane_required = any(entity.get("membrane_spanning") is True and any(candidate == path for candidate, _ in drawn_entities[eid]) for eid, entity in entities.items())
+        report.check(f"svg.membrane_band.{path.name}", bool(membrane_rects) or not membrane_required, f"{path.name} requires membrane geometry only when a membrane-spanning entity is declared")
         for svg_id, eid in ((key, value) for key, value in entity_expected.items()):
             for node in id_nodes.get(svg_id, []):
                 entity = entities[eid]
@@ -709,11 +748,54 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
                     compartment_bounds = element_bounds(rectangles[0]) if len(rectangles) == 1 else None
                     contained = glyph_bounds is not None and compartment_bounds is not None and glyph_bounds[0] >= compartment_bounds[0] and glyph_bounds[1] >= compartment_bounds[1] and glyph_bounds[2] <= compartment_bounds[2] and glyph_bounds[3] <= compartment_bounds[3]
                     report.check(f"svg.membrane_associated.source_side.{path.name}.{eid}", node.get("data-compartment") == entity.get("compartment") and contained, f"Non-spanning membrane-associated entity {eid} must remain in its declared source-supported compartment")
+        canvas_width, canvas_height = number(root.get("width")), number(root.get("height"))
+        current_shapes: dict[str, tuple[float, float, float, float]] = {}
+        for eid, occurrences in drawn_entities.items():
+            for candidate, group in occurrences:
+                if candidate != path:
+                    continue
+                shapes = [child for child in group.iter() if child.get("class") == "entity-shape"]
+                bounds = element_bounds(shapes[0]) if len(shapes) == 1 else None
+                if bounds is not None:
+                    current_shapes[eid] = bounds
+                inside = bounds is not None and canvas_width is not None and canvas_height is not None and bounds[0] >= 0 and bounds[1] >= 0 and bounds[2] <= canvas_width and bounds[3] <= canvas_height
+                report.check(f"svg.entity.canvas.{path.name}.{eid}", inside, f"Entity {eid} actual geometry must be nonnegative and inside the SVG canvas")
+                entity = entities[eid]
+                if entity.get("membrane_spanning") is not True:
+                    rectangles = compartment_rectangles.get(entity.get("compartment"), [])
+                    compartment_bounds = element_bounds(rectangles[0]) if len(rectangles) == 1 else None
+                    contained = bounds is not None and compartment_bounds is not None and bounds[0] >= compartment_bounds[0] and bounds[1] >= compartment_bounds[1] and bounds[2] <= compartment_bounds[2] and bounds[3] <= compartment_bounds[3]
+                    report.check(f"svg.entity.compartment_containment.{path.name}.{eid}", contained, f"Entity {eid} actual shape must be contained by its declared compartment band")
+        for index, (first_id, first_bounds) in enumerate(sorted(current_shapes.items())):
+            for second_id, second_bounds in sorted(current_shapes.items())[index + 1:]:
+                report.check(f"svg.entity.no_overlap.{path.name}.{first_id}.{second_id}", not rectangles_intersect(first_bounds, second_bounds), f"Entity shapes {first_id} and {second_id} must not overlap in {path.name}")
+        edge_label_boxes: list[tuple[str, tuple[float, float, float, float]]] = []
+        for label_node in root.iter():
+            if local(label_node.tag) != "text" or label_node.get("class") != "edge-label":
+                continue
+            x, y = number(label_node.get("x")), number(label_node.get("y"))
+            size = number(label_node.get("font-size")) or 12.0
+            label_text = "".join(label_node.itertext())
+            half_width = max(9.0, visual_units(label_text) * size / 2)
+            label_box = (x - half_width, y - size * 0.85, x + half_width, y + size * 0.25) if x is not None and y is not None else (0, 0, 0, 0)
+            edge_label_boxes.append((label_text, label_box))
+            inside_label = canvas_width is not None and canvas_height is not None and label_box[0] >= 0 and label_box[1] >= 0 and label_box[2] <= canvas_width and label_box[3] <= canvas_height
+            report.check(f"svg.edge_label.canvas.{path.name}.{len(edge_label_boxes)}", inside_label, f"Edge label {label_text!r} actual estimated box must remain inside canvas")
+            for eid, entity_box in current_shapes.items():
+                report.check(f"svg.edge_label.entity_overlap.{path.name}.{len(edge_label_boxes)}.{eid}", not rectangles_intersect(label_box, entity_box), f"Edge label {label_text!r} must not cover entity {eid}")
+        for index, (first_text, first_box) in enumerate(edge_label_boxes):
+            for second_text, second_box in edge_label_boxes[index + 1:]:
+                report.check(f"svg.edge_label.no_overlap.{path.name}.{index}", not rectangles_intersect(first_box, second_box), f"Edge labels must not overlap: {first_text!r} / {second_text!r}")
+        report.check(f"svg.live_text.{path.name}", any(local(node.tag) == "text" and "".join(node.itertext()).strip() for node in root.iter()), f"{path.name} must retain live text")
+        for node in root.iter():
+            if local(node.tag) == "text" and node.get("class") in {"edge-label", "compartment-label"}:
+                x, y = number(node.get("x")), number(node.get("y"))
+                report.check(f"svg.text.canvas.{path.name}.{len(report.checks)}", x is not None and y is not None and canvas_width is not None and canvas_height is not None and 0 <= x <= canvas_width and 0 <= y <= canvas_height, "Text anchors must lie inside the actual canvas")
         panel_entity_ids = {eid for eid, occurrences in drawn_entities.items() if any(candidate == path for candidate, _ in occurrences)}
         panel_edge_ids = {eid for eid, occurrences in drawn_edges.items() if any(candidate == path for candidate, _ in occurrences)}
         expected_relations = {edges[eid].get("relation") for eid in panel_edge_ids}
         expected_evidence = {evidence_level(edges[eid]) for eid in panel_edge_ids}
-        expected_data = {mid for mid, mapping in mappings.items() if mapping.get("entity_id") in panel_entity_ids}
+        expected_data = {mid for mid, mapping in mappings.items() if mapping.get("entity_id") in panel_entity_ids or mapping.get("edge_id") in panel_edge_ids}
         expected_kinds = {entities[eid].get("kind") for eid in panel_entity_ids}
         report.check(f"legend.kind.exact_set.{path.name}", set(legend_kinds) == expected_kinds, f"{path.name} entity-kind legends {sorted(legend_kinds)} must exactly equal panel kinds {sorted(expected_kinds)}")
         for kind in sorted(set(legend_kinds) | expected_kinds):
@@ -742,8 +824,12 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
             if valid:
                 line = lines[0]
                 try:
-                    _config, marker, expected_marker, expected_dash = expected_relation_style(style, {"relation": relation, "evidence": "direct"})
-                    valid = line.get("stroke") == config.get("color") and same_number(line.get("stroke-width"), config.get("width", 2)) and line.get("marker-end") == expected_marker and normalize_dash(line.get("stroke-dasharray")) == normalize_dash(expected_dash)
+                    relation_edges = sorted((edges[eid] for eid in panel_edge_ids if edges[eid].get("relation") == relation), key=lambda edge: ({"direct": 0, "indirect": 1, "uncertain": 2}[evidence_level(edge)], not edge_directed(edge), edge["id"]))
+                    representative = relation_edges[0]
+                    expected_config = expected_edge_config(style, representative, mappings)
+                    expected_marker = None if str(expected_config.get("marker", "")).lower() == "none" else f"url(#marker:{relation}:{expected_config['marker']})"
+                    expected_dash = expected_config.get("dash")
+                    valid = line.get("stroke") == expected_config.get("color") and same_number(line.get("stroke-width"), expected_config.get("width", 2)) and line.get("marker-end") == expected_marker and normalize_dash(line.get("stroke-dasharray")) == normalize_dash(expected_dash) and (expected_config.get("opacity") is None or same_number(line.get("opacity"), expected_config.get("opacity")))
                 except ValueError:
                     valid = False
             labels = ["".join(child.itertext()) for child in group.iter() if local(child.tag) == "text"]
@@ -797,7 +883,8 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
                     low, high = float(mapping["domain"][0]), float(mapping["domain"][1])
                     transform = {"log": math.log, "symlog": math.asinh}.get(mapping["scale"], lambda item: item)
                     inverse = {"log": math.exp, "symlog": math.sinh}.get(mapping["scale"], lambda item: item)
-                    expected_ticks = [f"{value:.4g}" for value in (low, inverse((transform(low) + transform(high)) / 2), high)]
+                    tick_count = int(style.get("data", {}).get("legend_ticks", 5))
+                    expected_ticks = [f"{inverse(transform(low) + (transform(high) - transform(low)) * index / (tick_count - 1)):.4g}" for index in range(tick_count)] if tick_count > 1 else [f"{low:.4g}"]
                     ticks = ["".join(child.itertext()) for child in group.iter() if local(child.tag) == "text" and child.get("class") == "legend-data-tick"]
                     matches = matches and ticks == expected_ticks
                 except (ValueError, TypeError, KeyError, IndexError):
@@ -805,10 +892,12 @@ def validate_svgs(paths: list[Path], style: dict[str, Any], entities: dict[str, 
             report.check(f"legend.data.encoding.{path.name}.{mid}", matches, f"Data legend {mid} in {path.name} must match normalized encoding, domain/range, scale, units, resolved color stops, and numeric scale ticks")
     for eid in entities:
         count = len(drawn_entities[eid])
-        report.check(f"coverage.entity.{eid}", count == 1, f"IR entity {eid} appears {count} times across panels; expected exactly once")
+        expected_count = 0 if eid in omitted_entities else 1
+        report.check(f"coverage.entity.{eid}", count == expected_count, f"IR entity {eid} appears {count} times across panels; expected {expected_count} after missing_value=omit")
     for eid in edges:
         count = len(drawn_edges[eid])
-        report.check(f"coverage.edge.{eid}", count == 1, f"IR edge {eid} appears {count} times across panels; expected exactly once")
+        expected_count = 0 if eid in omitted_edges else 1
+        report.check(f"coverage.edge.{eid}", count == expected_count, f"IR edge {eid} appears {count} times across panels; expected {expected_count} after missing_value=omit")
 
 
 def png_check(path: Path) -> tuple[bool, str, float | None]:
@@ -838,7 +927,7 @@ def png_check(path: Path) -> tuple[bool, str, float | None]:
         return False, str(exc), None
 
 
-def validate_exports(record_path: Path, report: Report) -> None:
+def validate_exports(record_path: Path, report: Report, svg_paths: list[Path] | None = None) -> None:
     try:
         record = load_json(record_path)
     except Exception as exc:
@@ -848,15 +937,20 @@ def validate_exports(record_path: Path, report: Report) -> None:
     if not isinstance(record, dict):
         return
     exports = record.get("exports")
-    if not isinstance(exports, list):
-        report.failure("export.record.entries", "Export record exports must be a list")
+    if not isinstance(exports, list) or not exports:
+        report.failure("export.record.entries", "Export record exports must be a nonempty list")
         return
+    if svg_paths is not None:
+        recorded_paths = [Path(item.get("svg", "")).resolve() for item in exports if isinstance(item, dict)]
+        report.check("export.current_svg_set", len(recorded_paths) == len(set(recorded_paths)) and set(recorded_paths) == {path.resolve() for path in svg_paths}, "Export entries must bind one-to-one to exactly the current SVG set")
     for index, item in enumerate(exports):
         if not isinstance(item, dict):
             report.failure(f"export.entry.{index}", "Export entry must be an object")
             continue
+        svg_path = Path(item.get("svg", "")).resolve()
         svg_name = Path(item.get("svg", str(index))).name
         report.check(f"export.status.{svg_name}", item.get("status") == "success", f"Export entry {svg_name} must be successful")
+        report.check(f"export.current_svg_hash.{svg_name}", svg_path.is_file() and isinstance(item.get("svg_sha256"), str) and sha256(svg_path) == item.get("svg_sha256"), f"Export entry {svg_name} must match the current SVG bytes")
         outputs = item.get("outputs", {})
         if not isinstance(outputs, dict):
             report.failure(f"export.outputs.{svg_name}", "Export outputs must be an object")
@@ -870,6 +964,14 @@ def validate_exports(record_path: Path, report: Report) -> None:
             openable, detail, dpi = png_check(png_path)
             report.check(f"export.png.openable.{svg_name}", openable, detail)
             report.check(f"export.png.dpi.{svg_name}", dpi is not None and dpi + 0.01 >= 300, f"PNG physical resolution must be >=300 dpi; observed {dpi}")
+            try:
+                png_width, png_height = struct.unpack(">II", png_path.read_bytes()[16:24])
+                svg_root = ET.parse(svg_path).getroot()
+                expected_width = int(round(float(svg_root.get("width")) / 96 * 300))
+                expected_height = int(round(float(svg_root.get("height")) / 96 * 300))
+            except Exception:
+                expected_width = expected_height = None
+            report.check(f"export.png.pixel_dimensions.{svg_name}", expected_width is not None and abs(png_width - expected_width) <= 1 and abs(png_height - expected_height) <= 1, f"PNG pixels must equal current SVG dimensions at 300 dpi; expected {expected_width}x{expected_height}")
             expected_hash = png.get("sha256") if isinstance(png, dict) else None
             if expected_hash:
                 report.check(f"export.png.hash.{svg_name}", sha256(png_path) == expected_hash, f"PNG hash must match export record: {png_path}")
@@ -889,6 +991,16 @@ def validate_exports(record_path: Path, report: Report) -> None:
             expected_hash = pdf.get("sha256") if isinstance(pdf, dict) else None
             if expected_hash:
                 report.check(f"export.pdf.hash.{svg_name}", sha256(pdf_path) == expected_hash, f"PDF hash must match export record: {pdf_path}")
+            try:
+                text_run = subprocess.run(["pdftotext", str(pdf_path), "-"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30, check=False)
+                extracted = text_run.stdout.decode("utf-8", errors="replace").strip()
+                report.check(f"export.pdf.text_readback.{svg_name}", text_run.returncode == 0 and bool(extracted), "PDF text must be extractable and nonempty")
+                font_run = subprocess.run(["pdffonts", str(pdf_path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30, check=False)
+                font_lines = [line for line in font_run.stdout.decode("utf-8", errors="replace").splitlines()[2:] if line.strip()]
+                embedded = bool(font_lines) and all(bool(re.search(r"\s+yes\s+(?:yes|no)\s+(?:yes|no)\s+\d+\s+\d+", line)) for line in font_lines)
+                report.check(f"export.pdf.fonts_embedded.{svg_name}", font_run.returncode == 0 and embedded, "Every actual PDF font must be embedded; zero-font output is not accepted")
+            except (OSError, subprocess.SubprocessError) as exc:
+                report.failure(f"export.pdf.readback.{svg_name}", f"Poppler read-back unavailable/failed: {exc}")
 
 
 def validate_edit_svgs(paths: list[Path], edit_map_path: Path | None, ir: dict[str, Any], report: Report) -> None:
@@ -996,6 +1108,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ir", required=True, help="Mechanism IR JSON")
     parser.add_argument("--svg", required=True, action="append", help="SVG path or panel directory; repeat for multiple inputs")
     parser.add_argument("--style", required=True, help="Shared style JSON used to independently compare edge and legend styles")
+    parser.add_argument("--input", help="Actual input root for locator-aware evidence and source-cell read-back")
+    parser.add_argument("--schema", help="Mechanism JSON Schema; defaults to packaged schema")
     parser.add_argument("--mode", choices=("generate", "edit"), default="generate", help="generate enforces IR/SVG IDs and legends; edit checks source-preservation evidence without imposing generator structure")
     parser.add_argument("--edit-map", help="Required with --mode edit: edit-map.json produced by edit_svg.py")
     parser.add_argument("--export-record", help="Optional export-record.json; existing PNG/PDF files and >=300dpi/vector evidence are checked")
@@ -1011,6 +1125,13 @@ def main() -> int:
     try:
         ir = load_json(Path(args.ir))
         entities, edges, mappings = validate_ir(ir, report)
+        if args.mode == "generate":
+            schema_path = Path(args.schema).expanduser().resolve() if args.schema else Path(__file__).resolve().parents[1] / "schema" / "mechanism.schema.json"
+            for message in schema_validation_errors(ir, schema_path):
+                report.failure("ir.json_schema", message)
+            if args.input:
+                for message in source_bound_errors(ir, Path(args.input).expanduser().resolve()):
+                    report.failure("source.readback", message)
         style = load_json(Path(args.style))
         report.check("style.object", isinstance(style, dict), "Style root must be an object")
         if not isinstance(style, dict):
@@ -1036,7 +1157,7 @@ def main() -> int:
                     report.failure("mode.edit_map", "--edit-map is only valid with --mode edit")
                 validate_svgs(existing, style, entities, edges, mappings, report)
         if args.export_record:
-            validate_exports(Path(args.export_record).expanduser().resolve(), report)
+            validate_exports(Path(args.export_record).expanduser().resolve(), report, existing)
         status = "failed" if report.errors else "passed"
         result = {
             "status": status, "validator_version": VERSION, "ir": str(Path(args.ir).resolve()), "svg": [str(path) for path in paths],

@@ -16,12 +16,12 @@ import sys
 from typing import Any
 import xml.etree.ElementTree as ET
 
-VERSION = "2.0.0"
+VERSION = "3.0.0"
 MANAGED = {
     "case_id", "status", "requested_status", "reasons", "sources", "uncertainty", "change_records",
     "artifacts", "checks", "versions", "export_parameters", "editable_sources", "exports", "export_files",
     "editable_source", "export_artifact", "content_map", "compliance_checks", "exceptions", "verification",
-    "workorder", "request_ledger", "checkpoints", "readback", "byte_proof", "prompt_injection_note",
+    "workorder", "request_ledger", "checkpoints", "readback", "byte_proof", "prompt_injection_note", "science_review", "workflow",
 }
 
 
@@ -398,6 +398,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--request-ledger")
     parser.add_argument("--checkpoints")
     parser.add_argument("--content-map")
+    parser.add_argument("--science-validation")
+    parser.add_argument("--workflow-state")
     parser.add_argument("--status", required=True, choices=("success", "partial", "failed"))
     parser.add_argument("--reason", action="append", default=[])
     parser.add_argument("--uncertainty", action="append", default=[])
@@ -444,6 +446,8 @@ def main() -> int:
         ledger_path = path_arg("request_ledger")
         checkpoints_path = path_arg("checkpoints")
         content_map_path = path_arg("content_map") or (output / "content_map.json" if (output / "content_map.json").is_file() else None)
+        science_path = path_arg("science_validation")
+        workflow_path = path_arg("workflow_state")
         ir = load_json(ir_path) if ir_path and ir_path.is_file() else None
         if ir is not None and not isinstance(ir, dict):
             raise ValueError("Mechanism IR must be an object")
@@ -459,6 +463,8 @@ def main() -> int:
         ledger, ledger_error = optional_json(ledger_path)
         checkpoints, checkpoints_error = optional_json(checkpoints_path)
         content_map, content_error = optional_json(content_map_path)
+        science_validation, science_error = optional_json(science_path)
+        workflow_state, workflow_error = optional_json(workflow_path)
         actual_rubric_present = has_actual_rubric(case) or (isinstance(workorder, dict) and has_actual_rubric(workorder))
 
         artifacts: list[dict[str, Any]] = []
@@ -477,7 +483,7 @@ def main() -> int:
             "export": estate,
             "result_json": "pending",
             "result_readback": "pending",
-            "scientific_correctness": "not_established_by_structural_validation",
+            "scientific_correctness": "passed" if isinstance(science_validation, dict) and science_validation.get("status") == "passed" else "failed" if isinstance(science_validation, dict) and science_validation.get("status") == "failed" else "pending",
             "output_file_reopen": "passed" if all(item["status"] == "passed" for item in file_checks.values()) else "failed",
             "output_file_details": file_checks,
             "export_references": "failed" if export_reference_errors else estate,
@@ -487,7 +493,7 @@ def main() -> int:
             checks["validation_errors"] = validation.get("errors", [])
         if export_record is not None:
             checks["export_errors"] = export_record.get("errors", [])
-        for name, value, error in (("verification", verification, verification_error), ("readback", readback, readback_error), ("byte_proof", byte_proof, byte_error), ("workorder", workorder, workorder_error), ("request_ledger", ledger, ledger_error), ("checkpoints", checkpoints, checkpoints_error), ("content_map", content_map, content_error)):
+        for name, value, error in (("verification", verification, verification_error), ("readback", readback, readback_error), ("byte_proof", byte_proof, byte_error), ("workorder", workorder, workorder_error), ("request_ledger", ledger, ledger_error), ("checkpoints", checkpoints, checkpoints_error), ("content_map", content_map, content_error), ("science_validation", science_validation, science_error), ("workflow_state", workflow_state, workflow_error)):
             if error:
                 checks[name] = "failed"
                 checks[name + "_error"] = error
@@ -546,6 +552,10 @@ def main() -> int:
                 downgrade_reasons.append(vreason or "Validation did not pass")
             if estate != "passed":
                 downgrade_reasons.append(ereason or "Export did not pass")
+            if checks["scientific_correctness"] != "passed":
+                downgrade_reasons.append("Independent source-based scientific review is missing, pending, inconsistent, or failed")
+            if workflow_error or (workflow_path is not None and (not isinstance(workflow_state, dict) or workflow_state.get("state") in {"failed", "partial"})):
+                downgrade_reasons.append("Durable workflow state is missing, unreadable, partial, or failed")
             if rubric_items and not (rubric_all_pass and verification.get("status") == "passed"):
                 downgrade_reasons.append("Not every rubric item passed, or rubric review coverage is invalid/pending")
             if not rubric_items and actual_rubric_present:
@@ -613,6 +623,8 @@ def main() -> int:
             "artifacts": artifacts,
             "checks": checks,
             "verification": copy.deepcopy(verification) if verification is not None else {"status": "pending" if actual_rubric_present else "not_attached", "items": []},
+            "science_review": copy.deepcopy(science_validation) if science_validation is not None else {"status": "pending", "reason": "No independent scientific review validation was supplied"},
+            "workflow": {"report": evidence_descriptor(workflow_path, output), "state": workflow_state.get("state") if isinstance(workflow_state, dict) else "unknown"},
             "editable_sources": editable,
             "exports": exports,
             "versions": {"finalize.py": VERSION, "python": platform.python_version()},

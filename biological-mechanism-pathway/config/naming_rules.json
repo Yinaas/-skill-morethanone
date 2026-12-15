@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0",
+  "version": "3.0.0",
   "principles": {
     "material_precedence": "材料明确规定的命名、大小写、物种和 gene/protein 用法优先于默认排版；不得为追求统一而篡改原意。原始标签与全部材料别名写入 original_label/aliases。",
     "ambiguity": "同一标签可能指基因、转录本、蛋白、复合物或家族且上下文不能消解时，保留原标签，kind 可为 other，记录 uncertainty；不得静默选择。",
-    "identifiers": "HGNC、MGI、UniProt、Ensembl 等权威标识符为可选；仅在材料提供或已用可复核的权威来源核验后写入 data.authoritative_identifier，并附 source_ref。不得凭记忆补全。",
+    "identifiers": "NCBI Gene、HGNC、MGI、UniProt、Ensembl 等权威标识符为可选；写入 database_id/database_source/database_version 并附 evidence_refs。离线缓存或 entity_registry.py 的可选查询只核验身份，不生成关系；无法消解时 identity_status=unverified/ambiguous，不得凭记忆补全。",
     "species": "物种未明时 species 使用 unspecified，沿用材料排版，不套用 human 或 mouse 规则。",
     "labels": "斜体与大小写是排版语义，不是实体消歧的充分证据；渲染器保留可编辑文本，不把文字转路径。"
   },

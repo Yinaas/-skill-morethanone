@@ -1,10 +1,12 @@
-# V2 科研绘图与图面规则
+# V3 科研绘图与图面规则
 
 ## 1. 总体原则
 
 图是来源约束的语义陈述，不是装饰。每个实体、边、定位、修饰、数据编码和显著性标签必须回到实际材料；不得为对齐、减少交叉或填满画布而颠倒方向、改区室、合并分子、补环路、隐藏未知或补数值。所有可见文字保留为 SVG live text，图层与元素 id 稳定；图例和图面共同消费 `config/style.json`，结构检查不证明科学正确。
 
-## 2. 17 个 canonical relations 的视觉契约
+## 2. 31 个 canonical relations 的视觉契约
+
+下表列出 17 个旧 ID 的兼容视觉契约；V3 另注册 `deubiquitination/deacetylation/methylation/demethylation/sumoylation/glycosylation/degradation/dissociation/transcriptional_regulation/translation_regulation/complex_formation/secretion/endocytosis/feedback_regulation`，其父子关系、方向、marker、缩写与线型由 `config/relation_map.json` 和统一注册表给出。新增修饰不得合并成 P/Ub/Ac，dissociation 不当作 binding，complex_formation 不虚构成员，分泌/内吞仍需来源支持的方向与区室。
 
 | relation | 中文语义 | 必要图面语义 |
 |---|---|---|
@@ -40,7 +42,7 @@
 
 每条映射明确实体、真实列、encoding、scale、domain、range、units、缺失规则和 source_ref。连续数据使用声明的连续色带，离散类别使用离散色并辅以形状、线型或文字。对数坐标不得静默包含非正值；缺失不等于零或低表达。无实际数据列就不新增表达量、显著性、置信度、热图或节点大小编码。
 
-核心直接支持 fill/size/stroke/opacity，并归一 color/stroke_width；机制 schema 的 shape/label 扩展目前会被核心明确拒绝，不得静默忽略。正文、表格与图示冲突时保留各来源，不静默平均或择一。
+V3 直接支持 `fill/stroke/stroke_width/opacity/size/shape/label/marker/line_style` 九通道，并兼容 color、数值 stroke 与旧 missing-value 别名。size 在布局前进入节点几何；label 保持 live text；marker/line_style 同步实际边与图例。fill 仅用于实体；gray 仅用于 fill/stroke；hatch 对非 fill 通道显示带 `data-channels` 的缺失 `?`。omit/error 分别省略目标或阻断，不得静默退回默认样式。`validate_legend.py` 从实际 SVG 重算覆盖与视觉值。正文、表格与图示冲突时保留各来源，不静默平均或择一。
 
 ## 5. 真实数据 chart
 

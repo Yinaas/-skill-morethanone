@@ -22,11 +22,14 @@ import sys
 from typing import Any
 import xml.etree.ElementTree as ET
 
-VERSION = "2.0.0"
-RELATIONS = {"activation", "inhibition", "binding", "association", "phosphorylation", "dephosphorylation", "ubiquitination", "acetylation", "modification", "recruitment", "translocation", "transport", "expression", "flow", "cleavage", "unknown", "uncertain"}
-ENCODING_ALIASES = {"color": "fill", "stroke_width": "stroke"}
-ENCODINGS = {"fill", "size", "stroke", "opacity"}
-TAG_RE = re.compile(r"<!--.*?-->|<\?.*?\?>|<!\[CDATA\[.*?\]\]>|<[^>]+>", re.DOTALL)
+from ontology import (ENCODINGS, LINE_STYLES, MODIFICATION_RELATIONS, RELATIONS as RELATION_REGISTRY,
+                      canonical_encoding, relation_style as registry_relation_style)
+from render import shape_svg as renderer_shape_svg
+from validate import element_bounds
+
+VERSION = "3.0.0"
+RELATIONS = set(RELATION_REGISTRY)
+ENCODING_ALIASES = {"color": "fill", "line": "line_style", "dash": "line_style"}
 ID_RE = re.compile(r"\bid\s*=\s*([\"'])(.*?)\1", re.DOTALL)
 
 
@@ -72,12 +75,54 @@ def local_name(name: str) -> str:
     return name.rsplit("}", 1)[-1]
 
 
+def tag_tokens(text: str) -> list[tuple[int, int, str]]:
+    """Scan XML tags without treating > inside quoted attributes as a terminator."""
+    result = []
+    position = 0
+    while True:
+        start = text.find("<", position)
+        if start < 0:
+            return result
+        if text.startswith("<!--", start):
+            end = text.find("-->", start + 4)
+            if end < 0:
+                raise ValueError("Unterminated XML comment")
+            end += 3
+        elif text.startswith("<![CDATA[", start):
+            end = text.find("]]>", start + 9)
+            if end < 0:
+                raise ValueError("Unterminated CDATA")
+            end += 3
+        elif text.startswith("<?", start):
+            end = text.find("?>", start + 2)
+            if end < 0:
+                raise ValueError("Unterminated processing instruction")
+            end += 2
+        else:
+            quote = None
+            cursor = start + 1
+            while cursor < len(text):
+                char = text[cursor]
+                if quote:
+                    if char == quote:
+                        quote = None
+                elif char in {"\"", "'"}:
+                    quote = char
+                elif char == ">":
+                    break
+                cursor += 1
+            if cursor >= len(text) or quote:
+                raise ValueError("Unterminated XML tag/attribute quote")
+            end = cursor + 1
+        result.append((start, end, text[start:end]))
+        position = end
+
+
 def spans(text: str) -> list[dict[str, Any]]:
-    """Return element byte-character spans while retaining the original string."""
+    """Return element character spans while retaining the original string."""
     stack: list[dict[str, Any]] = []
     result: list[dict[str, Any]] = []
-    for match in TAG_RE.finditer(text):
-        token = match.group(0)
+    for start_offset, end_offset, token in tag_tokens(text):
         if token.startswith(("<!--", "<?", "<!")):
             continue
         closing = token.startswith("</")
@@ -90,12 +135,12 @@ def spans(text: str) -> list[dict[str, Any]]:
             if not stack or stack[-1]["name"] != name:
                 raise ValueError(f"Cannot locate safe edit spans near mismatched closing tag {name}")
             opened = stack.pop()
-            result.append({**opened, "end": match.end(), "close_start": match.start()})
+            result.append({**opened, "end": end_offset, "close_start": start_offset})
         else:
             id_match = ID_RE.search(token)
-            item = {"name": name, "id": html.unescape(id_match.group(2)) if id_match else None, "start": match.start(), "open_end": match.end(), "open_start": match.start()}
+            item = {"name": name, "id": html.unescape(id_match.group(2)) if id_match else None, "start": start_offset, "open_end": end_offset, "open_start": start_offset}
             if self_closing:
-                result.append({**item, "end": match.end(), "close_start": match.end()})
+                result.append({**item, "end": end_offset, "close_start": end_offset})
             else:
                 stack.append(item)
     if stack:
@@ -373,18 +418,7 @@ def marker_svg(relation: str, config: dict[str, Any]) -> str:
 
 
 def resolved_relation_config(style: dict[str, Any], relation: str, evidence: str, modifier: Any = None) -> dict[str, Any]:
-    config = copy.deepcopy(style.get("relations", {}).get(relation))
-    if not isinstance(config, dict):
-        raise ValueError(f"Style does not define requested relation {relation}")
-    if relation == "recruitment" and isinstance(modifier, dict) and modifier.get("direction") == "source_to_target":
-        config["marker"] = config.get("directed_marker", "arrow")
-        config["direction_evidence"] = "modifier.direction=source_to_target"
-    relation_dash = {"solid": None, "dotted": "1 4", "dashed": "6 4"}.get(config.get("line", "solid"), "INVALID")
-    if relation_dash == "INVALID":
-        raise ValueError(f"Relation {relation} has unsupported line style")
-    evidence_dash = style.get("evidence", {}).get(evidence)
-    config.update({"relation_dash": relation_dash, "evidence_dash": evidence_dash, "dash": evidence_dash if evidence != "direct" else relation_dash})
-    return config
+    return registry_relation_style(relation, evidence, modifier, style)
 
 
 def legend_svg(relation: str, config: dict[str, Any], x: float, y: float, evidence: list[str] | None = None) -> str:
@@ -542,7 +576,7 @@ def set_relation(text: str, operation: dict[str, Any], style: dict[str, Any]) ->
             else:
                 opening, _ = replace_attr(opening, "data-condition", condition)
         elif condition is not None:
-            opening = opening[:-1] + f' data-condition="{esc(condition)}">'
+            opening = insert_tag_attribute(opening, "data-condition", condition)
     replacements = [{"start": item["open_start"], "end": item["open_end"], "new": opening, "description": "edge identity, relation, and optional condition attributes"}]
     body = text[item["start"]:item["end"]]
     paths = [match for match in re.finditer(r"<path\b[^>]*>", body) if re.search(r'class="edge-line"', match.group(0))]
@@ -589,7 +623,7 @@ def set_relation(text: str, operation: dict[str, Any], style: dict[str, Any]) ->
         label = str(config.get("abbreviation") or config.get("modification_abbreviation") or relation)
     previous_label = html.unescape(labels[0].group(1))
     previous_modifier = re.search(r"(\s+\([^)]*\))\s*$", previous_label)
-    modification_relations = {"phosphorylation", "dephosphorylation", "ubiquitination", "acetylation", "modification", "cleavage"}
+    modification_relations = MODIFICATION_RELATIONS
     details: list[str] = []
     if operation.get("modifier") and relation in modification_relations:
         modifier = operation["modifier"]
@@ -634,13 +668,15 @@ def set_relation(text: str, operation: dict[str, Any], style: dict[str, Any]) ->
 
 def set_data(text: str, operation: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
     target = operation.get("target_id", operation.get("target_entity_id"))
-    encoding = ENCODING_ALIASES.get(operation.get("encoding"), operation.get("encoding"))
+    encoding = canonical_encoding(operation.get("encoding"))
     if not isinstance(target, str) or encoding not in ENCODINGS:
         raise ValueError("set_data requires a target entity id and a known encoding")
     for key in ("old_value", "value", "reason", "source_ref"):
         if key not in operation:
             raise ValueError(f"set_data requires {key}; old_value is mandatory")
-    item = resolve_target(text, target, "entity:")
+    index = by_id(text)
+    is_edge = target.startswith("edge:") or any(key.startswith("edge:" + target + ":") for key in index)
+    item = resolve_target(text, target, "edge:" if is_edge else "entity:")
     opening = text[item["open_start"]:item["open_end"]]
     pattern = re.compile(r'\sdata-mappings\s*=\s*(["\'])(.*?)\1', re.DOTALL)
     match = pattern.search(opening)
@@ -656,6 +692,11 @@ def set_data(text: str, operation: dict[str, Any]) -> tuple[str, list[dict[str, 
         raise ValueError(f"Old data value mismatch: expected {operation['old_value']!r}, found {record.get('value')!r}")
     if "visual_value" not in operation and "visual_attributes" not in operation:
         raise ValueError("set_data requires visual_value or explicit visual_attributes so data and drawing cannot diverge")
+    if "visual_value" in operation:
+        if "old_visual_value" not in operation:
+            raise ValueError("set_data visual_value requires old_visual_value to guard the actual drawing state")
+        if record.get("visual_value") != operation["old_visual_value"]:
+            raise ValueError(f"Old visual value mismatch: expected {operation['old_visual_value']!r}, found {record.get('visual_value')!r}")
     record["value"] = operation["value"]
     if "visual_value" in operation:
         record["visual_value"] = operation["visual_value"]
@@ -664,20 +705,66 @@ def set_data(text: str, operation: dict[str, Any]) -> tuple[str, list[dict[str, 
     updated_opening, _ = replace_attr(opening, "data-mappings", compact(mappings), compact(original_mappings))
     replacements = [{"start": item["open_start"], "end": item["open_end"], "new": updated_opening, "description": "entity data-mappings value"}]
     body = text[item["start"]:item["end"]]
-    shape_match = re.search(r"<(?:rect|ellipse|circle|polygon)\b[^>]*\bclass=\"entity-shape\"[^>]*>", body)
+    target_class = "edge-line" if is_edge else "entity-shape"
+    shape_match = re.search(rf"<(?:rect|ellipse|circle|polygon|path)\b[^>]*\bclass=\"{target_class}\"[^>]*>", body)
     if not shape_match:
-        # Renderer emits class first; support any attribute order with a second scan.
-        candidates_shape = [m for m in re.finditer(r"<(?:rect|ellipse|circle|polygon)\b[^>]*>", body) if re.search(r'class="entity-shape"', m.group(0))]
+        candidates_shape = [m for m in re.finditer(r"<(?:rect|ellipse|circle|polygon|path)\b[^>]*>", body) if re.search(rf'class="{target_class}"', m.group(0))]
         if len(candidates_shape) != 1:
-            raise ValueError("set_data requires one renderer-compatible entity shape")
+            raise ValueError(f"set_data requires one renderer-compatible {target_class}")
         shape_match = candidates_shape[0]
     shape = shape_match.group(0)
     updated_shape = shape
     if "visual_value" in operation:
-        attribute = {"fill": "fill", "stroke": "stroke" if isinstance(operation["visual_value"], str) else "stroke-width", "opacity": "opacity"}.get(encoding)
+        attribute = {"fill": "fill", "stroke": "stroke" if isinstance(operation["visual_value"], str) else "stroke-width", "stroke_width": "stroke-width", "opacity": "opacity", "shape": "data-shape"}.get(encoding)
         if encoding == "size":
             raise ValueError("Size edits require explicit visual_attributes including expected old values")
-        updated_shape, _ = replace_attr(updated_shape, str(attribute), operation["visual_value"], record.get("visual_value") if False else None)
+        if is_edge and encoding in {"fill", "size", "shape"}:
+            raise ValueError(f"Encoding {encoding} is not applicable to an edge-line edit")
+        if encoding == "shape":
+            parsed_shape = ET.fromstring(shape)
+            if parsed_shape.get("data-shape") != str(operation["old_visual_value"]):
+                raise ValueError("Old shape does not match the actual entity-shape data-shape")
+            bounds = element_bounds(parsed_shape)
+            if bounds is None:
+                raise ValueError("Cannot safely derive actual geometry for shape edit")
+            box = {"x": bounds[0], "y": bounds[1], "width": bounds[2] - bounds[0], "height": bounds[3] - bounds[1]}
+            updated_shape = renderer_shape_svg({"kind": "other"}, box, {}, {"shape": operation["visual_value"], "fill": parsed_shape.get("fill"), "stroke": parsed_shape.get("stroke"), "stroke-width": parsed_shape.get("stroke-width"), "stroke-dasharray": parsed_shape.get("stroke-dasharray"), "opacity": parsed_shape.get("opacity")})
+        elif encoding == "label":
+            label_matches = [match for match in re.finditer(r"<text\b[^>]*>(.*?)</text>", body, re.DOTALL) if html.unescape(re.sub(r"<[^>]+>", "", match.group(1))) == str(operation["old_visual_value"])]
+            if len(label_matches) != 1:
+                raise ValueError("Label data edit requires one text element matching old_visual_value")
+            match = label_matches[0]
+            replacements.append({"start": item["start"] + match.start(1), "end": item["start"] + match.end(1), "new": esc(operation["visual_value"]), "description": "entity data-mapped live label"})
+        elif encoding in {"marker", "line_style"}:
+            if not is_edge:
+                raise ValueError("marker/line_style data edits require an edge target")
+            if encoding == "line_style":
+                old_dash = LINE_STYLES.get(str(operation["old_visual_value"]), "INVALID")
+                new_dash = LINE_STYLES.get(str(operation["visual_value"]), "INVALID")
+                if old_dash == "INVALID" or new_dash == "INVALID":
+                    raise ValueError("line_style old/new values must be solid/dashed/dotted")
+                updated_shape, _ = replace_attr(updated_shape, "stroke-dasharray", new_dash or "none", old_dash or "none")
+            else:
+                relation = item["id"].rsplit(":", 1)[-1]
+                old_marker = str(operation["old_visual_value"]).lower()
+                new_marker = str(operation["visual_value"]).lower()
+                old_url = None if old_marker == "none" else f"url(#marker:{relation}:{old_marker})"
+                new_url = None if new_marker == "none" else f"url(#marker:{relation}:{new_marker})"
+                if new_url and f'id="marker:{relation}:{new_marker}"' not in text:
+                    raise ValueError("Requested marker definition is absent; refusing an unrenderable marker edit")
+                if old_url is None:
+                    if new_url is None:
+                        raise ValueError("No marker change requested")
+                    updated_shape = insert_tag_attribute(updated_shape, "marker-end", new_url)
+                elif new_url is None:
+                    updated_shape, _ = replace_attr(updated_shape, "marker-end", "", old_url)
+                    updated_shape = re.sub(r'\smarker-end=""', "", updated_shape)
+                else:
+                    updated_shape, _ = replace_attr(updated_shape, "marker-end", new_url, old_url)
+        elif attribute is not None:
+            updated_shape, _ = replace_attr(updated_shape, str(attribute), operation["visual_value"], str(operation["old_visual_value"]))
+        else:
+            raise ValueError(f"Unsupported entity data encoding {encoding}")
     visual_attributes = operation.get("visual_attributes", {})
     if not isinstance(visual_attributes, dict):
         raise ValueError("visual_attributes must be an object")

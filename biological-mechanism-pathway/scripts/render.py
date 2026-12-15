@@ -15,18 +15,19 @@ import re
 import sys
 from typing import Any, Iterable
 
-VERSION = "1.2.0"
-RELATIONS = {
-    "activation", "inhibition", "binding", "association", "phosphorylation", "dephosphorylation",
-    "ubiquitination", "acetylation", "modification", "recruitment", "translocation", "transport",
-    "expression", "flow", "cleavage", "unknown", "uncertain",
-}
-KINDS = {"receptor", "kinase", "transcription_factor", "complex", "gene", "protein", "cell_type", "organelle", "small_molecule", "process", "other"}
-COMPARTMENT_KINDS = {"extracellular", "membrane", "cytoplasm", "nucleus", "organelle", "tissue", "other", "unknown"}
+from ontology import (COMPARTMENTS, ENCODINGS, ENTITY_TYPES, LINE_STYLES, MEMBRANES, MISSING_ALIASES,
+                      MODIFICATION_RELATIONS, RELATIONS as RELATION_REGISTRY, canonical_encoding,
+                      edge_directed, relation_style as registry_relation_style, schema_validation_errors,
+                      semantic_errors, source_bound_errors)
+from entity_registry import typography as entity_typography, visual_units
+
+VERSION = "3.0.0"
+RELATIONS = set(RELATION_REGISTRY)
+KINDS = set(ENTITY_TYPES)
+COMPARTMENT_KINDS = COMPARTMENTS
 EVIDENCE_LEVELS = {"direct", "indirect", "uncertain"}
 SHA256_HEX = re.compile(r"^[0-9a-fA-F]{64}$")
-ENCODING_ALIASES = {"color": "fill", "stroke_width": "stroke"}
-ENCODINGS = {"fill", "size", "stroke", "opacity"}
+ENCODING_ALIASES = {"color": "fill", "line": "line_style", "dash": "line_style"}
 SCALES = {"linear", "log", "symlog", "ordinal", "categorical", "identity"}
 CONFIDENCE_LEVELS = {"high", "medium", "low", "unknown"}
 COMPARTMENT_RANK = {"extracellular": 0, "membrane": 1, "cytoplasm": 2, "nucleus": 3, "organelle": 4, "tissue": 5, "other": 6, "unknown": 7}
@@ -58,8 +59,10 @@ DEFAULT_STYLE: dict[str, Any] = {
         "uncertain": {"label": "uncertain", "marker": "question", "line": "dashed", "color": "#6c757d", "width": 2, "abbreviation": "?"},
     },
     "evidence": {"direct": None, "indirect": "7 4", "uncertain": "3 3"},
-    "data": {"continuous_colormap": ["#2166ac", "#f7f7f7", "#b2182b"]},
+    "data": {"continuous_colormap": ["#2166ac", "#f7f7f7", "#b2182b"], "legend_ticks": 5},
 }
+for _relation, _definition in RELATION_REGISTRY.items():
+    DEFAULT_STYLE["relations"].setdefault(_relation, {key: copy.deepcopy(value) for key, value in _definition.items() if key in {"label", "marker", "line", "color", "width", "abbreviation"}})
 
 
 def load_json(path: Path) -> Any:
@@ -127,7 +130,7 @@ def valid_confidence(value: Any) -> bool:
 
 
 def normalized_encoding(value: Any) -> Any:
-    return ENCODING_ALIASES.get(value, value)
+    return canonical_encoding(value)
 
 
 def category_key(value: Any) -> str:
@@ -148,8 +151,9 @@ def normalized_mapping(mapping: dict[str, Any]) -> dict[str, Any]:
     mid = mapping.get("id", "<unknown>")
     raw_encoding = mapping.get("encoding")
     encoding = normalized_encoding(raw_encoding)
-    if encoding in {"shape", "label"}:
-        raise ValueError(f"data mapping {mid}: encoding {encoding!r} is not implemented; supported limitation: use fill/color, size, stroke/stroke_width, or opacity")
+    # V2 numeric stroke ranges are widths; V3 uses stroke_width explicitly.
+    if raw_encoding == "stroke_width" or (raw_encoding == "stroke" and isinstance(mapping.get("range"), list) and mapping.get("range") and all(finite_number(item) for item in mapping["range"])):
+        encoding = "stroke_width"
     if encoding not in ENCODINGS:
         raise ValueError(f"data mapping {mid}: unknown encoding {raw_encoding!r}")
     result["encoding"] = encoding
@@ -182,11 +186,17 @@ def normalized_mapping(mapping: dict[str, Any]) -> dict[str, Any]:
     if scale in {"categorical", "ordinal"}:
         if encoding == "fill" and not all(color_stop(value) for value in values_range):
             raise ValueError(f"data mapping {mid}: categorical fill range must contain six-digit hex colors")
-        if encoding in {"size", "opacity"} and not all(finite_number(value) for value in values_range):
+        if encoding in {"size", "opacity", "stroke_width"} and not all(finite_number(value) for value in values_range):
             raise ValueError(f"data mapping {mid}: categorical {encoding} range must contain finite numbers")
-        if encoding == "stroke" and not (all(color_stop(value) for value in values_range) or all(finite_number(value) for value in values_range)):
-            raise ValueError(f"data mapping {mid}: categorical stroke range must be uniformly colors or finite widths")
-    if mapping.get("missing_value", "unknown") not in {"neutral", "hatched", "omit_encoding", "unknown"}:
+        if encoding == "stroke" and not all(color_stop(value) for value in values_range):
+            raise ValueError(f"data mapping {mid}: categorical stroke range must contain six-digit hex colors")
+        if encoding == "shape" and not all(str(value) in {"rect", "roundrect", "rounded", "rounded_rect", "ellipse", "oval", "diamond", "hexagon", "pentagon", "gene", "cell", "organelle", "receptor"} for value in values_range):
+            raise ValueError(f"data mapping {mid}: categorical shape range contains an unsupported shape")
+        if encoding == "line_style" and not all(value in {"solid", "dashed", "dotted"} for value in values_range):
+            raise ValueError(f"data mapping {mid}: line_style range must contain solid/dashed/dotted")
+        if encoding == "marker" and not all(str(value).lower() in {"none", "arrow", "t-bar", "tbar", "bar", "circle", "dot", "question", "diamond"} for value in values_range):
+            raise ValueError(f"data mapping {mid}: unsupported marker in range")
+    if mapping.get("missing_value", "unknown") not in {"neutral", "hatched", "omit_encoding", "unknown", "default", "omit", "gray", "hatch", "error"}:
         raise ValueError(f"data mapping {mid}: invalid missing_value policy")
     return result
 
@@ -321,14 +331,14 @@ def validate_ir(ir: Any) -> list[str]:
                     definition = compartment_defs.get(cid)
                     if definition is None:
                         errors.append(f"entity {eid} spans unknown compartment: {cid}")
-                    elif definition.get("kind") in {"membrane", "unknown"}:
+                    elif definition.get("kind") in MEMBRANES | {"unknown"}:
                         errors.append(f"entity {eid} span {cid} must be a known non-membrane compartment")
         if "membrane" in entity:
             definition = compartment_defs.get(membrane) if isinstance(membrane, str) else None
             if definition is None:
                 errors.append(f"entity {eid} membrane references unknown compartment: {membrane}")
-            elif definition.get("kind") != "membrane":
-                errors.append(f"entity {eid} membrane compartment must have kind=membrane")
+            elif definition.get("kind") not in MEMBRANES:
+                errors.append(f"entity {eid} membrane compartment must have a membrane kind")
         if spanning and isinstance(spans, list) and isinstance(membrane, str) and membrane in spans:
             errors.append(f"entity {eid} membrane must be distinct from its two spans")
 
@@ -381,7 +391,7 @@ def validate_ir(ir: Any) -> list[str]:
             errors.append(f"edge {eid} condition must be a nonempty string")
         if edge.get("feedback") not in {None, "positive", "negative"}:
             errors.append(f"edge {eid} feedback must be positive, negative, or null")
-        if edge.get("relation") in {"transport", "translocation"}:
+        if edge.get("relation") in {"transport", "translocation", "secretion", "endocytosis"}:
             modifier = edge.get("modifier") if isinstance(edge.get("modifier"), dict) else {}
             source_entity, target_entity = entity_by_id.get(edge.get("source")), entity_by_id.get(edge.get("target"))
             distinct_nodes = bool(source_entity and target_entity and source_entity.get("compartment") in compartment_defs and target_entity.get("compartment") in compartment_defs and source_entity.get("compartment") != target_entity.get("compartment"))
@@ -403,8 +413,10 @@ def validate_ir(ir: Any) -> list[str]:
             errors.append(f"invalid or duplicate data mapping id: {mid}")
             continue
         mapping_ids.add(mid)
-        if mapping.get("entity_id") not in ids:
-            errors.append(f"data mapping {mid} references unknown entity")
+        if mapping.get("entity_id") not in ids and mapping.get("edge_id") not in edge_ids:
+            errors.append(f"data mapping {mid} references unknown entity/edge")
+        if mapping.get("entity_id") is not None and mapping.get("edge_id") is not None:
+            errors.append(f"data mapping {mid} must target exactly one entity or edge")
         if not isinstance(mapping.get("column"), str) or not mapping["column"]:
             errors.append(f"data mapping {mid} requires column")
         try:
@@ -412,6 +424,7 @@ def validate_ir(ir: Any) -> list[str]:
         except (ValueError, TypeError) as exc:
             errors.append(str(exc))
         check_refs(f"data mapping {mid}", mapping, confidence_required=False)
+    errors.extend(semantic_errors(ir))
     return errors
 
 
@@ -432,11 +445,6 @@ def element(name: str, attributes: dict[str, Any], content: str | None = None) -
 
 def json_attr(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-
-
-def visual_units(text: str) -> float:
-    """Approximate SVG text width: CJK/full-width glyphs count double."""
-    return sum(1.0 if ord(char) > 0x2E7F else 0.54 for char in text)
 
 
 def wrap_preserving(text: str, max_units: float) -> list[str]:
@@ -491,7 +499,7 @@ def topology_ranks(entities: list[dict[str, Any]], edges: list[dict[str, Any]]) 
     for edge in sorted(edges, key=lambda e: e["id"]):
         # Unknown/uncertain relations or evidence and self-state loops carry no
         # justified upstream/downstream ordering signal and must not force a rank.
-        if edge.get("feedback") is not None or edge.get("relation") in {"unknown", "uncertain"} or evidence_level(edge) == "uncertain":
+        if not edge_directed(edge) or edge.get("negated") is True or edge.get("feedback") is not None or edge.get("relation") in {"unknown", "uncertain"} or evidence_level(edge) == "uncertain":
             continue
         source, target = edge["source"], edge["target"]
         if source == target:
@@ -582,6 +590,8 @@ def mapped_value(entity: dict[str, Any], mapping: dict[str, Any], style: dict[st
     mid = mapping["id"]
     value = entity.get("data", {}).get(mapping["column"])
     if value is None:
+        if MISSING_ALIASES.get(mapping.get("missing_value", "unknown")) == "error":
+            raise ValueError(f"data mapping {mid}: required value is missing")
         return None, None, None
     encoding, scale = mapping["encoding"], mapping["scale"]
     domain, values_range = mapping.get("domain"), mapping.get("range")
@@ -591,8 +601,12 @@ def mapped_value(entity: dict[str, Any], mapping: dict[str, Any], style: dict[st
             raise ValueError(f"data mapping {mid}: identity fill value must be a six-digit hex color, got {value!r}")
         if encoding == "stroke" and not (color_stop(visual) or finite_number(visual)):
             raise ValueError(f"data mapping {mid}: identity stroke value must be a six-digit hex color or finite width")
-        if encoding in {"size", "opacity"} and not finite_number(visual):
+        if encoding in {"size", "opacity", "stroke_width"} and not finite_number(visual):
             raise ValueError(f"data mapping {mid}: identity {encoding} value must be a finite number")
+        if encoding == "shape" and visual not in {"rect", "roundrect", "rounded", "rounded_rect", "ellipse", "oval", "diamond", "hexagon", "pentagon", "gene", "cell", "organelle", "receptor"}:
+            raise ValueError(f"data mapping {mid}: unsupported identity shape {visual!r}")
+        if encoding == "line_style" and visual not in {"solid", "dashed", "dotted"}:
+            raise ValueError(f"data mapping {mid}: unsupported identity line_style")
         return value, visual, None
     if scale in {"categorical", "ordinal"}:
         keys = [category_key(item) for item in domain]
@@ -620,27 +634,37 @@ def mapped_value(entity: dict[str, Any], mapping: dict[str, Any], style: dict[st
 
 
 def relation_style(style: dict[str, Any], relation: str, evidence: str, edge: dict[str, Any] | None = None) -> dict[str, Any]:
-    if relation not in RELATIONS:
-        raise ValueError(f"Unknown canonical relation: {relation}")
-    relation_config = style.get("relations", {}).get(relation)
-    if not isinstance(relation_config, dict):
-        raise ValueError(f"Style has no relation configuration for {relation}")
-    result = dict(relation_config)
-    # Recruitment is non-causal unless the IR explicitly records phrase-supported
-    # source_to_target direction. Direct experimental evidence alone is insufficient.
-    modifier = edge.get("modifier") if isinstance(edge, dict) and isinstance(edge.get("modifier"), dict) else {}
-    if relation == "recruitment" and modifier.get("direction") == "source_to_target":
-        result["marker"] = result.get("directed_marker", "arrow")
-        result["direction_evidence"] = "modifier.direction=source_to_target"
-    line = result.get("line", "solid")
-    if line not in {"solid", "dotted", "dashed"}:
-        raise ValueError(f"Relation {relation} has unsupported line style: {line}")
-    relation_dash = {"solid": None, "dotted": "1 4", "dashed": "6 4"}[line]
-    evidence_dash = style.get("evidence", {}).get(evidence)
-    result["relation_dash"] = relation_dash
-    result["evidence_dash"] = evidence_dash
-    result["dash"] = evidence_dash if evidence != "direct" else relation_dash
-    return result
+    modifier = (edge or {}).get("modifier") if isinstance(edge, dict) else None
+    return registry_relation_style(relation, evidence, modifier, style)
+
+
+def apply_edge_mappings(edge: dict[str, Any], config: dict[str, Any], mappings: list[dict[str, Any]], style: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    result = dict(config)
+    applied: list[dict[str, Any]] = []
+    for mapping in sorted((item for item in mappings if item.get("edge_id") == edge["id"]), key=lambda item: item["id"]):
+        value, visual, fraction = mapped_value(edge, mapping, style)
+        policy = MISSING_ALIASES.get(mapping.get("missing_value", "unknown"), "hatch")
+        record = {"id": mapping["id"], "encoding": mapping["encoding"], "source_encoding": mapping.get("source_encoding"), "column": mapping["column"], "value": value, "visual_value": visual, "normalized": fraction, "missing_policy": policy}
+        applied.append(record)
+        if visual is None:
+            if policy == "gray" and mapping["encoding"] == "stroke":
+                result["color"] = "#BDBDBD"
+            continue
+        if mapping["encoding"] == "stroke":
+            result["color"] = visual
+        elif mapping["encoding"] == "stroke_width":
+            result["width"] = visual
+        elif mapping["encoding"] == "opacity":
+            result["opacity"] = visual
+        elif mapping["encoding"] == "marker":
+            result["marker"] = str(visual).lower()
+        elif mapping["encoding"] == "line_style":
+            result["line"] = visual
+            result["dash"] = LINE_STYLES[visual]
+            result["relation_dash"] = LINE_STYLES[visual]
+        elif mapping["encoding"] == "label":
+            result["label_override"] = str(visual)
+    return result, applied
 
 
 def marker_reference(relation: str, config: dict[str, Any]) -> str | None:
@@ -675,7 +699,7 @@ def concise_edge_label(edge: dict[str, Any], config: dict[str, Any]) -> str:
         label = str(config.get("abbreviation") or config.get("modification_abbreviation") or relation)
     modifier = edge.get("modifier")
     details: list[str] = []
-    if isinstance(modifier, dict) and relation in {"phosphorylation", "dephosphorylation", "ubiquitination", "acetylation", "modification", "cleavage"}:
+    if isinstance(modifier, dict) and relation in MODIFICATION_RELATIONS:
         for key in ("site", "residue", "modifier"):
             value = modifier.get(key)
             if isinstance(value, (str, int, float)) and not isinstance(value, bool) and str(value).strip():
@@ -684,6 +708,12 @@ def concise_edge_label(edge: dict[str, Any], config: dict[str, Any]) -> str:
         details.append(f"if {edge['condition'].strip()}")
     if edge.get("feedback") in {"positive", "negative"}:
         details.append(f"{edge['feedback']} feedback")
+    if edge.get("negated") is True:
+        details.insert(0, "NOT")
+    if edge.get("causal") is False:
+        details.append("non-causal assertion")
+    if isinstance(edge.get("scope"), str) and edge["scope"].strip():
+        details.append(f"scope: {edge['scope'].strip()}")
     if details:
         label += " (" + "; ".join(dict.fromkeys(details)) + ")"
     return label
@@ -733,23 +763,31 @@ def marker_def(relation: str, config: dict[str, Any]) -> str:
 
 def shape_svg(entity: dict[str, Any], box: dict[str, float], config: dict[str, Any], visual: dict[str, Any]) -> str:
     kind = entity["kind"]
-    shape = config.get("shape", "ellipse" if kind in {"small_molecule", "organelle"} else "roundrect")
+    shape = visual.get("shape", config.get("shape", "ellipse" if kind in {"small_molecule", "organelle", "cell"} else "roundrect"))
     x, y, width, height = box["x"], box["y"], box["width"], box["height"]
     attributes = {
-        "class": "entity-shape", "fill": visual.get("fill", config.get("fill", "#ffffff")),
+        "class": "entity-shape", "data-shape": shape, "fill": visual.get("fill", config.get("fill", "#ffffff")),
         "stroke": visual.get("stroke", config.get("stroke", "#334155")), "stroke-width": visual.get("stroke-width", config.get("width", 1.5)),
-        "opacity": visual.get("opacity"),
+        "stroke-dasharray": visual.get("stroke-dasharray"), "opacity": visual.get("opacity"),
     }
-    if shape in {"ellipse", "oval"}:
+    if shape in {"ellipse", "oval", "cell", "organelle"}:
         return element("ellipse", {**attributes, "cx": x + width / 2, "cy": y + height / 2, "rx": width / 2, "ry": height / 2})
     if shape == "diamond":
         points = f"{x + width / 2},{y} {x + width},{y + height / 2} {x + width / 2},{y + height} {x},{y + height / 2}"
         return element("polygon", {**attributes, "points": points})
-    if shape == "hexagon":
-        offset = width * 0.15
+    if shape in {"hexagon", "receptor"}:
+        offset = width * (0.22 if shape == "receptor" else 0.15)
         points = f"{x + offset},{y} {x + width - offset},{y} {x + width},{y + height / 2} {x + width - offset},{y + height} {x + offset},{y + height} {x},{y + height / 2}"
         return element("polygon", {**attributes, "points": points})
-    return element("rect", {**attributes, "x": x, "y": y, "width": width, "height": height, "rx": 8 if shape in {"roundrect", "rounded"} else 0})
+    if shape == "pentagon":
+        points = f"{x + width / 2},{y} {x + width},{y + height * .38} {x + width * .82},{y + height} {x + width * .18},{y + height} {x},{y + height * .38}"
+        return element("polygon", {**attributes, "points": points})
+    if shape == "gene":
+        points = f"{x},{y} {x + width * .78},{y} {x + width},{y + height / 2} {x + width * .78},{y + height} {x},{y + height}"
+        return element("polygon", {**attributes, "points": points})
+    if shape in {"rect", "roundrect", "rounded", "rounded_rect"}:
+        return element("rect", {**attributes, "x": x, "y": y, "width": width, "height": height, "rx": 8 if shape != "rect" else 0})
+    raise ValueError(f"Entity {entity.get('id', kind)} has unsupported shape {shape!r}; no silent rectangle fallback")
 
 
 def spanning_vertical_bounds(entity: dict[str, Any], band_boxes: dict[str, dict[str, float]]) -> tuple[float, float]:
@@ -771,16 +809,39 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
     entity_width, entity_height = float(canvas["entity_width"]), float(canvas["entity_height"])
     column_gap, row_gap = float(canvas["column_gap"]), float(canvas["row_gap"])
     legend_width = float(canvas["legend_width"])
-    width = max(float(canvas["width"]), entity_width + legend_width + 3 * margin)
-    plot_width = width - legend_width - 3 * margin
-    columns = max(1, int((plot_width + column_gap) // (entity_width + column_gap)))
     entity_by_id = {entity["id"]: entity for entity in ir["entities"]}
     edge_by_id = {edge["id"]: edge for edge in ir["edges"]}
     selected = set(panel["entity_ids"])
+    all_mappings = [normalized_mapping(m) for m in ir["data_mappings"]]
+    omitted_entities = {mapping.get("entity_id") for mapping in all_mappings if mapping.get("entity_id") in selected and MISSING_ALIASES.get(mapping.get("missing_value", "unknown")) == "omit" and entity_by_id[mapping["entity_id"]].get("data", {}).get(mapping.get("column")) is None}
+    omitted_edges = {mapping.get("edge_id") for mapping in all_mappings if mapping.get("edge_id") in panel["edges"] and MISSING_ALIASES.get(mapping.get("missing_value", "unknown")) == "omit" and edge_by_id[mapping["edge_id"]].get("data", {}).get(mapping.get("column")) is None}
+    omitted_edges |= {eid for eid in panel["edges"] if edge_by_id[eid]["source"] in omitted_entities or edge_by_id[eid]["target"] in omitted_entities}
+    panel = {**panel, "entity_ids": [eid for eid in panel["entity_ids"] if eid not in omitted_entities], "edges": [eid for eid in panel["edges"] if eid not in omitted_edges]}
+    selected = set(panel["entity_ids"])
+    used_mappings = [m for m in all_mappings if m.get("entity_id") in selected or m.get("edge_id") in panel["edges"]]
+    for mapping in used_mappings:
+        target = entity_by_id.get(mapping.get("entity_id"), edge_by_id.get(mapping.get("edge_id"), {}))
+        if MISSING_ALIASES.get(mapping.get("missing_value", "unknown")) == "error" and target.get("data", {}).get(mapping.get("column")) is None:
+            raise ValueError(f"Missing data for mapping {mapping['id']} uses required missing_value=error policy")
+    # Resolve size before columns, row heights, coordinates and edge attachment.
+    entity_sizes: dict[str, tuple[float, float]] = {}
+    for eid in panel["entity_ids"]:
+        entity = entity_by_id[eid]
+        width_value, height_value = entity_width, entity_height
+        for mapping in (m for m in used_mappings if m.get("entity_id") == eid and m["encoding"] == "size"):
+            value, visual, _fraction = mapped_value(entity, mapping, style)
+            if visual is not None:
+                width_value = max(4.0, float(visual))
+                height_value = max(4.0, width_value * entity_height / entity_width)
+        entity_sizes[eid] = width_value, height_value
+    max_entity_width = max(entity_sizes.values(), default=(entity_width, entity_height))[0]
+    max_entity_height = max(entity_sizes.values(), default=(entity_width, entity_height))[1]
+    width = max(float(canvas["width"]), max_entity_width + legend_width + 5 * margin + column_gap)
+    plot_width = width - legend_width - 3 * margin
+    columns = max(1, int((plot_width + column_gap) // (max_entity_width + column_gap)))
     ranks = topology_ranks(ir["entities"], ir["edges"])
     compartment_defs = {c["id"]: c for c in ir["compartments"]}
     ordered_compartments = [c["id"] for c in sorted(ir["compartments"], key=compartment_sort_key)]
-    # Semantic kind determines rank; explicit order and then id break ties deterministically.
     band_entities = {compartment: [] for compartment in ordered_compartments}
     for entity in (entity_by_id[eid] for eid in panel["entity_ids"]):
         # A spanning glyph is laid out in its declared membrane band, then its
@@ -792,8 +853,8 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
     band_heights: dict[str, float] = {}
     for compartment, values in band_entities.items():
         rows = max(1, math.ceil(len(values) / columns))
-        needed = rows * entity_height + max(0, rows - 1) * row_gap + 48
-        if compartment_defs[compartment].get("kind") == "membrane":
+        needed = rows * max_entity_height + max(0, rows - 1) * row_gap + 48
+        if compartment_defs[compartment].get("kind") in MEMBRANES:
             # One spanning row uses a narrow, readable membrane. Extra rows and
             # ordinary membrane-resident glyphs still receive enough vertical room.
             narrow = float(canvas["membrane_band_height"])
@@ -804,13 +865,16 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
             band_heights[compartment] = max(float(canvas["band_height"]), needed)
     used_relations = sorted({edge_by_id[eid]["relation"] for eid in panel["edges"]})
     used_kinds = sorted({entity_by_id[eid]["kind"] for eid in panel["entity_ids"]})
-    used_mappings = [normalized_mapping(m) for m in ir["data_mappings"] if m["entity_id"] in selected]
     used_evidence = sorted({evidence_level(edge_by_id[eid]) for eid in panel["edges"]}, key=lambda level: ({"direct": 0, "indirect": 1, "uncertain": 2}[level], level))
+    def legend_relation_config(relation: str) -> dict[str, Any]:
+        candidates = sorted((edge_by_id[eid] for eid in panel["edges"] if edge_by_id[eid]["relation"] == relation), key=lambda edge: ({"direct": 0, "indirect": 1, "uncertain": 2}[evidence_level(edge)], not edge_directed(edge), edge["id"]))
+        representative = candidates[0]
+        return apply_edge_mappings(representative, relation_style(style, relation, evidence_level(representative), representative), used_mappings, style)[0]
     # Estimate the actual wrapped legend layout rather than reserving a fixed
     # 100/70/230 px per item, which previously created a large blank canvas tail.
     legend_height = margin + 52 + len(used_kinds) * 36
     for relation in used_relations:
-        config = relation_style(style, relation, "direct")
+        config = legend_relation_config(relation)
         evidence_used = sorted({evidence_level(edge_by_id[eid]) for eid in panel["edges"] if edge_by_id[eid]["relation"] == relation})
         label = f"{config.get('label', relation)} [{', '.join(evidence_used)}]"
         label_lines = len(wrap_preserving(label, (legend_width - 86) / 12))
@@ -836,7 +900,7 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
         definition = compartment_defs.get(compartment, {})
         label = definition.get("label", compartment.replace("_", " ").title())
         kind = definition.get("kind", compartment)
-        is_membrane = compartment == "membrane" or str(kind).lower() == "membrane"
+        is_membrane = compartment == "membrane" or str(kind).lower() in MEMBRANES
         band_box = {"x": margin, "y": y, "width": plot_width + 2 * margin, "height": band_height}
         band_boxes[compartment] = band_box
         compartments_svg.append(element("rect", {
@@ -853,12 +917,14 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
             row_start = row * columns
             count = min(columns, len(values) - row_start)
             col = index % columns
-            row_width = count * entity_width + max(0, count - 1) * column_gap
-            x = margin * 2 + (plot_width - row_width) / 2 + col * (entity_width + column_gap)
-            center_y = y + 40 + row * (entity_height + row_gap) + entity_height / 2
+            row_entities = values[row_start:row_start + count]
+            row_width = sum(entity_sizes[item["id"]][0] for item in row_entities) + max(0, count - 1) * column_gap
+            x = margin * 2 + (plot_width - row_width) / 2 + sum(entity_sizes[item["id"]][0] + column_gap for item in row_entities[:col])
+            item_width, item_height = entity_sizes[entity["id"]]
+            center_y = y + 40 + row * (max_entity_height + row_gap) + max_entity_height / 2
             if entity.get("membrane_spanning") is True and is_membrane:
                 center_y = y + band_height / 2
-            box = {"x": x, "y": center_y - entity_height / 2, "width": entity_width, "height": entity_height}
+            box = {"x": x, "y": center_y - item_height / 2, "width": item_width, "height": item_height}
             positions[entity["id"]] = box
         y += band_height
     entities_svg: list[str] = []
@@ -868,26 +934,33 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
         box = dict(positions[eid])
         visual: dict[str, Any] = {}
         applied: list[dict[str, Any]] = []
-        for mapping in sorted((m for m in used_mappings if m["entity_id"] == eid), key=lambda m: m["id"]):
+        display_label = entity["label"]
+        for mapping in sorted((m for m in used_mappings if m.get("entity_id") == eid), key=lambda m: m["id"]):
             value, visual_value, fraction = mapped_value(entity, mapping, style)
-            record = {"id": mapping["id"], "encoding": mapping["encoding"], "source_encoding": mapping.get("source_encoding"), "column": mapping["column"], "value": value, "visual_value": visual_value, "normalized": fraction}
+            policy = MISSING_ALIASES.get(mapping.get("missing_value", "unknown"), "hatch")
+            record = {"id": mapping["id"], "encoding": mapping["encoding"], "source_encoding": mapping.get("source_encoding"), "column": mapping["column"], "value": value, "visual_value": visual_value, "normalized": fraction, "missing_policy": policy}
             applied.append(record)
             if visual_value is None:
+                if policy == "gray":
+                    if mapping["encoding"] in {"fill", "stroke"}:
+                        visual[mapping["encoding"]] = "#BDBDBD"
+                elif policy == "hatch" and mapping["encoding"] == "fill":
+                    visual["fill"] = "url(#hatch:missing)"
+                    visual["stroke-dasharray"] = "2 2"
                 continue
             if mapping["encoding"] == "fill":
                 visual["fill"] = visual_value
             elif mapping["encoding"] == "stroke":
-                if isinstance(visual_value, str):
-                    visual["stroke"] = visual_value
-                else:
-                    visual["stroke-width"] = visual_value
+                visual["stroke" if isinstance(visual_value, str) else "stroke-width"] = visual_value
+            elif mapping["encoding"] == "stroke_width":
+                visual["stroke-width"] = visual_value
             elif mapping["encoding"] == "opacity":
                 visual["opacity"] = visual_value
-            elif mapping["encoding"] == "size":
-                old_cx, old_cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-                box["width"] = max(4.0, float(visual_value))
-                box["height"] = max(4.0, float(visual_value) * entity_height / entity_width)
-                box["x"], box["y"] = old_cx - box["width"] / 2, old_cy - box["height"] / 2
+            elif mapping["encoding"] == "shape":
+                visual["shape"] = visual_value
+            elif mapping["encoding"] == "label":
+                display_label = str(visual_value)
+            # Size was already applied to entity_sizes before layout.
         if entity.get("membrane_spanning") is True:
             # Reapply after size mappings so no mapping can collapse a required crossing.
             box["y"], bottom = spanning_vertical_bounds(entity, band_boxes)
@@ -897,29 +970,36 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
         kind_config = style.get("entity_kinds", {}).get(entity["kind"], {})
         group_attributes = {
             "id": f"entity:{eid}:{entity['kind']}", "class": "entity-glyph", "data-entity-id": eid,
-            "data-kind": entity["kind"], "data-compartment": entity["compartment"], "data-confidence": json_attr(entity["confidence"]),
+            "data-kind": entity["kind"], "data-entity-type": entity.get("entity_type", entity["kind"]), "data-compartment": entity["compartment"], "data-confidence": json_attr(entity["confidence"]),
+            "data-species": json_attr(entity.get("species", ir.get("species"))), "data-database-id": entity.get("database_id"), "data-identity-status": entity.get("identity_status", "unverified"),
             "data-source-ref": json_attr(entity["source_ref"]), "data-evidence-ref": json_attr(entity.get("evidence_ref")), "data-evidence-refs": json_attr(entity.get("evidence_refs")),
             "data-membrane-spanning": str(entity.get("membrane_spanning") is True).lower(), "data-spans": json_attr(entity.get("spans")), "data-membrane": entity.get("membrane"),
             "data-topology-rank": ranks[eid], "data-bbox": json_attr(box), "data-mappings": json_attr(applied),
         }
         content = [shape_svg(entity, box, kind_config, visual)]
-        text_attributes = {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2 + 5, "text-anchor": "middle", "font-size": 14, "fill": contrasting_text(visual.get("fill", kind_config.get("fill")))}
-        if entity["kind"] == "gene":
-            text_attributes["font-style"] = "italic"
-        content.append(element("text", text_attributes, esc(entity["label"])))
+        text_attributes = {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2 + 5, "text-anchor": "middle", "font-size": 14, "fill": contrasting_text(visual.get("fill", kind_config.get("fill"))), "data-original-label": entity["label"]}
+        type_style = entity_typography(entity)
+        if type_style.get("font_style") != "normal":
+            text_attributes["font-style"] = type_style["font_style"]
+        content.append(element("text", text_attributes, esc(display_label)))
+        missing_channels = [record["encoding"] for record in applied if record.get("value") is None and record.get("missing_policy") == "hatch"]
+        if missing_channels:
+            content.append(element("text", {"class": "missing-value", "x": box["x"] + box["width"] - 3, "y": box["y"] - 5, "font-size": 14, "font-weight": "bold", "fill": "#9E6A00", "data-channels": json_attr(missing_channels)}, "?"))
         if entity.get("complex_members"):
             content.append(element("title", {}, esc("Members: " + ", ".join(map(str, entity["complex_members"])))))
         entities_svg.append(element("g", group_attributes, "".join(content)))
     defs: list[str] = []
+    if any(MISSING_ALIASES.get(mapping.get("missing_value", "unknown")) == "hatch" for mapping in used_mappings):
+        defs.append(element("pattern", {"id": "hatch:missing", "width": 8, "height": 8, "patternUnits": "userSpaceOnUse"}, element("rect", {"width": 8, "height": 8, "fill": "#FFFFFF"}) + element("path", {"d": "M 0 8 L 8 0", "stroke": "#777777", "stroke-width": 1})))
     relation_configs: dict[str, dict[str, Any]] = {}
     marker_configs: dict[tuple[str, str], dict[str, Any]] = {}
     for relation in used_relations:
-        config = relation_style(style, relation, "direct")
+        config = legend_relation_config(relation)
         relation_configs[relation] = config
         marker_configs[(relation, str(config.get("marker", "")).lower())] = config
     for eid in panel["edges"]:
         edge = edge_by_id[eid]
-        config = relation_style(style, edge["relation"], evidence_level(edge), edge)
+        config = apply_edge_mappings(edge, relation_style(style, edge["relation"], evidence_level(edge), edge), used_mappings, style)[0]
         marker_configs[(edge["relation"], str(config.get("marker", "")).lower())] = config
     for (relation, _marker), config in sorted(marker_configs.items()):
         definition = marker_def(relation, config)
@@ -933,6 +1013,7 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
         key = (edge["source"], edge["target"])
         pair_totals[key] = pair_totals.get(key, 0) + 1
     pair_seen: dict[tuple[str, str], int] = {}
+    occupied_label_boxes: list[tuple[float, float, float, float]] = []
     for edge_index, eid in enumerate(sorted(panel["edges"])):
         edge = edge_by_id[eid]
         source, target = edge["source"], edge["target"]
@@ -989,21 +1070,44 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
                 label_y += dx / length * offset
         label_x = min(max(label_x, margin + 20), width - legend_width - 20)
         label_y = min(max(label_y, margin + 12), height - 30)
-        config = relation_style(style, edge["relation"], evidence_level(edge), edge)
+        config, edge_mapping_records = apply_edge_mappings(edge, relation_style(style, edge["relation"], evidence_level(edge), edge), used_mappings, style)
+        mapping_records[f"edge:{eid}"] = edge_mapping_records
         group_attributes = {
             "id": f"edge:{eid}:{edge['relation']}", "class": "edge-glyph", "data-edge-id": eid,
             "data-source": source, "data-target": target, "data-target-present": str(target_present).lower(),
-            "data-relation": edge["relation"], "data-evidence": evidence_level(edge), "data-directness": evidence_level(edge), "data-condition": edge.get("condition"), "data-feedback": edge.get("feedback"),
+            "data-relation": edge["relation"], "data-relation-parents": json_attr(RELATION_REGISTRY[edge["relation"]].get("parent")), "data-evidence": evidence_level(edge), "data-directness": evidence_level(edge), "data-condition": edge.get("condition"), "data-feedback": edge.get("feedback"),
+            "data-causal": json_attr(edge.get("causal")), "data-negated": str(edge.get("negated") is True).lower(), "data-scope": edge.get("scope"), "data-polarity": edge.get("polarity"), "data-mappings": json_attr(edge_mapping_records),
             "data-confidence": json_attr(edge["confidence"]), "data-source-ref": json_attr(edge["source_ref"]),
             "data-evidence-ref": json_attr(edge.get("evidence_ref")), "data-evidence-refs": json_attr(edge.get("evidence_refs")),
         }
         line_attributes = {
             "class": "edge-line", "d": path, "fill": "none", "stroke": config.get("color", "#333333"),
-            "stroke-width": config.get("width", 2), "stroke-dasharray": config.get("dash"),
+            "stroke-width": config.get("width", 2), "stroke-dasharray": config.get("dash"), "opacity": config.get("opacity"),
             "marker-end": marker_reference(edge["relation"], config), "data-relation-style": json_attr(config),
         }
-        label = concise_edge_label(edge, config)
-        content = [element("path", line_attributes), element("text", {"class": "edge-label", "x": label_x, "y": label_y, "text-anchor": "middle", "font-size": 12, "fill": config.get("color", "#333333")}, esc(label))]
+        label = str(config["label_override"]) if config.get("label_override") is not None else concise_edge_label(edge, config)
+        label_width = max(18.0, visual_units(label) * 12.0)
+        candidate_offsets = [(0, 0), (0, -24), (0, 24), (-32, -30), (32, -30), (-48, 32), (48, 32), (0, -48), (0, 48), (-70, 0), (70, 0)]
+        candidate_offsets += [(radius * math.cos(angle * math.pi / 8), radius * math.sin(angle * math.pi / 8)) for radius in (70, 100, 140, 190, 250) for angle in range(16)]
+        chosen_box = None
+        for dx, dy in candidate_offsets:
+            candidate_x = max(margin + label_width / 2, min(width - legend_width - label_width / 2, label_x + dx))
+            candidate_y = max(margin + 12, min(height - 30, label_y + dy))
+            candidate_box = (candidate_x - label_width / 2, candidate_y - 11, candidate_x + label_width / 2, candidate_y + 4)
+            overlaps = lambda a, b: a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
+            if any(overlaps(candidate_box, box) for box in occupied_label_boxes):
+                continue
+            if any(overlaps(candidate_box, (b["x"] - 2, b["y"] - 2, b["x"] + b["width"] + 2, b["y"] + b["height"] + 2)) for b in positions.values()):
+                continue
+            label_x, label_y, chosen_box = candidate_x, candidate_y, candidate_box
+            break
+        if chosen_box is None:
+            chosen_box = (label_x - label_width / 2, label_y - 11, label_x + label_width / 2, label_y + 4)
+        occupied_label_boxes.append(chosen_box)
+        content = [element("path", line_attributes), element("text", {"class": "edge-label", "x": label_x, "y": label_y, "text-anchor": "middle", "font-size": 12, "fill": config.get("color", "#333333"), "opacity": config.get("opacity"), "stroke": "#FFFFFF", "stroke-width": 2.6, "paint-order": "stroke", "stroke-linejoin": "round"}, esc(label))]
+        missing_edge_channels = [record["encoding"] for record in edge_mapping_records if record.get("value") is None and record.get("missing_policy") == "hatch"]
+        if missing_edge_channels:
+            content.append(element("text", {"class": "missing-value", "x": label_x, "y": label_y - 16, "text-anchor": "middle", "font-size": 14, "font-weight": "bold", "fill": "#9E6A00", "data-channels": json_attr(missing_edge_channels)}, "?"))
         edges_svg.append(element("g", group_attributes, "".join(content)))
     legend: list[str] = [element("text", {"x": width - legend_width, "y": margin + 20, "font-size": 17, "font-weight": "bold"}, "Legend")]
     legend_y = margin + 52
@@ -1015,11 +1119,11 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
         legend.append(element("g", {"id": f"legend:kind:{kind}", "class": "legend-kind", "data-kind": kind}, swatch + label))
         legend_y += 36
     for relation in used_relations:
-        config = relation_style(style, relation, "direct")
+        config = legend_relation_config(relation)
         evidence_used = sorted({evidence_level(edge_by_id[eid]) for eid in panel["edges"] if edge_by_id[eid]["relation"] == relation})
         # Direct evidence preserves the relation's own solid/dotted/dashed semantics;
         # indirect/uncertain evidence dashes are independently labelled below.
-        line = element("line", {"class": "legend-relation-line", "x1": width - legend_width, "y1": legend_y, "x2": width - legend_width + 62, "y2": legend_y, "stroke": config.get("color"), "stroke-width": config.get("width", 2), "stroke-dasharray": config.get("relation_dash"), "marker-end": marker_reference(relation, config), "data-relation-style": json_attr({**config, "dash": config.get("relation_dash")})})
+        line = element("line", {"class": "legend-relation-line", "x1": width - legend_width, "y1": legend_y, "x2": width - legend_width + 62, "y2": legend_y, "stroke": config.get("color"), "stroke-width": config.get("width", 2), "stroke-dasharray": config.get("dash"), "opacity": config.get("opacity"), "marker-end": marker_reference(relation, config), "data-relation-style": json_attr(config)})
         label_text, label_lines = multiline_text(width - legend_width + 76, legend_y + 5, f"{config.get('label', relation)} [{', '.join(evidence_used)}]", (legend_width - 86) / 12, 12, 15)
         legend.append(element("g", {"id": f"legend:relation:{relation}", "class": "legend-relation", "data-relation": relation, "data-evidence": json_attr(evidence_used)}, line + label_text))
         legend_y += max(48, 18 + label_lines * 15)
@@ -1047,21 +1151,36 @@ def build_svg(ir: dict[str, Any], style: dict[str, Any], panel: dict[str, Any], 
             for index, color in enumerate(resolved_stops):
                 content.append(element("rect", {"class": "legend-data-swatch", "x": x + index * 34, "y": swatch_y, "width": 34, "height": 12, "fill": color, "stroke": "none"}))
         else:
-            content.append(element("rect", {"class": "legend-data-swatch", "x": x, "y": swatch_y, "width": 70, "height": 12, "fill": "#ffffff", "stroke": "#334155"}))
+            sample = mapping.get("range", [None])[0] if isinstance(mapping.get("range"), list) and mapping.get("range") else (mapping.get("domain", [None])[0] if mapping.get("scale") == "identity" else None)
+            channel = mapping["encoding"]
+            if channel in {"stroke", "stroke_width", "opacity", "line_style", "marker"}:
+                sample_config = {"color": sample if channel == "stroke" else "#334155", "width": sample if channel == "stroke_width" else 2, "opacity": sample if channel == "opacity" else None, "marker": sample if channel == "marker" else "none", "dash": LINE_STYLES.get(sample) if channel == "line_style" else None}
+                content.append(element("line", {"class": "legend-data-swatch", "x1": x, "y1": swatch_y + 6, "x2": x + 70, "y2": swatch_y + 6, "stroke": sample_config["color"], "stroke-width": sample_config["width"], "opacity": sample_config["opacity"], "stroke-dasharray": sample_config["dash"], "marker-end": marker_reference(mapping["id"], sample_config) if channel == "marker" and sample else None, "data-visual-value": sample}))
+                if channel == "marker" and sample:
+                    defs.append(marker_def(mapping["id"], sample_config))
+            elif channel == "shape":
+                content.append(shape_svg({"kind": "other"}, {"x": x, "y": swatch_y, "width": 70, "height": 18}, {}, {"shape": sample}))
+            elif channel == "label":
+                content.append(element("text", {"class": "legend-data-swatch", "x": x, "y": swatch_y + 12, "font-size": 11, "data-visual-value": sample}, esc(str(sample))))
+            else:
+                content.append(element("rect", {"class": "legend-data-swatch", "x": x, "y": swatch_y, "width": 70, "height": 12, "fill": "#ffffff", "stroke": "#334155", "data-visual-value": sample}))
         if mapping.get("scale") in {"linear", "log", "symlog"}:
             low, high = float(mapping["domain"][0]), float(mapping["domain"][1])
             transform = {"log": math.log, "symlog": math.asinh}.get(mapping["scale"], lambda item: item)
             inverse = {"log": math.exp, "symlog": math.sinh}.get(mapping["scale"], lambda item: item)
-            tick_values = [low, inverse((transform(low) + transform(high)) / 2), high]
+            tick_count = int(style.get("data", {}).get("legend_ticks", 5))
+            tick_values = [inverse(transform(low) + (transform(high) - transform(low)) * index / (tick_count - 1)) for index in range(tick_count)] if tick_count > 1 else [low]
+            tick_spacing = min(80.0, (legend_width - 20) / max(1, tick_count - 1))
             for index, tick in enumerate(tick_values):
-                tick_x = x + index * 80
+                tick_x = x + index * tick_spacing
                 tick_text = f"{tick:.4g}"
                 content.append(element("text", {"class": "legend-data-tick", "data-value": tick_text, "x": tick_x, "y": swatch_y + 27, "font-size": 9, "text-anchor": "middle"}, esc(tick_text)))
-        legend.append(element("g", {"id": f"legend:data:{mapping['id']}", "class": "legend-data", "data-mapping-id": mapping["id"], "data-entity-id": mapping["entity_id"], "data-encoding": mapping["encoding"], "data-source-encoding": mapping.get("source_encoding"), "data-column": mapping["column"], "data-domain": json_attr(mapping.get("domain")), "data-range": json_attr(mapping.get("range")), "data-resolved-stops": json_attr(resolved_stops), "data-scale": mapping.get("scale"), "data-units": mapping.get("units")}, "".join(content)))
+        legend.append(element("g", {"id": f"legend:data:{mapping['id']}", "class": "legend-data", "data-mapping-id": mapping["id"], "data-entity-id": mapping.get("entity_id"), "data-edge-id": mapping.get("edge_id"), "data-missing-policy": mapping.get("missing_value", "unknown"), "data-encoding": mapping["encoding"], "data-source-encoding": mapping.get("source_encoding"), "data-column": mapping["column"], "data-domain": json_attr(mapping.get("domain")), "data-range": json_attr(mapping.get("range")), "data-resolved-stops": json_attr(resolved_stops), "data-scale": mapping.get("scale"), "data-units": mapping.get("units")}, "".join(content)))
         legend_y = swatch_y + 52
     evidence_items = sorted({evidence_level(edge_by_id[eid]) for eid in panel["edges"]})
     annotations.extend(element("text", {"x": margin, "y": height - 12, "font-size": 10, "class": "evidence-note"}, esc(f"Evidence line styles: {', '.join(evidence_items) or 'none'}; source references and confidence are embedded in metadata and data attributes.")) for _ in [0])
     metadata = {
+        "ir": ir,
         "case_id": ir["case_id"], "title": ir["title"], "species": ir["species"], "branch": ir.get("branch", "mechanism"), "generator": {"name": "render.py", "version": VERSION},
         "panel": {"id": panel["id"], "title": panel["title"], "entity_ids": panel["entity_ids"], "edge_ids": panel["edges"]},
         "sources": ir["sources"], "evidence_ledger": ir.get("evidence_ledger", []),
@@ -1103,6 +1222,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate mechanism IR and render deterministic layered SVG; no raster content is embedded. Panels are used when IR panels exist or the entity limit is exceeded.")
     parser.add_argument("--ir", required=True, help="Mechanism IR JSON input")
     parser.add_argument("--style", required=True, help="Shared style JSON; relation and legend styling both come from this file")
+    parser.add_argument("--input", help="Optional real input root for locator and mechanism data-cell read-back")
+    parser.add_argument("--schema", help="JSON Schema path; defaults to the packaged mechanism schema")
     parser.add_argument("--output", required=True, help="Output directory for mechanism.svg or panel-*.svg and render-record.json")
     parser.add_argument("--template", help="Optional JSON object with canvas/layout scalar overrides; arbitrary SVG templates are rejected")
     return parser.parse_args()
@@ -1117,6 +1238,13 @@ def main() -> int:
         output.mkdir(parents=True, exist_ok=True)
         ir = load_json(Path(args.ir))
         errors = validate_ir(ir)
+        schema_path = Path(args.schema).expanduser().resolve() if args.schema else Path(__file__).resolve().parents[1] / "schema" / "mechanism.schema.json"
+        if schema_path.is_file():
+            errors.extend(schema_validation_errors(ir, schema_path))
+        else:
+            errors.append(f"Packaged JSON Schema is missing: {schema_path}")
+        if args.input:
+            errors.extend(source_bound_errors(ir, Path(args.input).expanduser().resolve()))
         if errors:
             raise ValueError("IR validation failed:\n - " + "\n - ".join(errors))
         loaded_style = load_json(Path(args.style))
@@ -1155,7 +1283,7 @@ def main() -> int:
             "mode": "single" if len(panels) == 1 else "panels", "files": files, "panels": panel_records,
             "canvas": style["canvas"], "dimensions": [{"filename": p["filename"], "width": p["width"], "height": p["height"]} for p in panel_records],
             "layout": {"compartment_order": "kind rank extracellular/membrane/cytoplasm/nucleus/organelle/tissue/other/unknown, then explicit order, then id", "topology": "deterministic Kahn ranks; feedback, unknown/uncertain relations, and uncertain-evidence edges excluded from ranking", "branch_fanout": "stable edge-ID ordering with deterministic offsets", "feedback": "cubic return curves", "edge_anchors": "shape bounding-box boundaries; self loops use top-edge anchors"},
-            "limitations": ["Data encodings shape and label are explicitly rejected as unimplemented; no arbitrary source-SVG template rendering is supported."],
+            "limitations": ["Nine declared data encodings are implemented within registry target limits; arbitrary source-SVG template rendering is not supported."],
             "export_relevant": {"svg_units": "CSS pixels", "viewBox": True, "raster_images": False, "recommended_dpi": 300, "font_stack": style["fonts"]["stack"]},
             "style_sha256": sha256(Path(args.style)), "ir_sha256": sha256(Path(args.ir)), "warnings": warnings, "errors": [],
         }

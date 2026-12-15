@@ -1,12 +1,12 @@
-# V2 失败识别、降级与恢复
+# V3 失败识别、降级与恢复
 
 ## 1. 状态与检查点原则
 
-- `success`：实际任务语义、必需可编辑源、目标导出、独立验证、逐项 rubric review 和契约引用均完成；仍不表示结构脚本证明科学正确。
+- `success`：实际任务语义、必需可编辑源、目标导出、独立验证、当前哈希绑定的科学审查、逐项 rubric review 和契约引用均完成；仍不表示结构脚本证明科学正确。
 - `partial`：已有可交付内容，但材料、语义、review、导出或验证有 pending/缺失。逐项写明 limits、missing、failed checks 与恢复检查点。
 - `failed`：无法形成有效主结果；仍保留 result、错误摘要和已有证据，不虚构文件或通过记录。
 
-prepare 一启动就写类型保持的 partial。之后按 manifest/preflight/workorder → evidence → spec → render/chart/edit → export → validation/readback/content map → verification → result 落盘。execute 中工具失败仍尝试 finalize；不要用 shell `&&` 让收尾被跳过。恢复从最近 `checkpoints.json` 继续，同名重试替换旧状态而非伪装成两次独立通过。
+prepare 一启动就写类型保持的 partial。之后按 manifest/preflight/workorder → evidence → spec → render/chart/edit → export → validation/readback/content map → science review → verification → result 落盘。execute 中工具失败仍尝试 finalize；不要用 shell `&&` 让收尾被跳过。`workflow-state.json` 记录状态及输入/输出哈希；只有显式 `--resume` 且命令、输入哈希和全部输出哈希一致才复用检查点，否则重跑。非恢复执行清理上次清单中的陈旧产物，同名重试替换旧状态而非伪装成两次独立通过。
 
 `request-ledger.json` 的 `script.model_requests=0` 只说明脚本不请求模型；Agent 实际调用另记 `agent`，不可得就为空并说明，不能把脚本 0 写成全流程总请求 0。
 
@@ -37,7 +37,7 @@ prepare 一启动就写类型保持的 partial。之后按 manifest/preflight/wo
 ## 4. chart 与机制数据失败
 
 - **缺列/重复或空表头**：列出实际可用表头，不建立映射；XLSX 缺 openpyxl、sheet 或缓存值时标 pending/partial，不猜单元格或执行公式。
-- **未声明 encoding**：chart 的 x/y、group fill+marker、error 必须精确声明；机制核心拒绝当前不支持的 shape/label。不得静默忽略多余或缺失通道。
+- **未声明 encoding**：chart 的 x/y、group fill+marker、error 必须精确声明；机制九通道均须实际落入 SVG 并由独立图例读回核验。缺失策略 gray 仅限 fill/stroke；hatch 对 fill 使用 pattern、对其他通道显示带 `data-channels` 的缺失 `?`；omit/error 分别省略目标或阻断，不得静默忽略多余或缺失通道。
 - **误差来源不足**：没有实际 SD/SEM/CI/other 列就不画相应误差；不能从重复值推导，也不能把 SD 转 SEM 后冒充源值。
 - **显著性无证据**：删除无源标签或保持 partial；不计算 p 值，不把字母/星号转换成源未报告的统计结论。
 - **重复 bar bucket**：默认 none 时报告，不隐式平均/求和；只有材料明确支持时才用有证据的 sum，且无误差列。
@@ -63,6 +63,8 @@ PNG 必须实际生成、尺寸正确、pHYs 至少 300 DPI、可解码且非白
 打开实际 PNG/PDF 检查裁切、重叠、空白、色彩、中文、基因斜体、端点、未知问号、跨膜和图例。修复时从零分支改 IR/style，edit 分支改 operations；重跑受影响的 export、validate、rubric 与 finalize。
 
 ## 7. rubric 与收尾失败
+
+科学审查缺失、spec/manifest/operations 哈希陈旧、subject 覆盖不全、locator 无来源、reviewer 不独立或 overall_status 与 subjects 不一致时，`science_review.py` 非零或返回 2，finalize 至少 partial；回到实际来源补审，不得复制机器检查结果制造 verified。
 
 实际 own16rubric 优先，generic 16 项只在无实际 rubric 时使用。实际科学条目不因 export/validation 通过而自动 pass。缺 review、review 覆盖不全、无证据 locator、只引 export-record、重复匹配或未知条目均保留 pending/失败；`verification.items` 每项仍保留 `{item,verdict,evidence,observed,pending}`。finalize 在缺实际 rubric review、pending、失败 checkpoint、缺产物或 proof 时将请求的 success 降为 partial。
 

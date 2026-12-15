@@ -14,12 +14,15 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from typing import Any, Iterable
 import xml.etree.ElementTree as ET
+from workflow import Workflow
+from render import panel_plan, slug
 
-VERSION = "1.0.0"
+VERSION = "3.0.0"
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 STYLE = ROOT / "config" / "style.json"
@@ -96,12 +99,13 @@ class Checkpoints:
             except Exception:
                 self.entries = []
 
-    def add(self, name: str, status: str, returncode: int | None, detail: Any = None, command: list[str] | None = None, stdout: str = "", stderr: str = "") -> None:
+    def add(self, name: str, status: str, returncode: int | None, detail: Any = None, command: list[str] | None = None, stdout: str = "", stderr: str = "", fingerprint: str | None = None, outputs: list[str] | None = None, output_hashes: dict[str, str] | None = None) -> None:
         # Replace a prior same-named checkpoint so retries do not masquerade as independent passes.
         self.entries = [entry for entry in self.entries if entry.get("name") != name]
         self.entries.append({
             "name": name, "status": status, "returncode": returncode, "detail": detail,
             "command": command, "stdout": stdout[-4000:], "stderr": stderr[-4000:],
+            "fingerprint": fingerprint, "outputs": outputs or [], "output_hashes": output_hashes or {},
         })
         self.save()
 
@@ -112,8 +116,25 @@ class Checkpoints:
         return next((entry for entry in self.entries if entry.get("name") == name), None)
 
 
-def run_tool(checkpoints: Checkpoints, name: str, arguments: list[str], work: Path) -> int:
-    """Run without shell; retain actual codes and use null when no process code exists."""
+def command_fingerprint(arguments: list[str], inputs: list[Path]) -> str:
+    payload = {"arguments": arguments, "inputs": {str(path): sha256(path) for path in inputs}}
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def run_tool(checkpoints: Checkpoints, name: str, arguments: list[str], work: Path, *, resume: bool = False, inputs: list[Path] | None = None, outputs: list[Path] | None = None) -> int:
+    """Run without shell; resume only on exact command/input/output hash matches."""
+    inputs = inputs or []
+    outputs = outputs or []
+    fingerprint = command_fingerprint(arguments, inputs)
+    previous = checkpoints.get(name)
+    if resume and previous and previous.get("status") == "passed" and previous.get("fingerprint") == fingerprint:
+        recorded = [Path(value) for value in previous.get("outputs", [])]
+        expected = outputs or recorded
+        current_hashes = {str(path): sha256(path) for path in expected if path.is_file()}
+        if expected and recorded == outputs and current_hashes == previous.get("output_hashes") and len(current_hashes) == len(expected):
+            checkpoints.add(name, "passed", None, {"resumed": True, "input_output_hashes_verified": True}, command=arguments, fingerprint=fingerprint, outputs=[str(path) for path in outputs], output_hashes=current_hashes)
+            print(f"Resumed {name}: command, input and output presence/hash preconditions matched")
+            return 0
     recorded_code: int | None
     try:
         completed = subprocess.run(arguments, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=600, check=False)
@@ -128,7 +149,7 @@ def run_tool(checkpoints: Checkpoints, name: str, arguments: list[str], work: Pa
     except OSError as exc:
         code, recorded_code, stdout, stderr = 127, None, "", f"{type(exc).__name__}: {exc}"
         detail = "Process launch failed; no actual process return code is available (orchestrator control code 127)."
-    checkpoints.add(name, "passed" if code == 0 else "failed", recorded_code, detail=detail, command=arguments, stdout=stdout, stderr=stderr)
+    checkpoints.add(name, "passed" if code == 0 else "failed", recorded_code, detail=detail, command=arguments, stdout=stdout, stderr=stderr, fingerprint=fingerprint, outputs=[str(path) for path in outputs], output_hashes={str(path): sha256(path) for path in outputs if path.is_file()})
     if stdout:
         sys.stdout.write(stdout)
     if stderr:
@@ -301,6 +322,23 @@ def verify_source(ref: dict[str, Any], source: dict[str, Any] | None, manifest_f
             raise ValueError(f"Text source {ref['source_id']} is not valid UTF-8") from exc
         if ref["quote"] not in source_text:
             raise ValueError(f"Verbatim quote for ledger source {ref['source_id']} was not found in {record['path']}")
+        locator = ref["locator"]
+        selected = locator.get("lines", locator.get("line"))
+        if selected is not None:
+            lines = source_text.splitlines(keepends=True)
+            numbers = selected if isinstance(selected, list) else [selected]
+            if not all(isinstance(number, int) and 1 <= number <= len(lines) for number in numbers) or ref["quote"] not in "".join(lines[number - 1] for number in numbers if isinstance(number, int) and 1 <= number <= len(lines)):
+                raise ValueError(f"Quote for {ref['source_id']} is absent from its declared line locator")
+        if isinstance(locator.get("json_pointer"), str):
+            current: Any = json.loads(source_text)
+            pointer = locator["json_pointer"]
+            if pointer:
+                for part in pointer.lstrip("/").split("/"):
+                    part = part.replace("~1", "/").replace("~0", "~")
+                    current = current[int(part)] if isinstance(current, list) else current[part]
+            rendered = current if isinstance(current, str) else json.dumps(current, ensure_ascii=False)
+            if ref["quote"] not in rendered:
+                raise ValueError(f"Quote for {ref['source_id']} is absent from its declared JSON pointer")
         quote_verified = True
     result = copy.deepcopy(source or {})
     result.update({"source_id": ref["source_id"], "locator": copy.deepcopy(ref["locator"]), "quote": ref["quote"], "input_file": record["path"], "sha256": expected, "version": (source or {}).get("version", record.get("version", "sha256:" + expected))})
@@ -325,7 +363,7 @@ def resolve_mechanism(spec: dict[str, Any], ledger: Any, manifest: dict[str, Any
                 ledger_sources.setdefault(sid, source)
     resolved_sources: dict[str, dict[str, Any]] = {}
     content_items: list[dict[str, Any]] = []
-    collections = (("entities", "entity"), ("edges", "edge"), ("data_mappings", "data_mapping"))
+    collections = (("entities", "entity"), ("edges", "edge"), ("data_mappings", "data_mapping"), ("compartments", "compartment"), ("constraints", "constraint"), ("panels", "panel"), ("uncertainty", "uncertainty"), ("change_records", "change_record"), ("operations", "edit_operation"))
     for collection, kind in collections:
         entries = resolved.get(collection, [])
         if not isinstance(entries, list):
@@ -445,11 +483,19 @@ def chart_content_map_from_svg(spec: dict[str, Any], svg_path: Path, ledger: Any
             verify_source(ref, source, manifest_files, input_dir)
             locator = copy.deepcopy(ref["locator"])
             row = node.attrib.get("data-row")
+            contributing_rows = json.loads(node.attrib.get("data-source-rows", "[]"))
             if row is not None and isinstance(locator, dict):
                 locator["source_row"] = int(row)
+                if contributing_rows:
+                    locator["source_rows"] = contributing_rows
                 for name, key in (("x", "data-cell-x"), ("y", "data-cell-y"), ("error", "data-cell-error")):
                     if node.attrib.get(key):
-                        locator[f"{name}_cell"] = node.attrib[key]
+                        raw_cell = node.attrib[key]
+                        try:
+                            decoded_cell = json.loads(raw_cell)
+                        except json.JSONDecodeError:
+                            decoded_cell = raw_cell
+                        locator[f"{name}_cells" if isinstance(decoded_cell, list) else f"{name}_cell"] = decoded_cell
             keys.append(evidence_key or ref["source_id"])
             locators.append(locator)
         items.append({
@@ -506,16 +552,47 @@ def existing_readback(work: Path, output: Path) -> Path | None:
     return None
 
 
+def reset_previous_outputs(output: Path, work: Path) -> None:
+    manifest_path = output / "run-artifacts.json"
+    if manifest_path.is_file():
+        try:
+            record = load_json(manifest_path)
+            for value in record.get("files", []):
+                candidate = (output / value).resolve()
+                if output.resolve() not in candidate.parents and candidate != output.resolve():
+                    raise ValueError(f"Unsafe stale artifact path: {value}")
+                if candidate.is_file() and not candidate.is_symlink():
+                    candidate.unlink()
+        finally:
+            manifest_path.unlink(missing_ok=True)
+    for name in ("diagram.spec.json", "result.json", "content_map.json", "validation.json", "verification.json", "export-record.json", "science-validation.json"):
+        (output / name).unlink(missing_ok=True)
+    for path in (work / "mechanism.resolved.json", work / "mechanism.json", work / "edit-operations.resolved.json", work / "workflow-state.json"):
+        path.unlink(missing_ok=True)
+    for directory in (output / "rendered", output / "previews", output / "baseline"):
+        resolved = directory.resolve()
+        if output.resolve() in resolved.parents and resolved.is_dir() and not resolved.is_symlink():
+            shutil.rmtree(resolved)
+
+
 def execute(args: argparse.Namespace) -> int:
     input_dir = Path(args.input).expanduser().resolve()
     work = Path(args.work).expanduser().resolve()
     output = Path(args.output).expanduser().resolve()
     work.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
+    if not args.resume:
+        reset_previous_outputs(output, work)
     # Re-inventory on every execution so changed input bytes cannot be accepted
     # against a stale manifest from an earlier run in the same work directory.
-    prepare(input_dir, work, output)
+    preflight_code = prepare(input_dir, work, output)
+    if preflight_code != 0:
+        print(f"ERROR: preflight failed with return code {preflight_code}; downstream stages were not executed", file=sys.stderr)
+        return 1
     request_ledger(work)
+    workflow = Workflow(work)
+    if workflow.data.get("state") == "initialized":
+        workflow.transition("input_parsed", "Preflight completed and current input manifest was reopened", [work / "input-manifest.json"])
     checkpoints = Checkpoints(work)
     # A new execution must not inherit a prior run's transient workflow failure;
     # named tool checkpoints are individually replaced by their fresh outcomes.
@@ -525,10 +602,11 @@ def execute(args: argparse.Namespace) -> int:
     verification_path = output / "verification.json"
     validation_path = output / "validation.json"
     export_record_path = output / "export-record.json"
+    science_validation_path = output / "science-validation.json"
     workflow_error: str | None = None
     mode = "mechanism"
+    spec_path = Path(args.spec).expanduser().resolve()
     try:
-        spec_path = Path(args.spec).expanduser().resolve()
         spec_bytes = spec_path.read_bytes()
         spec = json.loads(spec_bytes.decode("utf-8"))
         if not isinstance(spec, dict):
@@ -540,6 +618,7 @@ def execute(args: argparse.Namespace) -> int:
         # Preserve both the caller's original file and a byte-identical output copy.
         copy_preserving_bytes(spec_path, output / "diagram.spec.json")
         checkpoints.add("spec_preserved", "passed", 0, {"sha256": hashlib.sha256(spec_bytes).hexdigest(), "output": "diagram.spec.json"})
+        workflow.complete_stage("spec_generated", "Original spec was parsed, case ID checked, and preserved byte-for-byte", [spec_path, input_dir / "case.json"], [output / "diagram.spec.json"])
         manifest = load_json(work / "input-manifest.json")
         ledger, ledger_path = evidence_ledger(work)
         if not ledger and isinstance(spec.get("evidence_ledger"), (list, dict)):
@@ -560,28 +639,55 @@ def execute(args: argparse.Namespace) -> int:
             atomic_json(output / "content_map.json", content_map)
             checkpoints.add("evidence_resolution", "passed", 0, {"ledger": ledger_path.name if ledger_path else None, "mode": "chart"})
 
+        workflow.complete_stage("evidence_extracted", "Explicit evidence references were resolved against current input hashes", [spec_path, work / "input-manifest.json"], [output / "content_map.json"])
         rendered = output / "rendered"
         if mode == "mechanism":
-            run_tool(checkpoints, "render", [sys.executable, str(SCRIPTS / "render.py"), "--ir", str(resolved_ir_path), "--style", str(STYLE), "--output", str(rendered)], work)
+            planned_panels = panel_plan(resolved, int(load_json(STYLE).get("canvas", {}).get("max_entities_per_panel", 12)))
+            planned_names = ["mechanism.svg"] if len(planned_panels) == 1 else [f"panel-{index:03d}-{slug(panel['id'])}.svg" for index, panel in enumerate(planned_panels, 1)]
+            render_outputs = [rendered / "render-record.json"] + [rendered / name for name in planned_names]
+            code = run_tool(checkpoints, "render", [sys.executable, str(SCRIPTS / "render.py"), "--ir", str(resolved_ir_path), "--style", str(STYLE), "--input", str(input_dir), "--output", str(rendered)], work, resume=args.resume, inputs=[resolved_ir_path, STYLE], outputs=render_outputs)
         elif mode == "edit":
-            run_tool(checkpoints, "edit", [sys.executable, str(SCRIPTS / "edit_svg.py"), "apply", "--source", str(Path(args.source_svg).expanduser().resolve()), "--operations", str(Path(args.operations).expanduser().resolve()), "--style", str(STYLE), "--output", str(rendered)], work)
+            source_svg = Path(args.source_svg).expanduser().resolve()
+            if input_dir not in source_svg.parents or not source_svg.is_file():
+                raise ValueError("Edit source SVG must be a real file below the current input directory")
+            relative_svg = source_svg.relative_to(input_dir).as_posix()
+            manifest_entry = next((item for item in manifest.get("files", []) if item.get("path") == relative_svg), None)
+            if not manifest_entry or sha256(source_svg) != manifest_entry.get("sha256"):
+                raise ValueError("Edit source SVG hash is absent from or differs from the current input manifest")
+            operations_path = Path(args.operations).expanduser().resolve()
+            loaded_operations = load_json(operations_path)
+            operation_list = loaded_operations.get("operations") if isinstance(loaded_operations, dict) else loaded_operations
+            resolved_operations, edit_content = resolve_mechanism({"operations": operation_list}, ledger, manifest, input_dir)
+            operations_path = work / "edit-operations.resolved.json"
+            atomic_json(operations_path, {"operations": resolved_operations["operations"]})
+            for item in edit_content["items"]:
+                content_map["items"].append(item)
+            atomic_json(output / "content_map.json", content_map)
+            code = run_tool(checkpoints, "edit", [sys.executable, str(SCRIPTS / "edit_svg.py"), "apply", "--source", str(source_svg), "--operations", str(operations_path), "--style", str(STYLE), "--output", str(rendered)], work, resume=args.resume, inputs=[source_svg, operations_path, STYLE], outputs=[rendered / "mechanism.svg", rendered / "edit-map.json", rendered / "byte-preservation.json", rendered / "source.original.svg", rendered / "change-records.json"])
         else:
             data_input = chart_input(spec, input_dir)
-            run_tool(checkpoints, "chart", [sys.executable, str(SCRIPTS / "chart.py"), "--spec", str(spec_path), "--input", str(data_input), "--output-dir", str(rendered)], work)
+            code = run_tool(checkpoints, "chart", [sys.executable, str(SCRIPTS / "chart.py"), "--spec", str(spec_path), "--input", str(data_input), "--output-dir", str(rendered)], work, resume=args.resume, inputs=[spec_path, chart_input(spec, input_dir) / spec["chart"]["data_file"]], outputs=[rendered / "chart.svg", rendered / "chart-render-record.json"])
             chart_svg = rendered / "chart.svg"
             if chart_svg.is_file():
                 content_map = chart_content_map_from_svg(spec, chart_svg, ledger, manifest, input_dir)
                 atomic_json(output / "content_map.json", content_map)
                 checkpoints.add("chart_content_map", "passed", 0, {"elements": len(content_map["items"]), "svg_sha256": sha256(chart_svg)})
 
+        if code != 0:
+            raise RuntimeError(f"{mode} rendering/editing failed with orchestrator code {code}")
         svg_files = sorted(path for path in rendered.glob("*.svg") if path.is_file() and path.name != "source.original.svg")
         if not svg_files:
             raise RuntimeError("Renderer/editor/chart produced no exportable SVG")
-        run_tool(checkpoints, "export", [sys.executable, str(SCRIPTS / "export.py"), "--svg", *[str(path) for path in svg_files], "--output", str(output), "--dpi", "300"], work)
+        workflow.complete_stage("rendered", "Actual SVG files were reopened by path inventory", [spec_path], svg_files)
+        export_outputs = [export_record_path] + [output / f"{path.stem}.{suffix}" for path in svg_files for suffix in ("png", "pdf")] + [output / "previews" / f"{path.stem}.pdf-preview.png" for path in svg_files]
+        export_code = run_tool(checkpoints, "export", [sys.executable, str(SCRIPTS / "export.py"), "--svg", *[str(path) for path in svg_files], "--output", str(output), "--dpi", "300"], work, resume=args.resume, inputs=svg_files, outputs=export_outputs)
+        if export_code == 0:
+            workflow.complete_stage("exported", "Current SVGs exported and exporter verification passed", svg_files, export_outputs)
         if mode == "edit":
             baseline = rendered / "source.original.svg"
             if baseline.is_file():
-                run_tool(checkpoints, "baseline_export", [sys.executable, str(SCRIPTS / "export.py"), "--svg", str(baseline), "--output", str(output / "baseline"), "--dpi", "300"], work)
+                baseline_outputs = [output / "baseline" / name for name in ("export-record.json", "source.original.png", "source.original.pdf", "previews/source.original.pdf-preview.png")]
+                run_tool(checkpoints, "baseline_export", [sys.executable, str(SCRIPTS / "export.py"), "--svg", str(baseline), "--output", str(output / "baseline"), "--dpi", "300"], work, resume=args.resume, inputs=[baseline], outputs=baseline_outputs)
             else:
                 checkpoints.add("baseline_export", "failed", None, "source.original.svg was not produced")
 
@@ -590,8 +696,32 @@ def execute(args: argparse.Namespace) -> int:
         elif mode == "edit":
             validation_command = [sys.executable, str(SCRIPTS / "validate.py"), "--ir", str(resolved_ir_path), "--style", str(STYLE), "--mode", "edit", "--edit-map", str(rendered / "edit-map.json"), "--svg", str(svg_files[0]), "--export-record", str(export_record_path), "--output", str(validation_path)]
         else:
-            validation_command = [sys.executable, str(SCRIPTS / "validate.py"), "--ir", str(resolved_ir_path), "--style", str(STYLE), "--svg", str(rendered), "--export-record", str(export_record_path), "--output", str(validation_path)]
-        run_tool(checkpoints, "validation", validation_command, work)
+            validation_command = [sys.executable, str(SCRIPTS / "validate.py"), "--ir", str(resolved_ir_path), "--style", str(STYLE), "--input", str(input_dir), "--svg", str(rendered), "--export-record", str(export_record_path), "--output", str(validation_path)]
+        source_inputs = [input_dir / record["path"] for record in manifest.get("files", []) if isinstance(record, dict) and record.get("readable_file")]
+        validation_inputs = [resolved_ir_path or spec_path, STYLE, export_record_path] + svg_files + source_inputs
+        if mode == "edit":
+            validation_inputs += [rendered / "edit-map.json", rendered / "source.original.svg", rendered / "byte-preservation.json", Path(args.operations).expanduser().resolve()]
+        validation_code = run_tool(checkpoints, "validation", validation_command, work, resume=args.resume, inputs=validation_inputs, outputs=[validation_path])
+        if mode == "mechanism":
+            legend_report = output / "legend-validation.json"
+            legend_code = run_tool(checkpoints, "legend_validation", [sys.executable, str(SCRIPTS / "validate_legend.py"), "--ir", str(resolved_ir_path), "--style", str(STYLE), "--svg", *[str(path) for path in svg_files], "--output", str(legend_report)], work, resume=args.resume, inputs=validation_inputs, outputs=[legend_report])
+            validation_code = validation_code or legend_code
+        if validation_code == 0:
+            workflow.complete_stage("validated", "Independent structural/source read-back passed", validation_inputs, [validation_path])
+
+        if args.science_review:
+            science_command = [sys.executable, str(SCRIPTS / "science_review.py"), "--review", str(Path(args.science_review).expanduser().resolve()), "--spec", str(spec_path), "--manifest", str(work / "input-manifest.json"), "--output", str(science_validation_path)]
+            if mode == "edit":
+                science_command += ["--operations", str(Path(args.operations).expanduser().resolve())]
+            science_inputs = [Path(args.science_review).expanduser().resolve(), spec_path, work / "input-manifest.json"]
+            if mode == "edit":
+                science_inputs.append(Path(args.operations).expanduser().resolve())
+            science_code = run_tool(checkpoints, "science_review", science_command, work, resume=args.resume, inputs=science_inputs, outputs=[science_validation_path])
+            if science_code == 0:
+                workflow.complete_stage("semantic_reviewed", "Independent reviewer artifact is complete, current-hash-bound, and internally consistent", science_inputs, [science_validation_path])
+        else:
+            atomic_json(science_validation_path, {"status": "pending", "validator_version": VERSION, "errors": [{"check": "science_review.required", "message": "No independent source-based science review was supplied; success is not permitted."}], "scope": "Scientific review is an Agent responsibility and cannot be inferred from structural validation."})
+            checkpoints.add("science_review", "pending", None, "Awaiting independent source-based review")
 
         rubric_command = [sys.executable, str(SCRIPTS / "rubric.py"), "--case", str(input_dir / "case.json"), "--workorder", str(work / "workorder-register.json"), "--validation", str(validation_path), "--export-record", str(export_record_path), "--output", str(verification_path)]
         readback = existing_readback(work, output)
@@ -606,14 +736,21 @@ def execute(args: argparse.Namespace) -> int:
             rubric_command += ["--byte-proof", str(byte_proof)]
         if args.rubric_review:
             rubric_command += ["--review", str(Path(args.rubric_review).expanduser().resolve())]
-        run_tool(checkpoints, "rubric", rubric_command, work)
+        rubric_inputs = [input_dir / "case.json", work / "workorder-register.json", validation_path, export_record_path]
+        rubric_inputs += [path for path in (readback, byte_proof, work / "rubric.json") if path and path.is_file()]
+        if args.rubric_review:
+            rubric_inputs.append(Path(args.rubric_review).expanduser().resolve())
+        run_tool(checkpoints, "rubric", rubric_command, work, resume=False, inputs=rubric_inputs + source_inputs, outputs=[verification_path])
     except Exception as exc:
         workflow_error = f"{type(exc).__name__}: {exc}"
         checkpoints.add("workflow", "failed", None, workflow_error)
+        workflow.transition("failed", workflow_error)
         print(f"ERROR: execute stage failed; finalizing available artifacts: {workflow_error}", file=sys.stderr)
 
-    finalize_command = [sys.executable, str(SCRIPTS / "finalize.py"), "--case", str(input_dir / "case.json"), "--output", str(output), "--validation", str(validation_path), "--export-record", str(export_record_path), "--verification", str(verification_path), "--workorder", str(work / "workorder-register.json"), "--request-ledger", str(work / "request-ledger.json"), "--checkpoints", str(work / "checkpoints.json"), "--content-map", str(output / "content_map.json"), "--status", args.status]
-    if resolved_ir_path and resolved_ir_path.is_file():
+    finalize_command = [sys.executable, str(SCRIPTS / "finalize.py"), "--case", str(input_dir / "case.json"), "--output", str(output), "--validation", str(validation_path), "--export-record", str(export_record_path), "--verification", str(verification_path), "--workorder", str(work / "workorder-register.json"), "--request-ledger", str(work / "request-ledger.json"), "--checkpoints", str(work / "checkpoints.json"), "--content-map", str(output / "content_map.json"), "--science-validation", str(science_validation_path), "--workflow-state", str(work / "workflow-state.json"), "--status", args.status]
+    if mode == "chart" and spec_path.is_file():
+        finalize_command += ["--ir", str(spec_path)]
+    elif resolved_ir_path and resolved_ir_path.is_file():
         finalize_command += ["--ir", str(resolved_ir_path)]
     readback = existing_readback(work, output)
     if readback is None and validation_path.is_file():
@@ -639,6 +776,9 @@ def execute(args: argparse.Namespace) -> int:
     except Exception:
         pass
     successful = finalize_code == 0 and workflow_error is None and args.status == "success" and result_status == "success"
+    workflow.transition("completed" if result_status == "success" else "failed" if result_status == "failed" else "partial", f"Final result status: {result_status}")
+    files = sorted(path.relative_to(output).as_posix() for path in output.rglob("*") if path.is_file() and not path.is_symlink() and path.name != "run-artifacts.json")
+    atomic_json(output / "run-artifacts.json", {"schema_version": "1", "files": files, "result_status": result_status})
     print(f"Execution complete: requested={args.status}; actual={result_status}; finalize_returncode={finalize_code}")
     return 0 if successful else 1
 
@@ -658,6 +798,8 @@ def parse_args() -> argparse.Namespace:
     execute_parser.add_argument("--source-svg")
     execute_parser.add_argument("--operations")
     execute_parser.add_argument("--rubric-review")
+    execute_parser.add_argument("--science-review", help="Independent source-based review JSON; required for requested success")
+    execute_parser.add_argument("--resume", action="store_true", help="Reuse only stages whose command, input hashes, and output hashes all match")
     execute_parser.add_argument("--status", choices=("success", "partial", "failed"), default="success")
     execute_parser.add_argument("--reason", action="append", default=[])
     return parser.parse_args()

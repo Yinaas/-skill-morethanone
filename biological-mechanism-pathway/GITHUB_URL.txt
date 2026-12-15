@@ -1,2 +1,2 @@
-https://github.com/Yinaas/-skill-morethanone/tree/v2.0.0/biological-mechanism-pathway
+https://github.com/Yinaas/-skill-morethanone/tree/v3.0.0/biological-mechanism-pathway
 SKILL.md

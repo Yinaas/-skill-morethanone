@@ -1,4 +1,4 @@
-# V2 方法：来源约束、语义 IR 与确定性读回
+# V3 方法：来源约束、语义 IR 与确定性读回
 
 ## 1. 处理单元与分支
 
@@ -19,9 +19,9 @@
 
 execute 在渲染前把证据键解析为规范 `source_ref={source_id,locator,quote}`。对其实现支持的 UTF-8 文本文件，quote 是原文件的精确子串；PDF/图像不做虚假的文本机器匹配，Agent 必须打开对应页图/区域，复核 statement、locator、阅读顺序和 OCR 限制。陈旧哈希、缺 quote、无法解析来源或文本不逐字均阻断证据解析。
 
-## 3. 17 类关系与至少 12 条语义规则
+## 3. 31 类关系与至少 12 条语义规则
 
-canonical relation 恰好为：`activation`、`inhibition`、`binding`、`association`、`phosphorylation`、`dephosphorylation`、`ubiquitination`、`acetylation`、`modification`、`recruitment`、`translocation`、`transport`、`expression`、`flow`、`cleavage`、`unknown`、`uncertain`。判定顺序是先保留原句与范围，再拆子句、识别施事/受事/被移动实体，最后选择关系、方向和证据；`directness` 归一为 `evidence`，两者同现必须一致。
+V3 保留上述 V2 的 17 个旧 relation ID，并注册 `deubiquitination`、`deacetylation`、`methylation`、`demethylation`、`sumoylation`、`glycosylation`、`degradation`、`dissociation`、`transcriptional_regulation`、`translation_regulation`、`complex_formation`、`secretion`、`endocytosis`、`feedback_regulation`；完整父子层级与默认视觉样式以 `scripts/ontology.py` 为唯一源。判定顺序是先保留原句与范围，再拆子句、识别施事/受事/被移动实体，最后选择关系、方向和证据；`directness` 归一为 `evidence`，两者同现必须一致。
 
 以下 18 条是强制语义规则，不是可用布局覆盖的建议：
 
@@ -46,7 +46,7 @@ canonical relation 恰好为：`activation`、`inhibition`、`binding`、`associ
 
 ## 4. 实体、命名、区室与跨膜
 
-实体以稳定 id 区分，`label` 保留显示名，`kind` 与 `compartment` 分离。同名 gene/protein 分 id；complex 只列材料明确的成员，family/亚型集合不虚构成员；cell_type 不是 nucleus 等容器。别名永不因归一化丢失，权威标识符只有核验后填写。人类基因斜体大写、蛋白正体；小鼠基因斜体首字母大写形式、蛋白正体；物种或角色不清时保留原文并披露，不自动转换。
+实体以稳定 id 区分，`label` 保留显示名，`entity_type/kind` 与 `compartment` 分离。同名 gene/protein 分 id；complex 只列材料明确的成员，family/亚型集合不虚构成员；cell_type 不是 nucleus 等容器。别名永不因归一化丢失，权威标识符只有核验后填写。`entity_registry.py` 可选查询 NCBI Gene/UniProt/Ensembl/HGNC，默认离线且只用于身份；无结果、歧义或网络错误均保留状态，不把数据库通路关系导入案例。人类基因斜体大写、蛋白正体；小鼠基因斜体首字母大写形式、蛋白正体；物种或角色不清时保留原文并披露，不自动转换。
 
 区室按材料 order 与语义排列，定位未知放 unknown 带，不默认胞质。膜关联不等于跨膜。`membrane_spanning=true` 必须有材料依据，并同时给出：恰好两个不同、已知、非膜区室 id 的 `spans`，以及另一个 `kind=membrane` 的 `membrane`。成稿中的实体实际矩形必须与两个 spans 侧带和 membrane 带三者均有正面积二维相交；校验读取真实矩形，而不是只检查字段或图例。
 
@@ -62,10 +62,10 @@ chart 类型仅 `bar/line/scatter/dose_response`，数据只来自 `chart.data_f
 
 误差列只表示源列给出的 SD/SEM/CI/other 对称半宽，不从重复值计算；显著性标签按源证据逐字显示，不计算 p 值。默认 `aggregation={method:none,evidence_refs:[]}`，仅显式、有证据的 sum 可用于无误差列的 bar；不隐式平均、求和、插值或补零。缺失、非有限、被过滤及因缺误差而无法画误差棒的行均记录；离散组使用离散色加形状双重编码。`validate_chart.py` 独立重读源文件、重算坐标并检查 SVG，`content_map.json` 再绑定实际源行/单元格；这些仍不证明统计设计或科学解释恰当。
 
-机制 IR 的 data_mappings 也必须指向真实列和单元格，显式 scale/domain/range/units/missing_value；无数据不新增数值色阶、大小、显著性或置信度编码，shape/label 虽在机制 schema 中声明为扩展，当前核心明确拒绝而不是静默忽略。
+机制 IR 的 data_mappings 也必须指向真实列和单元格，显式 scale/domain/range/units/missing_value；无数据不新增数值色阶、大小、显著性或置信度编码。V3 实际支持 `fill/stroke/stroke_width/opacity/size/shape/label/marker/line_style` 九通道，size 在布局前解析，实体和边的适用范围由注册表限定。`gray` 仅用于 fill/stroke；`hatch` 对 fill 生成 pattern，对其他通道生成带 `data-channels` 的可见缺失 `?`；`omit/error` 分别省略目标和阻断。fill 不适用于开放边路径。`validate_legend.py` 从成稿几何、样式、文本和 marker 独立读回，声明未落图即失败。
 
 ## 7. 保源编辑与检查点
 
 保源编辑先固定原件 SHA-256、old guards 和原始 UTF-8 授权 spans，再执行操作。最终用完整 byte opcodes、equal 字节、重建和 hunk 包含关系证明授权范围外不变；`source.original.svg` 是原字节备份，`baseline/` 和 edited 均真实导出。byte locality 不证明新关系科学恰当，语义仍由 IR、操作 source_ref 和 review 负责。
 
-按 partial result、manifest/preflight/workorder、evidence、spec、render/chart/edit、export、validation/readback/content map、verification、result 顺序早写检查点。finalize 保留实际 output_contract 全字段和类型，使用相对输出路径，重开文件，运行 json.tool 并读回；request ledger 将脚本 0 次与 Agent 实际记录分开。任何阶段中断都保存最近诚实 partial，而不是从头反复生成或伪报完成。
+按 partial result、manifest/preflight/workorder、evidence、spec、render/chart/edit、export、validation/readback/content map、独立科学审查、rubric verification、result 顺序早写检查点。`workflow-state.json` 持久保存阶段和输入/输出哈希，`--resume` 仅在命令、输入及输出哈希全部匹配时复用。finalize 保留实际 output_contract 全字段和类型，使用相对输出路径，重开文件，运行 json.tool 并读回；request ledger 将脚本 0 次与 Agent 实际记录分开。科学审查缺失、陈旧、不完整或矛盾时旧 spec 也只能 partial，不能从结构检查自动复制 verdict。

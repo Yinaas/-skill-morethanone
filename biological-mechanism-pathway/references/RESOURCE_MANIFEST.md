@@ -1,20 +1,20 @@
-# V2 资源清单：来源、版本与使用条件
+# V3 资源清单：来源、版本与使用条件
 
 ## 1. 版本记录原则
 
 本清单区分“包内兼容要求”和“运行时实测版本”。除明确写出的 Python>=3.10、CairoSVG>=2.5 兼容要求外，**不预设、捏造或固定第三方依赖版本**。当次可用性、命令路径和版本必须由 preflight/export 的实际探测与执行记录填写；模块显示 `unknown` 或命令失败时保持未知，不用文档值补空。运行记录中的实测值不能外推为其他环境状态。
 
-当前文档/资源契约版本为 **2.x**；脚本或 JSON 内部的 `VERSION/schema_version` 是各文件实际接口标识，不因本行而改写。
+当前文档/资源契约版本为 **3.0.0**；脚本或 JSON 内部的 `VERSION/schema_version` 是各文件实际接口标识，不因本行而改写。
 
 ## 2. 内置创作资源
 
 | 资源 | 来源与版本 | 使用条件与边界 |
 |---|---|---|
-| `SKILL.md`、`references/*.md`、`examples/RUN.md` | 本提交内维护的 V2 中文说明 | 只作操作与语义约束；合成说明不得冒充官方案例或测评记录 |
-| `scripts/run_case.py`、`rubric.py`、`chart.py`、`validate_chart.py` | 本提交内置确定性编排、review、chart 与读回实现；版本以文件实际常量为准 | 脚本模型请求为 0；chart 只读真实源行，科学 review 由 Agent 完成 |
-| `scripts/preflight.py`、`render.py`、`edit_svg.py`、`export.py`、`validate.py`、`finalize.py` | 本提交内置预检、渲染、保源、导出、校验与契约实现；版本以实际文件为准 | 需要实际输入和相应后端；结构/字节/导出检查不证明科学正确 |
-| `schema/mechanism.schema.json`、`schema/chart.schema.json` | 本提交内置 draft 2020-12 结构契约 | 完整 schema 校验需可用 jsonschema；跨记录引用、真实引文和语义另查 |
-| `config/style.json`、`relation_map.json`、`naming_rules.json`、`synonyms.json` | 本提交内置样式、17 类关系及命名辅助 | style 同时驱动图面/图例；词表不得补材料未给的方向、位点或因果 |
+| `SKILL.md`、`references/*.md`、`examples/RUN.md` | 本提交内维护的 V3 中文说明 | 只作操作与语义约束；合成说明不得冒充官方案例或测评记录 |
+| `scripts/run_case.py`、`workflow.py`、`rubric.py`、`science_review.py`、`chart.py`、`validate_chart.py` | 本提交内置确定性编排、持久状态、两类 review、chart 与读回实现；版本以文件实际常量为准 | 脚本模型请求为 0；chart 只读真实源行，科学 review 由 Agent 完成 |
+| `scripts/preflight.py`、`entity_registry.py`、`ontology.py`、`render.py`、`edit_svg.py`、`export.py`、`validate.py`、`validate_legend.py`、`finalize.py` | 本提交内置预检、身份、注册表、渲染、保源、导出、校验与契约实现；版本以实际文件为准 | 需要实际输入和相应后端；结构/字节/导出检查不证明科学正确 |
+| `schema/mechanism.schema.json`、`chart.schema.json`、`science_review.schema.json` | 本提交内置 draft 2020-12 结构契约 | 完整 schema 和审查门禁需 jsonschema；跨记录引用、真实引文和语义另查 |
+| `config/style.json`、`relation_map.json`、`naming_rules.json`、`synonyms.json` | 本提交内置样式、31 类关系及命名辅助 | style 同时驱动图面/图例；词表不得补材料未给的方向、位点或因果 |
 | `assets/layouts/{linear,branched,feedback,multi_compartment}.json` | 本提交内置确定性布局约束 | 只提供布局规则，不提供真实案例坐标或科学事实 |
 | `templates/rubric16.json`、`templates/spec.json` | 本提交内置 generic fallback 与最小接口模板 | 实际 own16rubric 优先；模板不是科学答案，不得覆盖实际 output_contract |
 | `examples/` 中的 JSON/TXT/CSV | 本提交内明确标注的虚构、合成接口材料 | 全部 **SYNTHETIC / 非 benchmark**；只能演示接口，不能作为正式案例事实 |
@@ -30,7 +30,7 @@ CC0 原文入口以库文件现有注释为准：`https://creativecommons.org/pu
 | CairoSVG（Python/PyPI 项目） | 兼容要求 >=2.5；实际版本仅取当次模块 | 第三优先 SVG→PNG/PDF；仅在优先系统后端未选中时发现，输出仍须完整验证 |
 | Pillow / PIL（Python/PyPI 项目） | 不固定；实际版本由 export 记录 | PNG 解码、尺寸和非空像素检查；缺失时 pending，不称完整导出成功 |
 | openpyxl（Python/PyPI 项目） | 不固定；实际版本由运行环境记录 | 仅 XLSX chart 必需；只读缓存值、不执行公式，CSV/TSV 不需要 |
-| jsonschema（Python/PyPI 项目） | 不固定；须由实际安装支持 draft 2020-12 | 可选完整 schema 校验；缺失时只报告标准库核心校验 |
+| jsonschema（Python/PyPI 项目） | 不固定；须由实际安装支持 draft 2020-12 | V3 机制/chart/科学审查 Schema 校验依赖；缺失时相关完整验证阻断，不能宣称成功 |
 | Poppler（系统项目；`pdfinfo/pdffonts/pdftoppm`） | 不固定；工具用 `-v` 实测 | PDF 页尺寸、字体嵌入、预览；pdftoppm 也是 Chrome fallback 的 PNG 转换器。缺失检查 pending/失败 |
 | Inkscape（系统项目） | 不固定；`--version` 实测 | 第一优先 SVG 导出；仅实际发现时执行 |
 | librsvg / `rsvg-convert`（系统项目） | 不固定；`--version` 实测 | 第二优先 SVG 导出；只有可执行文件实际可用时调用 |

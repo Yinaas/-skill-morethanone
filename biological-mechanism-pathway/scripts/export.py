@@ -26,7 +26,7 @@ from typing import Any
 import xml.etree.ElementTree as ET
 import zlib
 
-VERSION = "2.0.0"
+VERSION = "3.0.0"
 BACKEND_PREFERENCE = ["inkscape", "rsvg-convert", "cairosvg", "chrome+poppler"]
 CSS_PIXELS_PER_INCH = 96.0
 PDF_POINTS_PER_INCH = 72.0
@@ -346,8 +346,10 @@ def pdffonts_evidence(pdf: Path) -> dict[str, Any]:
     unembedded = [font["name"] for font in result["fonts"] if not font["embedded"]]
     result["actual_font_count"] = len(result["fonts"])
     result["unembedded_font_names"] = unembedded
-    result["all_fonts_embedded"] = not unembedded
-    result["status"] = "failed" if unembedded or result.get("unparsed_lines") else "passed"
+    result["all_fonts_embedded"] = (not unembedded) if result["fonts"] else None
+    result["status"] = "failed" if unembedded or result.get("unparsed_lines") else "passed" if result["fonts"] else "pending"
+    if not result["fonts"] and not result.get("error"):
+        result["error"] = "PDF contains no actual font rows; live-text export cannot be confirmed"
     if unembedded:
         result["error"] = f"Actual PDF fonts are not embedded: {unembedded}"
     elif result.get("unparsed_lines"):

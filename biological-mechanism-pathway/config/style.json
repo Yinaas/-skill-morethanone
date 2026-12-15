@@ -1,230 +1,281 @@
 {
-  "version": "1.1.0",
-  "canvas": {
-    "width": 1400,
-    "margin": 60,
-    "band_height": 220,
-    "membrane_band_height": 32,
-    "entity_width": 170,
-    "entity_height": 64,
-    "column_gap": 70,
-    "row_gap": 45,
-    "legend_width": 280,
-    "max_entities_per_panel": 24,
-    "height_policy": "sum_visible_compartment_bands_plus_margins",
-    "background": "#FFFFFF"
+  "accessibility": {
+    "do_not_encode_by_color_alone": true,
+    "minimum_contrast_text": "#000000",
+    "preserve_live_text": true,
+    "unknown_pattern": "diagonal_hatch"
   },
-  "fonts": {
-    "stack": "Noto Sans CJK SC, Source Han Sans SC, WenQuanYi Zen Hei, Microsoft YaHei, Arial, Liberation Sans, DejaVu Sans, sans-serif",
-    "title_size": 26,
-    "label_size": 16,
-    "small_size": 13,
-    "gene_style": "italic",
-    "protein_style": "normal",
-    "fallback_behavior": "report_substitution_and_preserve_text"
+  "canvas": {
+    "background": "#FFFFFF",
+    "band_height": 220,
+    "column_gap": 70,
+    "entity_height": 64,
+    "entity_width": 170,
+    "height_policy": "sum_visible_compartment_bands_plus_margins",
+    "legend_width": 280,
+    "margin": 60,
+    "max_entities_per_panel": 24,
+    "membrane_band_height": 32,
+    "row_gap": 45,
+    "width": 1400
   },
   "colors": {
     "background": "#FFFFFF",
     "compartment": "#F5F5F5",
+    "compartment_stroke": "#999999",
     "membrane": "#FFF7C2",
-    "text": "#000000",
-    "compartment_stroke": "#999999"
+    "text": "#000000"
   },
-  "palette": {
-    "name": "Okabe-Ito",
-    "color_blind_safe": true,
-    "black": "#000000",
-    "orange": "#E69F00",
-    "sky_blue": "#56B4E9",
-    "bluish_green": "#009E73",
-    "yellow": "#F0E442",
-    "blue": "#0072B2",
-    "vermillion": "#D55E00",
-    "reddish_purple": "#CC79A7",
-    "neutral_light": "#F5F5F5",
-    "neutral_mid": "#999999",
-    "white": "#FFFFFF"
+  "data": {
+    "categorical_palette": [
+      "#0072B2",
+      "#E69F00",
+      "#009E73",
+      "#CC79A7",
+      "#56B4E9",
+      "#D55E00",
+      "#F0E442",
+      "#000000"
+    ],
+    "continuous_colormap": [
+      "#440154",
+      "#3B528B",
+      "#21918C",
+      "#5EC962",
+      "#FDE725"
+    ],
+    "continuous_colormap_definition": {
+      "name": "viridis",
+      "stops": [
+        {
+          "color": "#440154",
+          "position": 0.0
+        },
+        {
+          "color": "#3B528B",
+          "position": 0.25
+        },
+        {
+          "color": "#21918C",
+          "position": 0.5
+        },
+        {
+          "color": "#5EC962",
+          "position": 0.75
+        },
+        {
+          "color": "#FDE725",
+          "position": 1.0
+        }
+      ],
+      "type": "continuous"
+    },
+    "defaults": {
+      "clip_out_of_domain": true,
+      "domain": [
+        -1,
+        1
+      ],
+      "legend_numeric_ticks": 5,
+      "missing_fill": "#F5F5F5",
+      "missing_pattern": "diagonal_hatch",
+      "missing_stroke": "#999999",
+      "missing_value": "unknown",
+      "numeric_scale": "linear",
+      "opacity_range": [
+        0.25,
+        1.0
+      ],
+      "require_explicit_units": true,
+      "require_source_column": true,
+      "size_range": [
+        40,
+        170
+      ],
+      "stroke_width_range": [
+        1,
+        6
+      ]
+    },
+    "legend_ticks": 5,
+    "rules": [
+      "IR data_mappings override defaults only when supported by the actual input data.",
+      "Color, size, width and opacity are never inferred from an unmapped name or biological importance.",
+      "The legend is generated from the same resolved mappings as the drawing and lists units and missing-value treatment."
+    ]
   },
   "entity_kinds": {
-    "receptor": { "shape": "receptor", "fill": "#56B4E9", "stroke": "#000000", "glyph_id": "glyph-receptor" },
-    "kinase": { "shape": "hexagon", "fill": "#E69F00", "stroke": "#000000", "glyph_id": "glyph-kinase" },
-    "transcription_factor": { "shape": "pentagon", "fill": "#CC79A7", "stroke": "#000000", "glyph_id": "glyph-transcription_factor" },
-    "complex": { "shape": "rounded_rect", "fill": "#009E73", "stroke": "#000000", "glyph_id": "glyph-complex" },
-    "gene": { "shape": "gene", "fill": "#F0E442", "stroke": "#000000", "glyph_id": "glyph-gene" },
-    "protein": { "shape": "ellipse", "fill": "#0072B2", "stroke": "#000000", "glyph_id": "glyph-protein" },
-    "cell_type": { "shape": "cell", "fill": "#F5F5F5", "stroke": "#0072B2", "glyph_id": "glyph-cell_type" },
-    "organelle": { "shape": "organelle", "fill": "#F5F5F5", "stroke": "#009E73", "glyph_id": "glyph-organelle" },
-    "small_molecule": { "shape": "diamond", "fill": "#F0E442", "stroke": "#000000", "glyph_id": "glyph-small_molecule" },
-    "process": { "shape": "process", "fill": "#FFFFFF", "stroke": "#000000", "glyph_id": "glyph-process" },
-    "other": { "shape": "rectangle", "fill": "#F5F5F5", "stroke": "#000000", "glyph_id": "glyph-other" }
+    "cell_type": {
+      "fill": "#F5F5F5",
+      "glyph_id": "glyph-cell_type",
+      "shape": "cell",
+      "stroke": "#0072B2"
+    },
+    "complex": {
+      "fill": "#009E73",
+      "glyph_id": "glyph-complex",
+      "shape": "rounded_rect",
+      "stroke": "#000000"
+    },
+    "gene": {
+      "fill": "#F0E442",
+      "glyph_id": "glyph-gene",
+      "shape": "gene",
+      "stroke": "#000000"
+    },
+    "kinase": {
+      "fill": "#E69F00",
+      "glyph_id": "glyph-kinase",
+      "shape": "hexagon",
+      "stroke": "#000000"
+    },
+    "organelle": {
+      "fill": "#F5F5F5",
+      "glyph_id": "glyph-organelle",
+      "shape": "organelle",
+      "stroke": "#009E73"
+    },
+    "other": {
+      "fill": "#F5F5F5",
+      "glyph_id": "glyph-other",
+      "shape": "rect",
+      "stroke": "#000000"
+    },
+    "process": {
+      "fill": "#FFFFFF",
+      "glyph_id": "glyph-process",
+      "shape": "rect",
+      "stroke": "#000000"
+    },
+    "protein": {
+      "fill": "#0072B2",
+      "glyph_id": "glyph-protein",
+      "shape": "ellipse",
+      "stroke": "#000000"
+    },
+    "receptor": {
+      "fill": "#56B4E9",
+      "glyph_id": "glyph-receptor",
+      "shape": "receptor",
+      "stroke": "#000000"
+    },
+    "small_molecule": {
+      "fill": "#F0E442",
+      "glyph_id": "glyph-small_molecule",
+      "shape": "diamond",
+      "stroke": "#000000"
+    },
+    "transcription_factor": {
+      "fill": "#CC79A7",
+      "glyph_id": "glyph-transcription_factor",
+      "shape": "pentagon",
+      "stroke": "#000000"
+    }
   },
-  "relations": {
-    "activation": {
-      "label": "activation / 激活",
-      "label_by_language": { "en": "activation", "zh": "激活" },
-      "marker": "arrow",
-      "line": "solid",
-      "color": "#009E73",
-      "width": 2.5,
-      "modification_abbreviation": null
+  "entity_types": {
+    "cell": {
+      "parent": "biological_entity",
+      "typography": "plain"
     },
-    "inhibition": {
-      "label": "inhibition / 抑制",
-      "label_by_language": { "en": "inhibition", "zh": "抑制" },
-      "marker": "bar",
-      "line": "solid",
-      "color": "#D55E00",
-      "width": 2.5,
-      "modification_abbreviation": null
+    "cell_type": {
+      "parent": "cell",
+      "typography": "plain"
     },
-    "binding": {
-      "label": "binding / 结合",
-      "label_by_language": { "en": "binding", "zh": "结合" },
-      "marker": "none",
-      "line": "solid",
-      "color": "#0072B2",
-      "width": 2.2,
-      "modification_abbreviation": null
+    "compartment": {
+      "parent": "cellular_component",
+      "typography": "plain"
     },
-    "association": {
-      "label": "association / 缔合",
-      "label_by_language": { "en": "association", "zh": "缔合" },
-      "marker": "none",
-      "line": "dotted",
-      "color": "#0072B2",
-      "width": 2.2,
-      "modification_abbreviation": null
+    "complex": {
+      "parent": "multimer",
+      "typography": "plain"
     },
-    "phosphorylation": {
-      "label": "phosphorylation / 磷酸化",
-      "label_by_language": { "en": "phosphorylation", "zh": "磷酸化" },
-      "marker": "diamond",
-      "line": "solid",
-      "color": "#E69F00",
-      "width": 2.5,
-      "abbreviation": "P",
-      "modification_abbreviation": "P"
+    "dna": {
+      "parent": "genetic_entity",
+      "typography": "gene"
     },
-    "dephosphorylation": {
-      "label": "dephosphorylation / 去磷酸化",
-      "label_by_language": { "en": "dephosphorylation", "zh": "去磷酸化" },
-      "marker": "diamond",
-      "line": "solid",
-      "color": "#CC79A7",
-      "width": 2.5,
-      "abbreviation": "deP",
-      "modification_abbreviation": "deP"
+    "family": {
+      "parent": "entity_set",
+      "typography": "plain"
     },
-    "ubiquitination": {
-      "label": "ubiquitination / 泛素化",
-      "label_by_language": { "en": "ubiquitination", "zh": "泛素化" },
-      "marker": "diamond",
-      "line": "solid",
-      "color": "#CC79A7",
-      "width": 2.5,
-      "abbreviation": "Ub",
-      "modification_abbreviation": "Ub"
+    "gene": {
+      "parent": "genetic_entity",
+      "typography": "gene"
     },
-    "acetylation": {
-      "label": "acetylation / 乙酰化",
-      "label_by_language": { "en": "acetylation", "zh": "乙酰化" },
-      "marker": "diamond",
-      "line": "solid",
-      "color": "#56B4E9",
-      "width": 2.5,
-      "abbreviation": "Ac",
-      "modification_abbreviation": "Ac"
+    "ion": {
+      "parent": "chemical",
+      "typography": "plain"
     },
-    "modification": {
-      "label": "modification, type unspecified / 修饰，类型未明",
-      "label_by_language": { "en": "modification (type unspecified)", "zh": "修饰（类型未明）" },
-      "marker": "diamond",
-      "line": "solid",
-      "color": "#999999",
-      "width": 2.5,
-      "abbreviation": "M",
-      "modification_abbreviation": "M"
+    "isoform": {
+      "parent": "protein",
+      "typography": "protein"
     },
-    "recruitment": {
-      "label": "recruitment / 募集",
-      "label_by_language": { "en": "recruitment", "zh": "募集" },
-      "marker": "none",
-      "directed_marker": "arrow",
-      "direction_requirement": "modifier.direction=source_to_target",
-      "line": "solid",
-      "color": "#0072B2",
-      "width": 2.2,
-      "modification_abbreviation": null
+    "kinase": {
+      "parent": "protein",
+      "typography": "protein"
     },
-    "translocation": {
-      "label": "translocation / 转位",
-      "label_by_language": { "en": "translocation", "zh": "转位" },
-      "marker": "arrow",
-      "line": "solid",
-      "color": "#009E73",
-      "width": 2.5,
-      "abbreviation": "Transloc",
-      "modification_abbreviation": null
+    "lipid": {
+      "parent": "chemical",
+      "typography": "plain"
     },
-    "transport": {
-      "label": "transport / 转运",
-      "label_by_language": { "en": "transport", "zh": "转运" },
-      "marker": "arrow",
-      "line": "solid",
-      "color": "#0072B2",
-      "width": 2.5,
-      "abbreviation": "Transport",
-      "modification_abbreviation": null
+    "metabolite": {
+      "parent": "chemical",
+      "typography": "plain"
     },
-    "expression": {
-      "label": "expression / 表达",
-      "label_by_language": { "en": "expression", "zh": "表达" },
-      "marker": "arrow",
-      "line": "solid",
-      "color": "#CC79A7",
-      "width": 2.5,
-      "abbreviation": "Expr",
-      "modification_abbreviation": null
+    "modified_protein": {
+      "parent": "protein",
+      "typography": "protein"
     },
-    "flow": {
-      "label": "flow / 流动",
-      "label_by_language": { "en": "flow", "zh": "流动" },
-      "marker": "arrow",
-      "line": "solid",
-      "color": "#E69F00",
-      "width": 3.5,
-      "abbreviation": "Flow",
-      "modification_abbreviation": null
+    "organelle": {
+      "parent": "cellular_component",
+      "typography": "plain"
     },
-    "cleavage": {
-      "label": "cleavage / 切割",
-      "label_by_language": { "en": "cleavage", "zh": "切割" },
-      "marker": "diamond",
-      "line": "solid",
-      "color": "#D55E00",
-      "width": 2.5,
-      "abbreviation": "Clv",
-      "modification_abbreviation": "Clv"
+    "other": {
+      "parent": null,
+      "typography": "plain"
+    },
+    "peptide": {
+      "parent": "gene_product",
+      "typography": "plain"
+    },
+    "phenotype": {
+      "parent": "biological_process",
+      "typography": "plain"
+    },
+    "process": {
+      "parent": "biological_process",
+      "typography": "plain"
+    },
+    "protein": {
+      "parent": "gene_product",
+      "typography": "protein"
+    },
+    "receptor": {
+      "parent": "protein",
+      "typography": "protein"
+    },
+    "rna": {
+      "parent": "gene_product",
+      "typography": "rna"
+    },
+    "small_molecule": {
+      "parent": "chemical",
+      "typography": "plain"
+    },
+    "structure": {
+      "parent": "biological_entity",
+      "typography": "plain"
+    },
+    "transcription_factor": {
+      "parent": "protein",
+      "typography": "protein"
+    },
+    "transporter": {
+      "parent": "protein",
+      "typography": "protein"
     },
     "unknown": {
-      "label": "unknown relation or direction / 关系或方向未知",
-      "label_by_language": { "en": "unknown relation or direction", "zh": "关系或方向未知" },
-      "marker": "question",
-      "line": "dashed",
-      "color": "#000000",
-      "width": 2.0,
-      "abbreviation": "?",
-      "modification_abbreviation": null
-    },
-    "uncertain": {
-      "label": "uncertain relation / 关系不确定",
-      "label_by_language": { "en": "uncertain relation", "zh": "关系不确定" },
-      "marker": "question",
-      "line": "dashed",
-      "color": "#D55E00",
-      "width": 2.0,
-      "abbreviation": "?",
-      "modification_abbreviation": null
+      "parent": null,
+      "typography": "plain"
     }
   },
   "evidence": {
@@ -233,55 +284,511 @@
     "uncertain": "2 4"
   },
   "evidence_definitions": {
-    "direct": { "label": { "en": "direct evidence", "zh": "直接证据" }, "dash": [] },
-    "indirect": { "label": { "en": "indirect evidence", "zh": "间接证据" }, "dash": [8, 5] },
-    "uncertain": { "label": { "en": "uncertain evidence", "zh": "不确定证据" }, "dash": [2, 4] }
+    "direct": {
+      "dash": [],
+      "label": {
+        "en": "direct evidence",
+        "zh": "直接证据"
+      }
+    },
+    "indirect": {
+      "dash": [
+        8,
+        5
+      ],
+      "label": {
+        "en": "indirect evidence",
+        "zh": "间接证据"
+      }
+    },
+    "uncertain": {
+      "dash": [
+        2,
+        4
+      ],
+      "label": {
+        "en": "uncertain evidence",
+        "zh": "不确定证据"
+      }
+    }
   },
-  "data": {
-    "continuous_colormap": ["#440154", "#3B528B", "#21918C", "#5EC962", "#FDE725"],
-    "continuous_colormap_definition": {
-      "name": "viridis",
-      "type": "continuous",
-      "stops": [
-        { "position": 0.0, "color": "#440154" },
-        { "position": 0.25, "color": "#3B528B" },
-        { "position": 0.5, "color": "#21918C" },
-        { "position": 0.75, "color": "#5EC962" },
-        { "position": 1.0, "color": "#FDE725" }
-      ]
+  "fonts": {
+    "fallback_behavior": "report_substitution_and_preserve_text",
+    "gene_style": "italic",
+    "label_size": 16,
+    "protein_style": "normal",
+    "small_size": 13,
+    "stack": "Noto Sans CJK SC, Source Han Sans SC, WenQuanYi Zen Hei, Microsoft YaHei, Arial, Liberation Sans, DejaVu Sans, sans-serif",
+    "title_size": 26
+  },
+  "palette": {
+    "black": "#000000",
+    "blue": "#0072B2",
+    "bluish_green": "#009E73",
+    "color_blind_safe": true,
+    "name": "Okabe-Ito",
+    "neutral_light": "#F5F5F5",
+    "neutral_mid": "#999999",
+    "orange": "#E69F00",
+    "reddish_purple": "#CC79A7",
+    "sky_blue": "#56B4E9",
+    "vermillion": "#D55E00",
+    "white": "#FFFFFF",
+    "yellow": "#F0E442"
+  },
+  "relations": {
+    "acetylation": {
+      "abbreviation": "Ac",
+      "color": "#56B4E9",
+      "directed": true,
+      "label": "acetylation / 乙酰化",
+      "label_by_language": {
+        "en": "acetylation",
+        "zh": "乙酰化"
+      },
+      "line": "solid",
+      "marker": "diamond",
+      "modification_abbreviation": "Ac",
+      "parent": "modification",
+      "width": 2.5
     },
-    "defaults": {
-      "numeric_scale": "linear",
-      "domain": [-1, 1],
-      "size_range": [40, 170],
-      "stroke_width_range": [1, 6],
-      "opacity_range": [0.25, 1.0],
-      "missing_value": "unknown",
-      "missing_fill": "#F5F5F5",
-      "missing_stroke": "#999999",
-      "missing_pattern": "diagonal_hatch",
-      "clip_out_of_domain": true,
-      "require_explicit_units": true,
-      "require_source_column": true,
-      "legend_numeric_ticks": 5
+    "activation": {
+      "color": "#009E73",
+      "directed": true,
+      "label": "activation / 激活",
+      "label_by_language": {
+        "en": "activation",
+        "zh": "激活"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": null,
+      "parent": null,
+      "width": 2.5
     },
-    "categorical_palette": ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"],
-    "rules": [
-      "IR data_mappings override defaults only when supported by the actual input data.",
-      "Color, size, width and opacity are never inferred from an unmapped name or biological importance.",
-      "The legend is generated from the same resolved mappings as the drawing and lists units and missing-value treatment."
-    ]
+    "association": {
+      "color": "#0072B2",
+      "directed": false,
+      "label": "association / 缔合",
+      "label_by_language": {
+        "en": "association",
+        "zh": "缔合"
+      },
+      "line": "dotted",
+      "marker": "none",
+      "modification_abbreviation": null,
+      "parent": null,
+      "width": 2.2
+    },
+    "binding": {
+      "color": "#0072B2",
+      "directed": false,
+      "label": "binding / 结合",
+      "label_by_language": {
+        "en": "binding",
+        "zh": "结合"
+      },
+      "line": "solid",
+      "marker": "none",
+      "modification_abbreviation": null,
+      "parent": null,
+      "width": 2.2
+    },
+    "cleavage": {
+      "abbreviation": "Clv",
+      "color": "#D55E00",
+      "directed": true,
+      "label": "cleavage / 切割",
+      "label_by_language": {
+        "en": "cleavage",
+        "zh": "切割"
+      },
+      "line": "solid",
+      "marker": "diamond",
+      "modification_abbreviation": "Clv",
+      "parent": "modification",
+      "width": 2.5
+    },
+    "complex_formation": {
+      "color": "#7570B3",
+      "directed": false,
+      "label": "complex formation",
+      "label_by_language": {
+        "en": "complex formation",
+        "zh": "complex formation"
+      },
+      "line": "solid",
+      "marker": "none",
+      "parent": "association",
+      "width": 2
+    },
+    "deacetylation": {
+      "abbreviation": "deAc",
+      "color": "#F0E442",
+      "directed": true,
+      "label": "deAc",
+      "label_by_language": {
+        "en": "deAc",
+        "zh": "deAc"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": "deAc",
+      "parent": "modification",
+      "width": 2
+    },
+    "degradation": {
+      "color": "#D55E00",
+      "directed": true,
+      "label": "degradation",
+      "label_by_language": {
+        "en": "degradation",
+        "zh": "degradation"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "parent": null,
+      "width": 2
+    },
+    "demethylation": {
+      "abbreviation": "deMe",
+      "color": "#56B4E9",
+      "directed": true,
+      "label": "deMe",
+      "label_by_language": {
+        "en": "deMe",
+        "zh": "deMe"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": "deMe",
+      "parent": "modification",
+      "width": 2
+    },
+    "dephosphorylation": {
+      "abbreviation": "deP",
+      "color": "#CC79A7",
+      "directed": true,
+      "label": "dephosphorylation / 去磷酸化",
+      "label_by_language": {
+        "en": "dephosphorylation",
+        "zh": "去磷酸化"
+      },
+      "line": "solid",
+      "marker": "diamond",
+      "modification_abbreviation": "deP",
+      "parent": "modification",
+      "width": 2.5
+    },
+    "deubiquitination": {
+      "abbreviation": "deUb",
+      "color": "#CC79A7",
+      "directed": true,
+      "label": "deUb",
+      "label_by_language": {
+        "en": "deUb",
+        "zh": "deUb"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": "deUb",
+      "parent": "modification",
+      "width": 2
+    },
+    "dissociation": {
+      "color": "#7570B3",
+      "directed": true,
+      "label": "dissociation",
+      "label_by_language": {
+        "en": "dissociation",
+        "zh": "dissociation"
+      },
+      "line": "dashed",
+      "marker": "arrow",
+      "parent": "association",
+      "width": 2
+    },
+    "endocytosis": {
+      "color": "#666666",
+      "directed": true,
+      "label": "endocytosis",
+      "label_by_language": {
+        "en": "endocytosis",
+        "zh": "endocytosis"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "parent": "transport",
+      "width": 2
+    },
+    "expression": {
+      "abbreviation": "Expr",
+      "color": "#CC79A7",
+      "directed": true,
+      "label": "expression / 表达",
+      "label_by_language": {
+        "en": "expression",
+        "zh": "表达"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": null,
+      "parent": null,
+      "width": 2.5
+    },
+    "feedback_regulation": {
+      "color": "#E69F00",
+      "directed": true,
+      "label": "feedback regulation",
+      "label_by_language": {
+        "en": "feedback regulation",
+        "zh": "feedback regulation"
+      },
+      "line": "dashed",
+      "marker": "arrow",
+      "parent": null,
+      "width": 2
+    },
+    "flow": {
+      "abbreviation": "Flow",
+      "color": "#E69F00",
+      "directed": true,
+      "label": "flow / 流动",
+      "label_by_language": {
+        "en": "flow",
+        "zh": "流动"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": null,
+      "parent": null,
+      "width": 3.5
+    },
+    "glycosylation": {
+      "abbreviation": "Gly",
+      "color": "#0072B2",
+      "directed": true,
+      "label": "Gly",
+      "label_by_language": {
+        "en": "Gly",
+        "zh": "Gly"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": "Gly",
+      "parent": "modification",
+      "width": 2
+    },
+    "inhibition": {
+      "color": "#D55E00",
+      "directed": true,
+      "label": "inhibition / 抑制",
+      "label_by_language": {
+        "en": "inhibition",
+        "zh": "抑制"
+      },
+      "line": "solid",
+      "marker": "bar",
+      "modification_abbreviation": null,
+      "parent": null,
+      "width": 2.5
+    },
+    "methylation": {
+      "abbreviation": "Me",
+      "color": "#009E73",
+      "directed": true,
+      "label": "Me",
+      "label_by_language": {
+        "en": "Me",
+        "zh": "Me"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": "Me",
+      "parent": "modification",
+      "width": 2
+    },
+    "modification": {
+      "abbreviation": "M",
+      "color": "#999999",
+      "directed": true,
+      "label": "modification, type unspecified / 修饰，类型未明",
+      "label_by_language": {
+        "en": "modification (type unspecified)",
+        "zh": "修饰（类型未明）"
+      },
+      "line": "solid",
+      "marker": "diamond",
+      "modification_abbreviation": "M",
+      "parent": null,
+      "width": 2.5
+    },
+    "phosphorylation": {
+      "abbreviation": "P",
+      "color": "#E69F00",
+      "directed": true,
+      "label": "phosphorylation / 磷酸化",
+      "label_by_language": {
+        "en": "phosphorylation",
+        "zh": "磷酸化"
+      },
+      "line": "solid",
+      "marker": "diamond",
+      "modification_abbreviation": "P",
+      "parent": "modification",
+      "width": 2.5
+    },
+    "recruitment": {
+      "color": "#0072B2",
+      "directed": false,
+      "directed_marker": "arrow",
+      "direction_requirement": "modifier.direction=source_to_target",
+      "label": "recruitment / 募集",
+      "label_by_language": {
+        "en": "recruitment",
+        "zh": "募集"
+      },
+      "line": "solid",
+      "marker": "none",
+      "modification_abbreviation": null,
+      "parent": "association",
+      "width": 2.2
+    },
+    "secretion": {
+      "color": "#666666",
+      "directed": true,
+      "label": "secretion",
+      "label_by_language": {
+        "en": "secretion",
+        "zh": "secretion"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "parent": "transport",
+      "width": 2
+    },
+    "sumoylation": {
+      "abbreviation": "SUMO",
+      "color": "#D55E00",
+      "directed": true,
+      "label": "SUMO",
+      "label_by_language": {
+        "en": "SUMO",
+        "zh": "SUMO"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": "SUMO",
+      "parent": "modification",
+      "width": 2
+    },
+    "transcriptional_regulation": {
+      "color": "#1B9E77",
+      "directed": true,
+      "label": "transcriptional regulation",
+      "label_by_language": {
+        "en": "transcriptional regulation",
+        "zh": "transcriptional regulation"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "parent": "expression",
+      "width": 2
+    },
+    "translation_regulation": {
+      "color": "#009E73",
+      "directed": true,
+      "label": "translation regulation",
+      "label_by_language": {
+        "en": "translation regulation",
+        "zh": "translation regulation"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "parent": "expression",
+      "width": 2
+    },
+    "translocation": {
+      "abbreviation": "Transloc",
+      "color": "#009E73",
+      "directed": true,
+      "label": "translocation / 转位",
+      "label_by_language": {
+        "en": "translocation",
+        "zh": "转位"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": null,
+      "parent": null,
+      "width": 2.5
+    },
+    "transport": {
+      "abbreviation": "Transport",
+      "color": "#0072B2",
+      "directed": true,
+      "label": "transport / 转运",
+      "label_by_language": {
+        "en": "transport",
+        "zh": "转运"
+      },
+      "line": "solid",
+      "marker": "arrow",
+      "modification_abbreviation": null,
+      "parent": null,
+      "width": 2.5
+    },
+    "ubiquitination": {
+      "abbreviation": "Ub",
+      "color": "#CC79A7",
+      "directed": true,
+      "label": "ubiquitination / 泛素化",
+      "label_by_language": {
+        "en": "ubiquitination",
+        "zh": "泛素化"
+      },
+      "line": "solid",
+      "marker": "diamond",
+      "modification_abbreviation": "Ub",
+      "parent": "modification",
+      "width": 2.5
+    },
+    "uncertain": {
+      "abbreviation": "?",
+      "color": "#D55E00",
+      "directed": false,
+      "label": "uncertain relation / 关系不确定",
+      "label_by_language": {
+        "en": "uncertain relation",
+        "zh": "关系不确定"
+      },
+      "line": "dashed",
+      "marker": "question",
+      "modification_abbreviation": null,
+      "parent": null,
+      "width": 2.0
+    },
+    "unknown": {
+      "abbreviation": "?",
+      "color": "#000000",
+      "directed": false,
+      "label": "unknown relation or direction / 关系或方向未知",
+      "label_by_language": {
+        "en": "unknown relation or direction",
+        "zh": "关系或方向未知"
+      },
+      "line": "dashed",
+      "marker": "question",
+      "modification_abbreviation": null,
+      "parent": null,
+      "width": 2.0
+    }
   },
   "stroke_defaults": {
     "entity_width": 1.8,
+    "highlight_width": 4,
     "membrane_width": 5,
-    "panel_width": 1.2,
-    "highlight_width": 4
+    "panel_width": 1.2
   },
-  "accessibility": {
-    "minimum_contrast_text": "#000000",
-    "do_not_encode_by_color_alone": true,
-    "unknown_pattern": "diagonal_hatch",
-    "preserve_live_text": true
-  }
+  "version": "3.0.0"
 }

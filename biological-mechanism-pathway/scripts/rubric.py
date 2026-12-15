@@ -16,7 +16,7 @@ from pathlib import Path
 import sys
 from typing import Any, Iterator
 
-VERSION = "1.0.0"
+VERSION = "3.0.0"
 RUBRIC_KEYS = ("own16rubric", "rubric16", "rubric", "evaluation_rubric", "rubric_candidates")
 PASS_WORDS = {"pass", "passed", "success"}
 FAIL_WORDS = {"fail", "failed", "error"}
@@ -324,7 +324,8 @@ def main() -> int:
         workorder = load_json(workorder_path) if workorder_path.is_file() else {}
         candidates = actual_candidates(case, workorder, workorder_path)
         if candidates:
-            rubric_source, items = candidates[0]
+            rubric_source = "; ".join(source for source, _items in candidates)
+            items = [item for _source, candidate_items in candidates for item in candidate_items]
             actual = True
         else:
             template = Path(__file__).resolve().parent.parent / "templates" / "rubric16.json"

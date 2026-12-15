@@ -1,20 +1,20 @@
-# V2 设计增量、证据与边界
+# V3 设计增量、证据与边界
 
 以下是与“直接把材料交给通用绘图生成器”的概念基线相比的**设计能力**，不是已测得的质量、效率或基准增益。本提交不声称官方 Harness 已运行、科学正确性已被证明或分数已有提升；相对效果只能在相同真实案例、权限和重复条件下另行验证。
 
 ## 1. 两阶段编排与来源绑定 spec
 
-**能力**：`run_case.py prepare/execute` 把预检、证据解析、机制/chart/edit 分支、真实导出、独立校验、rubric 和 finalize 串成可恢复流程。Agent 阅读真实材料并写 evidence/spec/rubric review，脚本不调用模型。
+**能力**：`run_case.py prepare/execute` 把预检、证据解析、机制/chart/edit 分支、真实导出、独立校验、科学审查、rubric 和 finalize 串成可恢复流程。Agent 阅读真实材料并写 evidence/spec/science review/rubric review，脚本不调用模型。`workflow-state.json` 持久保存状态，`--resume` 以命令、输入和输出哈希门禁复用。
 
 **可核验证据**：input manifest、实际源字节 SHA-256、逐字 statement、结构化 locator、resolved IR、content map、checkpoints 和 request ledger。文本可精确子串检查；PDF/图像必须保留代理复核。
 
 **边界**：证据字段和哈希不能证明材料本身真实，PDF/图像引文仍可能误读；输入提示注入只作不可信证据，不执行。
 
-## 2. 17 类 canonical relations 与显式不确定性
+## 2. 物种身份、31 类关系与显式不确定性
 
-**能力**：activation/inhibition/binding/association、六类修饰/切割语义、recruitment、translocation/transport、expression/flow、unknown/uncertain 分别绑定方向、端点、标签和证据规则。unknown/uncertain 保留问号，recruitment 只有显式 source_to_target 才有箭头，跨膜有三带实际几何检查。
+**能力**：物种感知的 gene/protein/complex/family/isoform 身份登记与可选权威标识符映射不自动合并实体或导入通路关系。31 类关系保留 17 个旧 ID，并区分直接/间接/不确定、因果、否定、条件和 scope。unknown/uncertain 保留问号，recruitment 只有显式 source_to_target 才有箭头，跨膜有三带实际几何检查。九种数据通道落实到真实 SVG，缺失策略可独立读回。
 
-**可核验证据**：relation_map、schema/style、IR source/target/modifier、SVG marker/虚线/标签和 validate 报告；至少 18 条语义规则见 METHOD。
+**可核验证据**：ontology/relation_map、entity registry、schema/style、IR source/target/modifier、SVG marker/虚线/标签、实际映射几何与 validate/validate_legend 报告；至少 18 条语义规则见 METHOD。
 
 **边界**：词表不是完整自然语言理解，无法代替句法、共指和实验推断。结构一致性不等于科学正确，冲突和含混必须保留。
 
@@ -44,7 +44,7 @@
 
 ## 6. 实际 rubric 优先的可审计 review
 
-**能力**：own16rubric 等实际案例条目优先，generic 16 项仅作无实际 rubric 时 fallback。`verification.items` 每项保留 item/verdict/evidence/observed/pending；实际科学项须显式、逐项、有证据的 review，缺 review 不自动通过。
+**能力**：独立科学审查按当前 spec/manifest/operations 哈希精确覆盖实体、关系、定位、映射、chart 组件和编辑操作；结构校验不能复制其 verdict。own16rubric 等实际案例条目优先，generic 16 项仅作无实际 rubric 时 fallback。`verification.items` 每项保留 item/verdict/evidence/observed/pending；实际科学项须显式、逐项、有证据的 review，缺 review 不自动通过。
 
 **可核验证据**：rubric_source、actual_case_rubric、review coverage/errors、每项真实文件/locator/SHA 和 finalize 降级原因。
 

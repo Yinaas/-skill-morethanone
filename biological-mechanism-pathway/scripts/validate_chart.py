@@ -24,7 +24,11 @@ import textwrap
 from typing import Any
 import xml.etree.ElementTree as ET
 
-VERSION = "1.0.0"
+from ontology import schema_validation_errors
+
+VERSION = "3.0.0"
+TEXT_SOURCE_SUFFIXES = {".txt", ".text", ".csv", ".tsv", ".tab", ".json", ".md", ".markdown"}
+TABULAR_SOURCE_SUFFIXES = {".csv", ".tsv", ".tab", ".xlsx"}
 PALETTE = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"]
 MARKERS = ["circle", "square", "triangle", "diamond", "pentagon", "hexagon", "cross", "x"]
 LAYERS = {f"layer:{name}" for name in ("axes", "data", "errors", "significance", "legend", "annotations")}
@@ -173,6 +177,57 @@ def source_path(root: Path, relative: str) -> Path:
     return path
 
 
+def resolve_evidence_file(input_root: Path, source: dict[str, Any], evidence_key: str) -> Path:
+    relative = source["locator"].get("file")
+    ensure(isinstance(relative, str) and bool(relative.strip()), "source_file", f"Evidence {evidence_key} source locator.file must be a nonempty relative path")
+    ensure(not Path(relative).is_absolute(), "source_file_relative", f"Evidence {evidence_key} source locator.file must be relative to --input")
+    root = input_root.expanduser().resolve()
+    path = (root / relative).resolve()
+    ensure(root in path.parents, "source_file_relative", f"Evidence {evidence_key} source locator.file must not escape --input")
+    ensure(path.is_file(), "source_file_exists", f"Evidence {evidence_key} source is not an actual regular file below --input: {path}")
+    return path
+
+
+def evidence_value_text(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, float):
+        return format(value, ".15g")
+    return str(value).strip()
+
+
+def filter_value_in_statement(statement: str, value: Any) -> bool:
+    text = evidence_value_text(value)
+    if text:
+        if text in statement:
+            return True
+    elif value is None and any(token in statement.lower() for token in ("null", "none")):
+        return True
+    elif value is not None and any(token in statement for token in ('""', "''")):
+        return True
+    if not isinstance(value, str) and value is not None:
+        serialized = json.dumps(value, ensure_ascii=False)
+        return serialized in statement or serialized.lower() in statement.lower()
+    return False
+
+
+def statement_supports_filter(statement: str, item: dict[str, Any]) -> bool:
+    if item["column"] not in statement:
+        return False
+    operator_patterns = {
+        "eq": (r"(?<![A-Za-z0-9_])eq(?![A-Za-z0-9_])", r"\bequal(?:s| to)?\b", r"(?<![!<>=])=(?!=)"),
+        "ne": (r"(?<![A-Za-z0-9_])ne(?![A-Za-z0-9_])", r"\bnot equal(?: to)?\b", r"!=", r"≠"),
+        "in": (r"(?<!not )(?<!not_)\bin\b", r"∈"),
+        "not_in": (r"\bnot_in\b", r"\bnot\s+in\b", r"∉"),
+    }
+    if not any(re.search(pattern, statement, re.IGNORECASE) for pattern in operator_patterns[item["op"]]):
+        return False
+    values = [item["value"]] if item["op"] in {"eq", "ne"} else item["values"]
+    return all(filter_value_in_statement(statement, value) for value in values)
+
+
 def letters(number: int) -> str:
     result = ""
     while number:
@@ -222,28 +277,46 @@ def reread_rows(path: Path, sheet: str | None) -> dict[str, Any]:
         workbook.close()
 
 
-def check_evidence(spec: dict[str, Any], chart: dict[str, Any], path: Path, table: dict[str, Any]) -> None:
+def check_evidence(spec: dict[str, Any], chart: dict[str, Any], input_root: Path, path: Path, table: dict[str, Any]) -> None:
     sources = {}
     for source in spec["sources"]:
         ensure(isinstance(source, dict) and isinstance(source.get("source_id"), str) and source["source_id"] and isinstance(source.get("locator"), dict) and source["locator"], "sources", "Malformed source")
         ensure(source["source_id"] not in sources, "sources", "Duplicate source_id")
         sources[source["source_id"]] = source
     ledger = {}
+    evidence_paths: dict[str, Path] = {}
+    verified_refs = set()
+    source_hashes: dict[Path, str] = {}
+    source_text: dict[Path, str] = {}
     verified_data_refs = set()
     required = {chart["x_column"], chart["y_column"]}
     if chart["group_column"]:
         required.add(chart["group_column"])
     if chart["error_column"]:
         required.add(chart["error_column"])
-    actual_hash = digest(path)
     for item in spec["evidence_ledger"]:
         ensure(isinstance(item, dict) and set(item) == {"key", "source", "locator", "statement", "version", "sha256"}, "evidence_ledger", "Malformed ledger entry")
+        ensure(all(isinstance(item[key], str) and item[key].strip() for key in ("key", "source", "statement", "version")), "evidence_ledger", "Evidence key/source/statement/version must be nonempty strings")
         ensure(isinstance(item["key"], str) and item["key"] and item["key"] not in ledger, "evidence_ledger", "Missing/duplicate evidence key")
         ensure(item["source"] in sources and isinstance(item["locator"], dict) and item["locator"], "evidence_ledger", f"Unresolved source/locator for {item['key']}")
-        ensure(all(isinstance(item[key], str) and item[key].strip() for key in ("statement", "version")) and re.fullmatch(r"[0-9a-fA-F]{64}", item["sha256"]), "evidence_ledger", f"Bad statement/version/hash for {item['key']}")
+        ensure(isinstance(item["sha256"], str) and re.fullmatch(r"[0-9a-fA-F]{64}", item["sha256"]), "evidence_ledger", f"Bad hash for {item['key']}")
+        source = sources[item["source"]]
+        actual_path = resolve_evidence_file(input_root, source, item["key"])
+        if actual_path not in source_hashes:
+            source_hashes[actual_path] = digest(actual_path)
+        ensure(item["sha256"].lower() == source_hashes[actual_path], "source_hash", f"Evidence {item['key']} hash differs from actual source {actual_path}")
+        if actual_path.suffix.lower() in TEXT_SOURCE_SUFFIXES:
+            if actual_path not in source_text:
+                try:
+                    with actual_path.open("r", encoding="utf-8", newline="") as handle:
+                        source_text[actual_path] = handle.read()
+                except UnicodeDecodeError as exc:
+                    raise Failure("source_text", f"Evidence {item['key']} text source is not valid UTF-8: {actual_path}") from exc
+            ensure(item["statement"] in source_text[actual_path], "source_statement", f"Evidence {item['key']} statement must be an exact substring of UTF-8 source text {actual_path}")
         ledger[item["key"]] = item
-        if sources[item["source"]]["locator"].get("file") == chart["data_file"]:
-            ensure(item["sha256"].lower() == actual_hash, "source_hash", f"Evidence {item['key']} hash differs from actual data")
+        evidence_paths[item["key"]] = actual_path
+        verified_refs.add(item["key"])
+        if actual_path == path:
             if table["kind"] == "xlsx":
                 cells = item["locator"].get("cells")
                 valid = item["locator"].get("sheet") == table["sheet"] and isinstance(cells, dict) and required <= set(cells) and all(isinstance(cells.get(column), str) and re.fullmatch(r"[A-Z]+[1-9][0-9]*(?::[A-Z]+[1-9][0-9]*)?", cells[column]) for column in required)
@@ -255,12 +328,42 @@ def check_evidence(spec: dict[str, Any], chart: dict[str, Any], path: Path, tabl
     for index, encoding in enumerate(chart["encodings"]):
         ensure(all(ref in ledger for ref in encoding["evidence_refs"]), "data_mapping_evidence", f"Unresolved mapping evidence at encoding {index}")
         ensure(any(ref in verified_data_refs for ref in encoding["evidence_refs"]), "data_mapping_evidence", f"Encoding {index} lacks hash-verified source-row evidence")
+    significance_cache = {(str(path), table["sheet"]): table}
     for index, item in enumerate(chart["significance"]):
         ensure(all(ref in ledger for ref in item["evidence_refs"]), "significance_evidence", f"significance[{index}] unresolved evidence refs {[ref for ref in item['evidence_refs'] if ref not in ledger]}")
-    for item in chart["filters"]:
+        ensure(any(ref in verified_refs and item["label"] in ledger[ref]["statement"] for ref in item["evidence_refs"]), "significance_evidence", f"significance[{index}] label must occur verbatim in at least one referenced hash-verified ledger statement")
+        significance_tables = [table]
+        used_tables = {(str(path), table["sheet"])}
+        for ref in item["evidence_refs"]:
+            actual_path = evidence_paths[ref]
+            if actual_path == path or actual_path.suffix.lower() not in TABULAR_SOURCE_SUFFIXES:
+                continue
+            source = sources[ledger[ref]["source"]]
+            sheet = ledger[ref]["locator"].get("sheet", source["locator"].get("sheet"))
+            ensure(sheet is None or isinstance(sheet, str) and bool(sheet), "significance_evidence", f"significance[{index}] tabular source sheet must be null or nonempty")
+            key = (str(actual_path), sheet)
+            if key not in significance_cache:
+                significance_cache[key] = reread_rows(actual_path, sheet)
+            if key not in used_tables:
+                significance_tables.append(significance_cache[key])
+                used_tables.add(key)
+        label_tables = [candidate for candidate in significance_tables if "significance_label" in candidate["headers"]]
+        tokens = set(chart["missing_values"])
+        label_in_cells = any(
+            missing(row["raw"]["significance_label"], tokens) is None and str(row["raw"]["significance_label"]) == item["label"]
+            for candidate in label_tables
+            for row in candidate["rows"]
+        )
+        ensure(not label_tables or label_in_cells, "significance_evidence", f"significance[{index}] label must match an actual nonmissing significance_label source cell")
+    for index, item in enumerate(chart["filters"]):
         ensure(all(ref in ledger for ref in item["evidence_refs"]), "filter_evidence", "Unresolved filter evidence")
+        ensure(any(ref in verified_refs for ref in item["evidence_refs"]), "filter_evidence", f"Filter {index} must reference at least one hash-verified actual source")
+        ensure(any(statement_supports_filter(ledger[ref]["statement"], item) for ref in item["evidence_refs"]), "filter_evidence", f"Filter {index} evidence statement must contain its column, operator, and value(s)")
     if chart["aggregation"]["method"] == "sum":
-        ensure(all(ref in ledger for ref in chart["aggregation"]["evidence_refs"]), "aggregation_evidence", "Unresolved aggregation evidence")
+        refs = chart["aggregation"]["evidence_refs"]
+        ensure(all(ref in ledger for ref in refs), "aggregation_evidence", "Unresolved aggregation evidence")
+        ensure(any(ref in verified_refs for ref in refs), "aggregation_evidence", "Sum aggregation must reference at least one hash-verified actual source")
+        ensure(any("sum" in ledger[ref]["statement"].lower() for ref in refs), "aggregation_evidence", "Sum aggregation evidence statement must contain 'sum' (case-insensitive)")
 
 
 def missing(value: Any, tokens: set[str]) -> str | None:
@@ -488,6 +591,18 @@ def text_content(element: ET.Element) -> str:
     return "".join(element.itertext())
 
 
+def cell_reference_match(raw: str | None, expected: list[str]) -> bool:
+    # V1/V2 single-cell strings remain valid for one-row marks. Multi-row sums
+    # must provide an ordered JSON array covering every contributing member.
+    if len(expected) == 1 and raw == expected[0]:
+        return True
+    try:
+        decoded = json.loads(raw or "")
+    except json.JSONDecodeError:
+        return False
+    return isinstance(decoded, list) and decoded == expected
+
+
 def validate_svg(path: Path, spec: dict[str, Any], chart: dict[str, Any], data_path: Path, model: dict[str, Any], report: Report) -> None:
     try:
         root = ET.parse(path).getroot()
@@ -559,6 +674,10 @@ def validate_svg(path: Path, spec: dict[str, Any], chart: dict[str, Any], data_p
         except json.JSONDecodeError:
             source_rows = None
         report.check(f"mark_source_rows.{mark_id}", source_rows == mark["source_rows"], f"{mark_id} contributing source rows must be exact")
+        expected_x_cells = [member["cells"][chart["x_column"]] for member in mark["members"]]
+        expected_y_cells = [member["cells"][chart["y_column"]] for member in mark["members"]]
+        cells_ok = cell_reference_match(element.get("data-cell-x"), expected_x_cells) and cell_reference_match(element.get("data-cell-y"), expected_y_cells)
+        report.check(f"mark_cells.{mark_id}", cells_ok, f"{mark_id} x/y cell references must cover every contributing source row in order")
         if isinstance(source_rows, list):
             accounted.extend(source_rows)
         report.check(f"mark_encoding.{mark_id}", element.get("data-encodings") == expected_encoding_json and element.get("data-fill") == PALETTE[group_index] and element.get("data-marker") == MARKERS[group_index], f"{mark_id} must use declared discrete Okabe-Ito fill and redundant marker")
@@ -740,11 +859,16 @@ def main() -> int:
     report = Report()
     try:
         spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        schema_errors = schema_validation_errors(spec, Path(__file__).resolve().parent.parent / "schema" / "chart.schema.json")
+        for error in schema_errors:
+            report.failure("chart_schema", error)
+        if schema_errors:
+            raise Failure("chart_schema", f"Chart Schema validation failed with {len(schema_errors)} error(s)")
         chart = checked_spec(spec)
         data_path = source_path(Path(args.input), chart["data_file"])
         table = reread_rows(data_path, chart.get("sheet"))
         model = recompute_model(chart, table)
-        check_evidence(spec, chart, data_path, table)
+        check_evidence(spec, chart, Path(args.input), data_path, table)
         report.check("spec_source_recompute", True, f"Independently reread {len(table['rows'])} source rows; {len(model['included'])} included, {len(model['omitted'])} omitted for required missing/nonfinite values")
         report.check("svg_exists", svg_path.is_file(), f"Actual SVG does not exist: {svg_path}")
         if svg_path.is_file():
