@@ -188,3 +188,35 @@ def relative_output(path: str | Path) -> str:
 def stable_seed(case_id: str) -> int:
     """A fixed derived seed for any optional plotting library; no wall-clock randomness."""
     return int(hashlib.sha256(case_id.encode("utf-8")).hexdigest()[:8], 16)
+
+
+def slide_count_policy(constraints: dict[str, Any], slides: list[Any]) -> dict[str, Any]:
+    """Apply exact/max and backup-page semantics without conflating page classes."""
+    total = len(slides)
+    backup = sum(
+        isinstance(slide, dict) and (
+            slide.get("page_class") == "backup" or slide.get("role") == "backup"
+        ) for slide in slides
+    )
+    core = total - backup
+    included = constraints.get("backup_slides_count_toward_limit")
+    # Unknown policy is conservatively counted toward the cap and must already
+    # be disclosed by parse_case when backup pages are requested.
+    assessed = core if included is False else total
+    limit = constraints.get("slide_limit")
+    exact = constraints.get("exact_slide_count")
+    errors: list[dict[str, Any]] = []
+    if isinstance(limit, int) and assessed > limit:
+        errors.append(issue("slide_limit", "Assessed pages exceed the hard slide limit.", assessed=assessed, total=total, backup=backup, limit=limit))
+    if isinstance(exact, int) and assessed != exact:
+        errors.append(issue("exact_slide_count", "The case requires an exact assessed-page count.", assessed=assessed, exact=exact, total=total, backup=backup))
+    expected_backup = constraints.get("backup_slide_count")
+    if isinstance(expected_backup, int) and backup != expected_backup:
+        errors.append(issue("backup_slide_count", "Planned backup-page count differs from the case contract.", planned=backup, required=expected_backup))
+    return {
+        "total_count": total, "core_count": core, "backup_count": backup,
+        "assessed_count": assessed, "slide_limit": limit, "exact_slide_count": exact,
+        "backup_slides_count_toward_limit": included,
+        "conservative_unknown_backup_policy": included is None,
+        "compliant": not errors, "errors": errors,
+    }

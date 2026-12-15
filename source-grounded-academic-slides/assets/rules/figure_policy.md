@@ -12,6 +12,13 @@
 
 A bitmap without a numeric text layer is not a data table. Do not infer coordinates from pixel positions. Both bitmap and vector figures may be cited as original crops; only traceable table/JSON values may be redrawn. OCR output, when separately authorized for reading a scan, still requires source verification and is not automatic permission to redraw.
 
+## Multi-panel and legibility checks
+
+- A crop must contain every panel referenced by its caption or by the slide claim. If the intended subpanel cannot be identified without guesswork, retain the full figure or mark it unresolved.
+- Do not crop away panel labels, axis titles, units, legends, scale bars, condition labels, or caption context required to interpret the claim. A caption/label mismatch fails the source audit and semantic review.
+- Review at the placed slide size, not only in a zoomed source window. Below 150 effective DPI is flagged for visual review; below 96 effective DPI fails automated layout checks. Upscaling pixels does not make missing labels legible.
+- Record source path/hash, source page, crop coordinates, and asset hash. Semantic review must state whether caption and labels support the displayed claim.
+
 ## Redraw reproducibility
 
 A successful redraw directory contains `chart_spec.json`, `data.json`, `redraw.py`, and the PNG. The script uses a fixed plotting backend and no random state. Preserve the source table/page/cell locators in the figure report and evidence map. Changing chart type does not permit changing values, error bars, units, or caption meaning.

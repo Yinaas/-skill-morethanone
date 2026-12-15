@@ -104,6 +104,29 @@ def occurrences_for_text(text: str):
         }
 
 
+def evidence_index(slide: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Bind numeric tokens to this slide's cited excerpts, not the whole paper."""
+    refs = list(slide.get("evidence") or [])
+    for bullet in slide.get("bullets") or []:
+        if isinstance(bullet, dict):
+            refs.extend(bullet.get("evidence") or [])
+    for figure in slide.get("figures") or []:
+        refs.extend(figure.get("evidence") or [])
+        if figure.get("caption"):
+            refs.append({"page": figure.get("source_page"), "figure": figure.get("id"), "quote": figure.get("caption")})
+    index: dict[str, list[dict[str, Any]]] = {}
+    for ref in refs:
+        if not isinstance(ref, dict):
+            continue
+        quote = normalize(ref.get("quote", ""))
+        for match in NUMBER_RE.finditer(quote):
+            token = match.group(0)
+            record = dict(ref)
+            record.update({"source_value": compact(token), "excerpt": compact(quote)})
+            index.setdefault(normalize_number(token), []).append(record)
+    return index
+
+
 def figure_checks(plan: dict[str, Any], paper: dict[str, Any]) -> list[dict[str, Any]]:
     source = {compact(f.get("id")).lower().replace("figure", "fig"): f for f in paper.get("figures", [])}
     results = []
@@ -114,6 +137,10 @@ def figure_checks(plan: dict[str, Any], paper: dict[str, Any]) -> list[dict[str,
             item = source.get(key)
             caption = compact(figure.get("caption"))
             expected = compact(item.get("caption")) if item else ""
+            expected_asset = figure.get("asset_sha256")
+            asset_match = None
+            if expected_asset and figure.get("file") and Path(figure["file"]).is_file():
+                asset_match = sha256_file(figure["file"]) == expected_asset
             results.append({
                 "slide": slide.get("slide"), "figure": fid,
                 "id_matched": item is not None,
@@ -121,6 +148,8 @@ def figure_checks(plan: dict[str, Any], paper: dict[str, Any]) -> list[dict[str,
                 "caption_verbatim_excerpt": bool(item and caption and caption in expected),
                 "mode": figure.get("mode"),
                 "deck_safe": figure.get("deck_safe"),
+                "asset_sha256": expected_asset,
+                "asset_sha256_match": asset_match,
                 "data_source": figure.get("data_source") or figure.get("chart_spec", {}).get("data_source") if isinstance(figure.get("chart_spec"), dict) else figure.get("data_source"),
             })
     return results
@@ -147,13 +176,17 @@ def main() -> int:
             # Notes talking points are scientific narration; automatically appended
             # evidence quotes are already audited through their source mapping.
             units.extend({"shape": "speaker_notes", "text": compact(note)} for note in plan_slide.get("notes", []) if compact(note))
+            anchors = evidence_index(plan_slide)
             for unit in units:
                 for item in occurrences_for_text(unit["text"]):
-                    matches = source.get(item["normalized"], [])
+                    anchored = anchors.get(item["normalized"], [])
+                    global_matches = source.get(item["normalized"], [])
+                    status = "matched" if anchored else ("unanchored" if global_matches else "unmatched")
                     item.update({
-                        "slide": page, "shape": unit["shape"],
-                        "status": "matched" if matches else "unmatched",
-                        "source_matches": matches[:4],
+                        "slide": page, "shape": unit["shape"], "status": status,
+                        "source_matches": (anchored or global_matches)[:4],
+                        "evidence_anchor_match": bool(anchored),
+                        "unanchored_source_matches": global_matches[:4] if not anchored else [],
                     })
                     occurrences.append(item)
     symbol_occurrences = []
@@ -162,15 +195,24 @@ def main() -> int:
         for unit in slide.get("bullets", []):
             text = unit.get("text", "") if isinstance(unit, dict) else str(unit)
             declared.extend(VARIABLE_RE.findall(text))
+        anchor_quotes = []
+        for ref in slide.get("evidence", []):
+            anchor_quotes.append(normalize(ref.get("quote", "")))
+        for bullet in slide.get("bullets", []):
+            if isinstance(bullet, dict):
+                anchor_quotes.extend(normalize(ref.get("quote", "")) for ref in bullet.get("evidence", []))
         for symbol in dict.fromkeys(compact(s) for s in declared if compact(s)):
             pages = [p.get("page") for p in paper.get("pages", []) if symbol in normalize(p.get("text", ""))]
-            symbol_occurrences.append({"slide": slide.get("slide"), "symbol": symbol, "status": "matched" if pages else "unmatched", "source_pages": pages})
+            anchored = any(symbol in quote for quote in anchor_quotes)
+            symbol_occurrences.append({"slide": slide.get("slide"), "symbol": symbol, "status": "matched" if anchored else ("unanchored" if pages else "unmatched"), "source_pages": pages, "evidence_anchor_match": anchored})
     refs = figure_checks(plan, paper)
     unmatched = [item for item in occurrences if item["status"] == "unmatched"]
-    unmatched_symbols = [item for item in symbol_occurrences if item["status"] == "unmatched"]
-    bad_figures = [item for item in refs if not item["id_matched"] or not item["caption_verbatim_excerpt"]]
+    unanchored = [item for item in occurrences if item["status"] == "unanchored"]
+    unmatched_symbols = [item for item in symbol_occurrences if item["status"] != "matched"]
+    bad_figures = [item for item in refs if not item["id_matched"] or not item["caption_verbatim_excerpt"] or item.get("asset_sha256_match") is False]
     uncertainty = [issue("number_unmatched", "Visible numeric token did not exactly match PDF-extracted text; correct it from the source or disclose it.", **item) for item in unmatched]
-    uncertainty += [issue("symbol_unmatched", "Declared scientific symbol did not match PDF-extracted text.", **item) for item in unmatched_symbols]
+    uncertainty += [issue("number_unanchored", "The number exists elsewhere in the PDF but not in this slide's cited evidence; bind the correct condition/excerpt.", **item) for item in unanchored]
+    uncertainty += [issue("symbol_unmatched", "Declared scientific symbol did not match this slide's cited evidence.", **item) for item in unmatched_symbols]
     uncertainty += [issue("figure_reference_invalid", "Figure ID/caption did not match the parsed source.", **item) for item in bad_figures]
     report = {
         "schema_version": "1.0",
@@ -178,14 +220,14 @@ def main() -> int:
         "deck": {"path": str(deck), "sha256": sha256_file(deck)},
         "paper": paper.get("source"),
         "method": {
-            "matching": "exact normalized lexical match; no rounding, tolerance, or inferred values",
+            "matching": "exact normalized lexical match within the slide's cited evidence; whole-PDF matches are diagnostic only",
             "scope": "all visible PPTX text and plan-authored speaker notes; footer/date/slide-number placeholders excluded",
             "figures": "original pixels use source binding; redraw literals validated by extract_figures.py; no bitmap OCR",
             "normalization": "Unicode NFKC, Unicode minus, surrounding whitespace, thousands separators",
         },
         "summary": {
-            "numeric_occurrences": len(occurrences), "matched": len(occurrences) - len(unmatched),
-            "unmatched": len(unmatched), "symbols": len(symbol_occurrences),
+            "numeric_occurrences": len(occurrences), "matched": len(occurrences) - len(unmatched) - len(unanchored),
+            "unmatched": len(unmatched), "unanchored": len(unanchored), "symbols": len(symbol_occurrences),
             "unmatched_symbols": len(unmatched_symbols), "figure_references": len(refs),
             "invalid_figure_references": len(bad_figures),
         },

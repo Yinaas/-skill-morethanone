@@ -226,6 +226,23 @@ def png_size(path: Path) -> tuple[int, int]:
     return width, height
 
 
+def png_blank_screen(path: Path) -> dict[str, Any]:
+    """Conservative blank-page screen; never substitutes for visual review."""
+    if importlib.util.find_spec("PIL") is None:
+        return {"blank": None, "status": "unavailable", "reason": "Pillow is not installed."}
+    try:
+        from PIL import Image
+        with Image.open(path) as image:
+            gray = image.convert("L")
+            gray.thumbnail((480, 480))
+            histogram = gray.histogram()
+            total = max(1, sum(histogram))
+            ink = sum(histogram[:250]) / total
+        return {"blank": bool(ink < 0.0005), "ink_ratio": round(ink, 6), "status": "screened"}
+    except Exception as exc:
+        return {"blank": None, "status": "unavailable", "reason": f"{type(exc).__name__}: {exc}"}
+
+
 def verify_pdf(path: Path) -> None:
     if not path.is_file() or path.stat().st_size < 100:
         raise RenderFailure("LibreOffice did not produce a non-empty PDF.")
@@ -344,6 +361,7 @@ def export(args: argparse.Namespace, report: dict[str, Any]) -> None:
             os.replace(staged, destination)
             record = file_record(destination, "rendered_page")
             record.update({"relative_output": relative_output(destination), "width": width, "height": height})
+            record["blank_screen"] = png_blank_screen(destination)
             final_pages.append(record)
         pdf_record = file_record(final_pdf, "rendered_pdf")
         pdf_record["relative_output"] = relative_output(final_pdf)

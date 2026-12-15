@@ -9,19 +9,22 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["role", "assertion", "bullets", "notes", "evidence", "figures"],
+        "required": ["role", "page_class", "assertion", "assertion_type", "bullets", "notes", "evidence", "figures"],
         "properties": {
           "id": {"type": "string"},
-          "role": {"type": "string", "description": "overview/problem/method/result/limitations/conclusion or a paper-appropriate equivalent."},
+          "role": {"type": "string", "description": "overview/problem/method/result/limitations/conclusion/backup or a paper-appropriate equivalent."},
+          "page_class": {"enum": ["core", "backup"]},
           "assertion": {"type": "string", "description": "One source-supported conclusion, not a topic label."},
+          "assertion_type": {"$ref": "#/$defs/statementType"},
           "bullets": {
             "type": "array",
             "maxItems": 5,
             "items": {
               "type": "object",
-              "required": ["text", "evidence"],
+              "required": ["text", "statement_type", "evidence"],
               "properties": {
                 "text": {"type": "string"},
+                "statement_type": {"$ref": "#/$defs/statementType"},
                 "evidence": {"$ref": "#/$defs/evidenceList"}
               }
             }
@@ -36,18 +39,36 @@
                 "mode": {"enum": ["original", "redraw", "missing"]},
                 "caption": {"type": "string", "description": "Verbatim caption excerpt from paper.json."},
                 "bbox": {"description": "Optional [x0,y0,x1,y1] PDF points, or object with normalized:true."},
+                "source_path": {"type": ["string", "null"]},
+                "source_sha256": {"type": ["string", "null"]},
+                "asset_sha256": {"type": ["string", "null"]},
+                "deck_safe": {"type": ["boolean", "null"]},
                 "chart_spec": {"type": "object", "description": "Required for redraw; see extract_figures.py docstring."}
               }
             }
           },
           "notes": {"type": "array", "items": {"type": "string"}, "minItems": 1},
           "evidence": {"$ref": "#/$defs/evidenceList"},
-          "symbols": {"type": "array", "items": {"type": "string"}}
+          "symbols": {"type": "array", "items": {"type": "string"}},
+          "object_edit": {
+            "type": "object",
+            "required": ["shape", "text", "statement_type", "evidence"],
+            "properties": {
+              "shape": {"type": "string", "description": "Exact existing shape name used with --only-shape."},
+              "text": {"type": "string"},
+              "statement_type": {"$ref": "#/$defs/statementType"},
+              "evidence": {"$ref": "#/$defs/evidenceList"}
+            }
+          }
         }
       }
     }
   },
   "$defs": {
+    "statementType": {
+      "enum": ["direct_result", "author_interpretation", "presenter_interpretation", "undetermined"],
+      "description": "Direct material statement, the authors' interpretation, the presenter's explicitly marked interpretation, or content that cannot be established from the material."
+    },
     "evidenceList": {
       "type": "array",
       "minItems": 1,
@@ -55,11 +76,17 @@
         "type": "object",
         "required": ["page", "quote"],
         "properties": {
-          "page": {"type": "integer", "minimum": 1},
+          "page": {"type": "integer", "minimum": 1, "description": "One-based physical source page; the quote must occur on this page."},
+          "physical_page": {"type": ["integer", "null"], "minimum": 1},
+          "source_id": {"type": ["string", "null"]},
+          "source_path": {"type": ["string", "null"]},
+          "source_sha256": {"type": ["string", "null"]},
           "section": {"type": ["string", "null"]},
           "paragraph_id": {"type": ["string", "null"]},
           "figure": {"type": ["string", "null"]},
           "table": {"type": ["string", "null"]},
+          "table_cells": {"type": ["array", "null"], "items": {"type": "array", "prefixItems": [{"type": "integer"}, {"type": "integer"}], "minItems": 2, "maxItems": 2}},
+          "bbox": {"description": "Optional source-region coordinates in PDF points or normalized form."},
           "quote": {"type": "string", "description": "Verbatim whitespace-normalized substring of the source PDF text."}
         }
       }

@@ -7,7 +7,7 @@ description: "当需要把真实论文/科研材料按指定模板生成或局�
 
 以实际文件为唯一事实依据。先读 `/app/environment/resources.yaml`（若存在）、`/input/case.json`、`task.md`，不得按文件名或领域标签猜科研内容。所有中间文件放 `/app/work`，最终产物放 `/app/output`。脚本位于 `/skills/weekly-skill/scripts`，规则位于 `assets/rules`，论文骨架位于 `assets/skeletons`。
 
-**硬约束**：页数上限、受众、时长、证据范围不得被后续步骤覆盖；每页至多 5 条要点，标题为源支持的结论，所有页有原生备注；不改母版、版式、theme、页脚；不生成无出处图形或取整数字。脚本审计返回 1 通常表示已写出待修复报告，不等于脚本崩溃。
+**硬约束**：精确页数、页数上限、备用页计数口径、输出语言、受众、时长和证据范围不得被后续步骤覆盖；每页至多 5 条要点，标题为源支持的结论，所有页有原生备注；不改母版、版式、theme、页脚；不生成无出处图形或取整数字。脚本审计返回 1 通常表示已写出待修复报告，不等于脚本崩溃。
 
 ## 1. 解析输入并探测环境
 
@@ -16,7 +16,7 @@ mkdir -p /app/work /app/output
 python3 /skills/weekly-skill/scripts/parse_case.py
 ```
 
-读 `task_spec.json` 的 `constraints`、材料路径、`output_contract`、实际依赖探测和 `uncertainty`。有起始 deck 时必须在其上适配，不能另起默认模板。多个 PDF 时只采用案例明确指定的主论文；其他材料保留来源并说明未自动合并。
+读 `task_spec.json` 的 `constraints`、材料路径、`output_contract`、实际依赖探测和 `uncertainty`。`slide_count` 是精确数量，不与 `max_slides` 混用；备用页未说明是否计入页帽时采用保守总页帽并保持 partial。显式声明的材料缺失时停止扩展来源范围，不得改用目录中的无关 PDF。有起始 deck 时必须在其上适配，不能另起默认模板。多个 PDF 时只采用案例明确指定的主论文；其他材料保留来源并说明未自动合并。
 
 ## 2. 解析论文，保留页码和图注
 
@@ -24,7 +24,7 @@ python3 /skills/weekly-skill/scripts/parse_case.py
 python3 /skills/weekly-skill/scripts/parse_pdf.py --pdf <主论文绝对路径>
 ```
 
-读 `paper.json` 的 `sections/paragraphs/figures/tables/warnings`。引用使用 `paragraph_id + page + quote`；quote 必须是原文空白规范化后的子串。位图没有数值文本层时只能引原图，不能估数。解析失败仍执行最后的 `make_result.py`，如实交付 `failed`。
+读 `paper.json` 的 `sections/paragraphs/figures/tables/warnings`。引用使用 `source_id + paragraph_id + page + quote`；quote 必须是所声明物理页原文的空白规范化子串，不能只在论文其他页面出现。位图没有数值文本层时只能引原图，不能估数。解析失败仍执行最后的 `make_result.py`，如实交付 `failed`。
 
 ## 3. 先落盘保底版
 
@@ -49,7 +49,7 @@ python3 /skills/weekly-skill/scripts/make_result.py
 python3 /skills/weekly-skill/scripts/plan_deck.py --draft /app/work/plan_draft.json
 ```
 
-每页字段：`role/assertion/bullets/figures/notes/evidence/symbols`。每条科学要点必须有 `page/section/paragraph_id/quote`；页级主张也须有证据。保留原文条件、否定、限制与数值精度，不新增引用编号。实验论文突出方法—主结果；综述按主题与证据分歧组织；理论论文突出假设—命题—证明直觉，不虚构实验验证。
+每页字段：`role/page_class/assertion/assertion_type/bullets/figures/notes/evidence/symbols`。每条科学要点必须有 `statement_type` 和 `page/section/paragraph_id/quote`；页级主张也须有证据。`direct_result` 表示材料直接陈述，`author_interpretation` 表示作者解释，`presenter_interpretation` 必须明确标为汇报者解释，`undetermined` 表示材料不足并保持 partial。保留原文条件、否定、限制与数值精度，不新增引用编号。实验论文突出方法—主结果；综述按主题与证据分歧组织；理论论文突出假设—命题—证明直觉，不虚构实验验证。
 
 内容超量时依次：移到带证据的备注 → 无损压缩 → 在页帽内拆分 → 合并低优先级页。校验报错时修复草稿，不能绕过脚本。
 
@@ -91,18 +91,25 @@ python3 /skills/weekly-skill/scripts/check_layout.py
 | 字体缺失 | 读 `render_report.json` 的 Fontconfig 观察；不擅改 theme，回退未复核则 partial |
 | 页数超限 | 按研究问题、主结果、必要方法、限制、结论优先级合并 |
 | 数字不匹配 | 回源修正或披露；绝不凭印象取整 |
+| 数字仅在论文其他位置出现 | 状态为 `unanchored`；补本页条件对应的证据，不得把全篇命中当作本页支持 |
 | 导出失败 | 保留 PPTX/计划/命令日志，不伪称 PDF/PNG 成功 |
 | 输入字段缺失 | 保守默认并披露；无科研材料时 failed |
 
-## 7. 逐页渲染复核与终版
+## 7. 逐页语义、渲染复核与终版
 
-逐张检查 `pages/page-*.png`：文字溢出/截断、图片裁切与可读性、字体异常、模板页脚、图注对应和页序。写 `/app/work/visual_review.json`：
+先逐页对照源 PDF 与 `evidence_map.json`：检查主张含义、陈述类型、条件/否定/数值、图注与面板标签。写 `/app/work/semantic_review.json`，其中 `evidence_map_sha256` 必须是当前输出证据图的实际 SHA-256：
 
 ```json
-{"status":"passed","reviewed_pages":[1],"pages":[{"page":1,"overflow":false,"clipping":false,"figure_legible":true}],"accepted_font_fallbacks":[],"uncertainty":[]}
+{"status":"passed","evidence_map_sha256":"<actual-sha256>","reviewed_pages":[1],"pages":[{"page":1,"source_page_checked":true,"claim_type_checked":true,"caption_labels_checked":"not_applicable","decision":"passed"}],"uncertainty":[]}
 ```
 
-将 `[1]` 换成实际全部页码；发现问题则修复重渲染，未解决则 `status:"partial"` 并逐页记录。只有在实际确认字形与版面后，才把原请求字体加入 `accepted_font_fallbacks`；未接受的回退保持 partial，报告始终保留回退观察。自动导出成功不等于视觉复核完成。
+再逐张检查 `pages/page-*.png`：文字溢出/截断、图片裁切与可读性、字体异常、模板页脚、图注对应和页序。写 `/app/work/visual_review.json`，绑定当前 deck、render report 和每页 PNG 的实际 SHA-256：
+
+```json
+{"status":"passed","deck_sha256":"<actual-sha256>","render_report_sha256":"<actual-sha256>","reviewed_pages":[1],"pages":[{"page":1,"png_sha256":"<actual-sha256>","overflow":false,"clipping":false,"figure_legible":true}],"accepted_font_fallbacks":[],"uncertainty":[]}
+```
+
+将 `[1]` 换成实际全部页码；发现问题则修复重渲染，未解决则 `status:"partial"` 并逐页记录。只有在实际确认字形与版面后，才把原请求字体加入 `accepted_font_fallbacks`；未接受的回退保持 partial，报告始终保留回退观察。无可用视觉检查能力时写 `status:"unavailable"` 和已覆盖范围，不得伪造页码或哈希；自动导出成功不等于语义或视觉复核完成。
 
 ```bash
 python3 /skills/weekly-skill/scripts/snapshot.py create \
@@ -111,7 +118,7 @@ python3 /skills/weekly-skill/scripts/snapshot.py finalize --version <上一步�
 python3 /skills/weekly-skill/scripts/make_result.py
 ```
 
-确认 `/app/output` 至少有 `result.json/deck.pptx/deck.pdf/pages/*.png/plan.json/evidence_map.json/audit_report.json/CHANGELOG.md/page_diff.json/version_manifest.json`。`result.json` 必须含合同全部原字段、`case_id`、真实状态、来源、不确定性和变更记录。
+确认 `/app/output` 至少有 `result.json/deck.pptx/deck.pdf/pages/*.png/plan.json/evidence_map.json/audit_report.json/semantic_review.json/visual_review.json/CHANGELOG.md/page_diff.json/version_manifest.json`。`result.json` 必须含合同全部原字段、`case_id`、真实状态、来源、不确定性、变更记录和由本次文件计算的 `self_check_metrics`；这些指标不是组织方评分。
 
 ## 局部编辑（只改第 N 页）
 
@@ -123,7 +130,7 @@ python3 /skills/weekly-skill/scripts/build_deck.py \
   --existing /app/output/deck.pptx --only-slide N --out /app/output/deck.pptx
 ```
 
-随后重跑数字审计、全稿布局/模板断言和导出，检查目标页与相邻页 PNG，再快照并标记终版。非目标 slide XML 改变即失败，按快照 manifest 回退。详见 `assets/rules/local_edit_protocol.md`。
+对象级文本修改时，在目标页计划中加入带证据的 `object_edit:{shape,text,statement_type,evidence}`，并追加 `--only-shape "实际形状名"`。随后重跑数字审计、全稿布局/模板断言和导出，检查目标页与相邻页 PNG，再快照并标记终版。任何非目标既有包部件改变或丢失即失败，按快照 manifest 回退。详见 `assets/rules/local_edit_protocol.md`。
 
 ## 模型预算与确定性
 

@@ -24,8 +24,8 @@ from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
 
-from build_deck import PROTECTED_RE, SLIDE_RE, package_hashes, slide_part_map
-from common import compact, issue, read_json, sha256_file, utc_now, write_json
+from build_deck import PROTECTED_RE, SLIDE_RE, package_hashes, raw_package_hashes, slide_part_map
+from common import compact, issue, read_json, sha256_file, slide_count_policy, utc_now, write_json
 
 WORK = Path("/app/work")
 OUTPUT = Path("/app/output")
@@ -79,6 +79,33 @@ def rel_targets(archive: zipfile.ZipFile, part_name: str) -> dict[str, dict[str,
             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(part_name), target))
         result[rel.attrib["Id"]] = {"target": resolved, "type": rel.attrib.get("Type", "")}
     return result
+
+
+def inheritance_chain(archive: zipfile.ZipFile, part: str, page: int, diagnostics: Diagnostics) -> dict[str, Any]:
+    """Resolve the actual slide → layout → master → theme relationship chain."""
+    chain = {"page": page, "slide": part, "layout": None, "master": None, "theme": None}
+    current = part
+    for field, relation in (("layout", "/slideLayout"), ("master", "/slideMaster"), ("theme", "/theme")):
+        relationships = rel_targets(archive, current)
+        match = next((rel for rel in relationships.values() if rel["type"].endswith(relation)), None)
+        if not match:
+            diagnostics.add("error", "inheritance_relationship_missing", "A required template inheritance relationship is absent.", page, relation=relation, source_part=current)
+            chain["status"] = "failed"
+            return chain
+        target = match["target"]
+        chain[field] = target
+        if target not in archive.namelist():
+            diagnostics.add("error", "inheritance_part_missing", "A template inheritance relationship target is absent.", page, target=target)
+            chain["status"] = "failed"
+            return chain
+        chain[field + "_sha256"] = sha256_file_from_bytes(archive.read(target))
+        current = target
+    chain["status"] = "passed"
+    return chain
+
+
+def sha256_file_from_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def slide_size(archive: zipfile.ZipFile) -> tuple[int, int]:
@@ -257,17 +284,32 @@ def pptx_checks(deck: Path, diagnostics: Diagnostics) -> tuple[list[dict[str, An
     dependency = {"python-pptx": importlib.util.find_spec("pptx") is not None}
     if not dependency["python-pptx"]:
         diagnostics.add("warning", "capacity_check_unavailable",
-                        "python-pptx is not installed; XML checks ran, but text-capacity estimates were not available.",
+                        "python-pptx is not installed; XML checks ran, but text-capacity and effective-DPI estimates were not available.",
                         dependency="python-pptx")
-        return [], dependency
+        return [], dependency, []
     try:
         import pptx
         from pptx.enum.shapes import PP_PLACEHOLDER
         dependency["version"] = getattr(pptx, "__version__", "unknown")
         prs = pptx.Presentation(str(deck))
         estimates = []
+        pictures = []
         for page, slide in enumerate(prs.slides, 1):
             for shape in slide.shapes:
+                try:
+                    image = shape.image
+                    px_w, px_h = image.size
+                    dpi_x = px_w / max(float(shape.width) / 914400.0, 1e-9)
+                    dpi_y = px_h / max(float(shape.height) / 914400.0, 1e-9)
+                    effective = min(dpi_x, dpi_y)
+                    record = {"page": page, "shape": shape.name, "pixels": [px_w, px_h], "effective_dpi": round(effective, 1)}
+                    pictures.append(record)
+                    if effective < 96:
+                        diagnostics.add("error", "figure_effective_dpi", "Placed source figure is below 96 effective DPI and is not delivery-safe.", page, shape.name, effective_dpi=record["effective_dpi"], pixels=record["pixels"])
+                    elif effective < 150:
+                        diagnostics.add("warning", "figure_effective_dpi", "Placed source figure is below 150 effective DPI; labels require visual review.", page, shape.name, effective_dpi=record["effective_dpi"], pixels=record["pixels"])
+                except (AttributeError, ValueError, TypeError, ZeroDivisionError):
+                    pass
                 is_title = False
                 try:
                     is_title = shape.placeholder_format.type in (PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE)
@@ -276,10 +318,10 @@ def pptx_checks(deck: Path, diagnostics: Diagnostics) -> tuple[list[dict[str, An
                 estimate = estimate_text_shape(shape, is_title, page, diagnostics)
                 if estimate:
                     estimates.append(estimate)
-        return estimates, dependency
+        return estimates, dependency, pictures
     except Exception as exc:
         diagnostics.add("error", "pptx_read_failed", "python-pptx could not read the deck: %s" % exc)
-        return [], dependency
+        return [], dependency, []
 
 
 def plan_checks(plan: Any, diagnostics: Diagnostics, max_title: int, max_bullet: int) -> None:
@@ -357,6 +399,12 @@ def integrity_checks(deck: Path, task_spec: Any, build_report: Any,
         result["non_target"] = {"status": "passed" if not (non_target_changed or non_target_missing) else "failed",
                                 "changed": non_target_changed, "missing": non_target_missing,
                                 "before": non_target_before, "after": non_target_after}
+        recorded_parts = recorded.get("non_target_part_hashes_after", {})
+        current_all = raw_package_hashes(deck)
+        unauthorized = sorted(name for name, digest in recorded_parts.items() if current_all.get(name) != digest)
+        for name in recorded.get("non_target_parts_changed", []) + recorded.get("non_target_parts_missing", []) + unauthorized:
+            diagnostics.add("error", "non_target_part_changed", "A pre-existing non-target package part or its recorded post-edit hash differs.", part=name)
+        result["non_target_package_parts"] = {"status": "passed" if not (recorded.get("non_target_parts_changed") or recorded.get("non_target_parts_missing") or unauthorized) else "failed", "checked": len(recorded_parts), "changed": unauthorized}
     return result
 
 
@@ -442,6 +490,11 @@ def render_checks(render_path: Path, deck: Path, slide_count: int,
             width, height = png_dimensions(path)
             checked.append({"path": str(path), "width": width, "height": height})
             if index <= len(page_records) and isinstance(page_records[index - 1], dict):
+                blank = page_records[index - 1].get("blank_screen", {})
+                if blank.get("blank") is True:
+                    diagnostics.add("error", "blank_rendered_page", "The rendered page is blank by the automated screen.", index, str(path))
+                elif blank.get("blank") is None:
+                    diagnostics.add("warning", "blank_screen_unavailable", "Blank-page screening was unavailable; visual review remains mandatory.", index, str(path))
                 expected_hash = page_records[index - 1].get("sha256")
                 if expected_hash and sha256_file(path) != expected_hash:
                     diagnostics.add("error", "png_hash_mismatch", "A page PNG differs from the render report.", path=str(path))
@@ -478,9 +531,11 @@ def validate(args: argparse.Namespace) -> dict[str, Any]:
             diagnostics.add("error", "zip_crc", "A PPTX package member fails its CRC check.", part=bad)
         parts = slide_part_map(deck)
         result["slide_count"] = len(parts)
-        if len(parts) > limit:
-            diagnostics.add("error", "slide_limit", "PPTX slide count exceeds the task limit.",
-                            count=len(parts), limit=limit)
+        plan_slides = plan.get("slides", []) if isinstance(plan, dict) and isinstance(plan.get("slides"), list) else []
+        count_policy = slide_count_policy(constraints, plan_slides)
+        result["slide_count_policy"] = count_policy
+        for item in count_policy["errors"]:
+            diagnostics.add("error", item.get("code", "slide_count"), item.get("message", "Slide count violates the case contract."), **{k: v for k, v in item.get("details", {}).items()})
         if isinstance(plan, dict) and isinstance(plan.get("slides"), list) and len(parts) != len(plan["slides"]):
             diagnostics.add("error", "slide_count_mismatch", "PPTX and plan slide counts differ.",
                             deck=len(parts), plan=len(plan["slides"]))
@@ -488,8 +543,10 @@ def validate(args: argparse.Namespace) -> dict[str, Any]:
         result["slide_size_emu"] = [width, height]
         result["xml_slides"] = [xml_slide_details(archive, parts[page], page, width, height,
                                                    diagnostics, max_title, max_bullet) for page in sorted(parts)]
-    estimates, dependency = pptx_checks(deck, diagnostics)
+        result["inheritance_chains"] = [inheritance_chain(archive, parts[page], page, diagnostics) for page in sorted(parts)]
+    estimates, dependency, picture_quality = pptx_checks(deck, diagnostics)
     result["capacity_estimates"] = estimates
+    result["picture_quality"] = picture_quality
     result["dependencies"] = dependency
     result["template_integrity"] = integrity_checks(deck, task_spec, build_report, diagnostics)
     result["render"] = render_checks(Path(args.render_report).resolve(), deck, len(parts), diagnostics) \

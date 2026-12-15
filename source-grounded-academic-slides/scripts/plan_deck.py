@@ -15,7 +15,7 @@ from typing import Any
 
 from common import (
     WORK, compact, exact_excerpt, issue, read_json, sentence_excerpt,
-    sha256_file, write_json,
+    sha256_file, slide_count_policy, write_json,
 )
 
 ROLES = ("overview", "problem", "method", "result", "limitations", "conclusion")
@@ -23,6 +23,15 @@ ROLES = ("overview", "problem", "method", "result", "limitations", "conclusion")
 
 def section_map(paper: dict[str, Any]) -> dict[str, str]:
     return {str(s.get("id")): compact(s.get("heading")) for s in paper.get("sections", [])}
+
+
+def enrich_evidence(ref: dict[str, Any], paper: dict[str, Any]) -> dict[str, Any]:
+    source = paper.get("source", {})
+    ref["source_id"] = ref.get("source_id") or "paper"
+    ref["source_path"] = source.get("path")
+    ref["source_sha256"] = source.get("sha256")
+    ref["physical_page"] = ref.get("page")
+    return ref
 
 
 def evidence_for(paragraph: dict[str, Any], sections: dict[str, str]) -> dict[str, Any]:
@@ -72,13 +81,15 @@ def make_slide(role: str, title: str, paragraphs: list[dict[str, Any]], paper: d
     evidence = []
     for paragraph in paragraphs[:max_bullets]:
         ref = evidence_for(paragraph, sections)
-        bullets.append({"text": sentence_excerpt(paragraph.get("text"), 170), "evidence": [ref]})
+        bullets.append({"text": sentence_excerpt(paragraph.get("text"), 170), "statement_type": "direct_result", "evidence": [ref]})
         evidence.append(ref)
     return {
         "id": role,
         "role": role,
         "title": title,
         "assertion": title,
+        "assertion_type": "direct_result",
+        "page_class": "core",
         "bullets": bullets,
         "figures": [],
         "notes": ["本页为保底原文摘录版；增强时应压缩文案，保留证据定位。"],
@@ -104,7 +115,7 @@ def baseline_plan(task: dict[str, Any], paper: dict[str, Any]) -> dict[str, Any]
     paper_title = metadata_title if metadata_title and metadata_title in source_corpus(paper) else sentence_excerpt(first.get("text"), 150)
     slides: list[dict[str, Any]] = []
     overview = make_slide("overview", "研究材料与汇报主线", [first], paper, 1)
-    overview["bullets"].insert(0, {"text": paper_title, "evidence": [evidence_for(first, section_map(paper))]})
+    overview["bullets"].insert(0, {"text": paper_title, "statement_type": "direct_result", "evidence": [evidence_for(first, section_map(paper))]})
     overview["evidence"].insert(0, evidence_for(first, section_map(paper)))
     slides.append(overview)
     candidates: list[dict[str, Any]] = []
@@ -143,6 +154,14 @@ def baseline_plan(task: dict[str, Any], paper: dict[str, Any]) -> dict[str, Any]
         slide["id"] = f"s{index:02d}-{slide['role']}"
         slide["slide"] = index
         slide["bullets"] = slide["bullets"][:max_bullets]
+        for ref in slide.get("evidence", []):
+            enrich_evidence(ref, paper)
+        for bullet in slide.get("bullets", []):
+            for ref in bullet.get("evidence", []):
+                enrich_evidence(ref, paper)
+        for figure in slide.get("figures", []):
+            for ref in figure.get("evidence", []):
+                enrich_evidence(ref, paper)
     warnings = [issue("baseline_plan", "This is a verbatim-excerpt baseline; model planning should replace generic role titles with source-grounded assertions.")]
     warnings.extend(paper.get("warnings", []))
     return {
@@ -165,17 +184,21 @@ def source_corpus(paper: dict[str, Any]) -> str:
     return compact(" ".join(page.get("text", "") for page in paper.get("pages", [])))
 
 
-def validate_evidence(ref: Any, corpus: str, errors: list[dict[str, Any]], page: int, location: str) -> None:
+def validate_evidence(ref: Any, paper: dict[str, Any], page_text: dict[int, str], errors: list[dict[str, Any]], page: int, location: str) -> None:
     if not isinstance(ref, dict):
         errors.append(issue("evidence_invalid", "Evidence must be an object.", page=page, location=location))
         return
-    if ref.get("page") in (None, ""):
-        errors.append(issue("evidence_page_missing", "Evidence lacks a 1-based PDF page.", page=page, location=location))
+    source_page = ref.get("page")
+    if source_page in (None, ""):
+        errors.append(issue("evidence_page_missing", "Evidence lacks a 1-based physical PDF page.", page=page, location=location))
+    elif not isinstance(source_page, int) or isinstance(source_page, bool) or source_page not in page_text:
+        errors.append(issue("evidence_page_invalid", "Evidence page is not a valid physical page in the source PDF.", page=page, location=location, source_page=source_page))
     quote = normalized_quote(ref.get("quote"))
     if not quote:
         errors.append(issue("evidence_quote_missing", "Evidence lacks a verbatim source quote.", page=page, location=location))
-    elif quote not in corpus:
-        errors.append(issue("evidence_quote_mismatch", "Evidence quote is not a whitespace-normalized substring of the PDF text.", page=page, location=location, quote=quote))
+    elif isinstance(source_page, int) and source_page in page_text and quote not in page_text[source_page]:
+        errors.append(issue("evidence_page_quote_mismatch", "Evidence quote is not a whitespace-normalized substring of its declared physical PDF page.", page=page, location=location, source_page=source_page, quote=quote))
+    enrich_evidence(ref, paper)
 
 
 def validate_plan(plan: dict[str, Any], task: dict[str, Any], paper: dict[str, Any]) -> dict[str, Any]:
@@ -190,9 +213,9 @@ def validate_plan(plan: dict[str, Any], task: dict[str, Any], paper: dict[str, A
     if not isinstance(slides, list) or not slides:
         errors.append(issue("plan_empty", "Plan must contain at least one slide."))
         slides = []
-    if len(slides) > limit:
-        errors.append(issue("slide_limit", "Plan exceeds the hard slide limit; merge lower-priority pages or move detail to notes.", planned=len(slides), limit=limit))
-    corpus = source_corpus(paper)
+    count_policy = slide_count_policy(task.get("constraints", {}), slides)
+    errors.extend(count_policy["errors"])
+    page_text = {p.get("page"): compact(p.get("text")) for p in paper.get("pages", []) if isinstance(p.get("page"), int)}
     figure_map = {compact(f.get("id")).lower().replace("figure", "fig"): f for f in paper.get("figures", [])}
     seen_roles = set()
     for page, slide in enumerate(slides, 1):
@@ -203,7 +226,14 @@ def validate_plan(plan: dict[str, Any], task: dict[str, Any], paper: dict[str, A
         slide["id"] = str(slide.get("id") or f"s{page:02d}")
         role = compact(slide.get("role") or "result")
         slide["role"] = role
+        slide["page_class"] = "backup" if role == "backup" or slide.get("page_class") == "backup" else "core"
         seen_roles.add(role)
+        assertion_type = compact(slide.get("assertion_type"))
+        if assertion_type not in {"direct_result", "author_interpretation", "presenter_interpretation", "undetermined"}:
+            errors.append(issue("assertion_type_missing", "Assertion type must distinguish direct results, author/presenter interpretation, and undetermined content.", page=page))
+        elif assertion_type == "undetermined":
+            warnings.append(issue("assertion_undetermined", "The page assertion is explicitly undetermined and requires disclosure.", page=page))
+        slide["assertion_type"] = assertion_type
         assertion = compact(slide.get("assertion") or slide.get("title"))
         slide["assertion"] = assertion
         slide["title"] = assertion
@@ -227,16 +257,20 @@ def validate_plan(plan: dict[str, Any], task: dict[str, Any], paper: dict[str, A
             bullet["text"] = text
             if not text or len(text) > max_bullet:
                 errors.append(issue("bullet_length", "Bullet is empty or exceeds the character budget.", page=page, bullet=index, characters=len(text), limit=max_bullet))
+            statement_type = compact(bullet.get("statement_type"))
+            if statement_type not in {"direct_result", "author_interpretation", "presenter_interpretation", "undetermined"}:
+                errors.append(issue("statement_type_missing", "Every key bullet requires an explicit statement type.", page=page, bullet=index))
+            bullet["statement_type"] = statement_type
             refs = bullet.get("evidence") or []
             if not refs:
                 errors.append(issue("bullet_evidence_missing", "Every scientific bullet requires evidence.", page=page, bullet=index))
             for ref in refs:
-                validate_evidence(ref, corpus, errors, page, f"bullet {index}")
+                validate_evidence(ref, paper, page_text, errors, page, f"bullet {index}")
         slide_refs = slide.get("evidence") or []
         if not slide_refs:
             errors.append(issue("assertion_evidence_missing", "Every page-level assertion requires slide-level evidence.", page=page))
         for ref in slide_refs:
-            validate_evidence(ref, corpus, errors, page, "slide")
+            validate_evidence(ref, paper, page_text, errors, page, "slide")
         figures = slide.get("figures") or []
         if len(figures) > 2:
             warnings.append(issue("figure_density", "More than two figures on one slide require visual review.", page=page, count=len(figures)))
@@ -252,6 +286,10 @@ def validate_plan(plan: dict[str, Any], task: dict[str, Any], paper: dict[str, A
                 continue
             figure["id"] = source.get("id")
             figure["source_page"] = source.get("caption_page")
+            figure["source_path"] = paper.get("source", {}).get("path")
+            figure["source_sha256"] = paper.get("source", {}).get("sha256")
+            for ref in figure.get("evidence", []):
+                validate_evidence(ref, paper, page_text, errors, page, f"figure {fid}")
             expected_caption = compact(source.get("caption"))
             supplied_caption = compact(figure.get("caption"))
             if not supplied_caption:
@@ -270,6 +308,19 @@ def validate_plan(plan: dict[str, Any], task: dict[str, Any], paper: dict[str, A
         slide["notes"] = [compact(n) for n in notes if compact(n)] if isinstance(notes, list) else []
         if not slide["notes"]:
             errors.append(issue("notes_missing", "Every slide requires speaker-note talking points.", page=page))
+        object_edit = slide.get("object_edit")
+        if object_edit is not None:
+            if not isinstance(object_edit, dict) or not compact(object_edit.get("shape")) or not compact(object_edit.get("text")):
+                errors.append(issue("object_edit_invalid", "Object edit requires an existing shape name and replacement text.", page=page))
+                continue
+            if object_edit.get("statement_type") not in {"direct_result", "author_interpretation", "presenter_interpretation", "undetermined"}:
+                errors.append(issue("statement_type_missing", "Object edit requires an explicit statement type.", page=page, shape=object_edit.get("shape")))
+            refs = object_edit.get("evidence") or []
+            if not refs:
+                errors.append(issue("object_edit_evidence_missing", "Object replacement text requires evidence.", page=page, shape=object_edit.get("shape")))
+            for ref in refs:
+                validate_evidence(ref, paper, page_text, errors, page, "object_edit")
+            slide["evidence"] = list(slide.get("evidence") or []) + refs
     if "method" not in seen_roles or not any(r.startswith("result") for r in seen_roles):
         warnings.append(issue("narrative_review", "Method/result roles are not both explicit; verify coverage for this paper type."))
     plan["case_id"] = task.get("case_id")
@@ -278,6 +329,7 @@ def validate_plan(plan: dict[str, Any], task: dict[str, Any], paper: dict[str, A
     plan["status"] = "invalid" if errors else "planned"
     plan["uncertainty"] = warnings
     plan["validation_errors"] = errors
+    plan["slide_count_policy"] = count_policy
     plan["planning"] = {**(plan.get("planning") or {}), "hard_constraint_validation": "plan_deck.py", "slide_limit": limit}
     return plan
 
@@ -301,6 +353,7 @@ def enrich_figures(plan: dict[str, Any], report: dict[str, Any] | None) -> None:
             figure["deck_safe"] = record.get("deck_safe", False)
             if record.get("deck_safe") and record.get("file"):
                 figure["file"] = record.get("file")
+                figure["asset_sha256"] = sha256_file(record["file"])
                 figure["bbox"] = record.get("bbox")
             figure["extraction_uncertainty"] = record.get("uncertainty", [])
 
@@ -312,10 +365,13 @@ def make_evidence_map(plan: dict[str, Any], figure_report: dict[str, Any] | None
             "slide": slide.get("slide"),
             "id": slide.get("id"),
             "role": slide.get("role"),
+            "page_class": slide.get("page_class", "core"),
             "assertion": slide.get("assertion"),
+            "assertion_type": slide.get("assertion_type"),
             "slide_evidence": slide.get("evidence", []),
-            "bullets": [{"text": b.get("text"), "evidence": b.get("evidence", [])} for b in slide.get("bullets", []) if isinstance(b, dict)],
+            "bullets": [{"text": b.get("text"), "statement_type": b.get("statement_type"), "evidence": b.get("evidence", [])} for b in slide.get("bullets", []) if isinstance(b, dict)],
             "figures": slide.get("figures", []),
+            "object_edit": slide.get("object_edit"),
             "notes": slide.get("notes", []),
         })
     return {

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
 
-from common import compact, file_record, issue, read_json, sha256_file, utc_now, write_json
+from common import compact, file_record, issue, read_json, sha256_file, slide_count_policy, utc_now, write_json
 
 WORK = Path("/app/work")
 OUTPUT = Path("/app/output")
@@ -48,6 +48,45 @@ def package_hashes(path: Path, pattern: Any) -> dict[str, str]:
             if pattern.match(name):
                 result[name] = canonical_hash(archive.read(name))
     return result
+
+
+def raw_package_hashes(path: Path) -> dict[str, str]:
+    """Byte-level hashes for every existing package file, including relationships."""
+    result = {}
+    with zipfile.ZipFile(path) as archive:
+        for info in archive.infolist():
+            if not info.is_dir():
+                result[info.filename] = hashlib.sha256(archive.read(info.filename)).hexdigest()
+    return result
+
+
+def local_allowed_parts(path: Path, target_part: str) -> set[str]:
+    """Only the target slide/notes and required package registrations may differ."""
+    allowed = {target_part, "[Content_Types].xml"}
+    rel_name = str(Path(target_part).parent / "_rels" / (Path(target_part).name + ".rels")).replace("\\", "/")
+    allowed.add(rel_name)
+    with zipfile.ZipFile(path) as archive:
+        names = set(archive.namelist())
+        # A deck without an existing notes master needs one shared registration
+        # when native notes are first created. No slide ID/order change is allowed.
+        if not any(name.startswith("ppt/notesMasters/") and name.endswith(".xml") for name in names):
+            allowed.update({"ppt/presentation.xml", "ppt/_rels/presentation.xml.rels"})
+        if rel_name in names:
+            root = ET.fromstring(archive.read(rel_name))
+            for rel in root:
+                if rel.attrib.get("Type", "").endswith("/notesSlide"):
+                    target = rel.attrib.get("Target", "")
+                    notes = str(Path(target_part).parent / target).replace("\\", "/")
+                    parts = []
+                    for part in notes.split("/"):
+                        if part == ".." and parts:
+                            parts.pop()
+                        elif part not in ("", "."):
+                            parts.append(part)
+                    notes = "/".join(parts)
+                    allowed.add(notes)
+                    allowed.add(str(Path(notes).parent / "_rels" / (Path(notes).name + ".rels")).replace("\\", "/"))
+    return allowed
 
 
 def slide_part_map(path: Path) -> dict[int, str]:
@@ -84,14 +123,19 @@ def restore_package_parts(output: Path, baseline: Path, names: set[str]) -> None
     if not names:
         return
     with zipfile.ZipFile(baseline) as source:
+        baseline_info = {info.filename: info for info in source.infolist() if info.filename in names}
         baseline_data = {name: source.read(name) for name in names if name in source.namelist()}
     fd, temporary = tempfile.mkstemp(prefix=output.name + ".", suffix=".pptx", dir=str(output.parent))
     os.close(fd)
     try:
         with zipfile.ZipFile(output) as current, zipfile.ZipFile(temporary, "w") as merged:
+            current_names = set(current.namelist())
             for info in current.infolist():
                 data = baseline_data.get(info.filename, current.read(info.filename))
                 merged.writestr(info, data)
+            # Restoration also covers a serializer dropping a protected part.
+            for name in sorted(set(baseline_data) - current_names):
+                merged.writestr(baseline_info[name], baseline_data[name])
         os.replace(temporary, output)
     finally:
         if os.path.exists(temporary):
@@ -99,7 +143,7 @@ def restore_package_parts(output: Path, baseline: Path, names: set[str]) -> None
 
 
 def integrity_record(baseline: Path | None, output: Path, local_edit: bool,
-                     target_part: str | None) -> dict[str, Any]:
+                     target_part: str | None, allowed_parts: set[str] | None = None) -> dict[str, Any]:
     record: dict[str, Any] = {
         "method": "canonical XML SHA-256; protected parts also restored byte-for-byte",
         "baseline_path": str(baseline) if baseline else None,
@@ -138,10 +182,27 @@ def integrity_record(baseline: Path | None, output: Path, local_edit: bool,
         })
     else:
         non_target_changed = []
+    if local_edit:
+        allowed = allowed_parts or {target_part, "[Content_Types].xml"}
+        before_all = raw_package_hashes(baseline)
+        after_all = raw_package_hashes(output)
+        protected_names = set(before_all) - allowed
+        part_changed = sorted(name for name in protected_names & after_all.keys() if before_all[name] != after_all[name])
+        part_missing = sorted(protected_names - after_all.keys())
+        record.update({
+            "allowed_changed_parts": sorted(allowed),
+            "non_target_part_hashes_before": {name: before_all[name] for name in sorted(protected_names)},
+            "non_target_part_hashes_after": {name: after_all.get(name) for name in sorted(protected_names)},
+            "non_target_parts_changed": part_changed,
+            "non_target_parts_missing": part_missing,
+            "new_parts": sorted(set(after_all) - set(before_all)),
+        })
     non_target_missing = record.get("non_target_missing", [])
     non_target_added = record.get("non_target_added", [])
+    part_changed = record.get("non_target_parts_changed", [])
+    part_missing = record.get("non_target_parts_missing", [])
     record["status"] = "passed" if not (changed or record["missing"] or non_target_changed
-                                           or non_target_missing or non_target_added) else "failed"
+                                           or non_target_missing or non_target_added or part_changed or part_missing) else "failed"
     return record
 
 
@@ -465,6 +526,23 @@ def load_pptx() -> tuple[Any, Any]:
     return pptx, PP_PLACEHOLDER
 
 
+def edit_single_shape(slide: Any, edit: Any, requested_name: str, changes: list[dict[str, Any]], page: int) -> None:
+    if not isinstance(edit, dict) or compact(edit.get("shape")) != requested_name or not compact(edit.get("text")):
+        raise ValueError("Object edit requires object_edit.shape equal to --only-shape and non-empty object_edit.text.")
+    matches = [shape for shape in slide.shapes if shape.name == requested_name]
+    if len(matches) != 1 or not matches[0].has_text_frame:
+        raise ValueError("--only-shape must identify exactly one existing text-capable shape on the target slide.")
+    shape = matches[0]
+    runs = [run for paragraph in shape.text_frame.paragraphs for run in paragraph.runs]
+    if runs:
+        runs[0].text = compact(edit["text"])
+        for run in runs[1:]:
+            run.text = ""
+    else:
+        shape.text = compact(edit["text"])
+    changes.append(issue("local_shape_edited", "Only the requested existing shape text was changed; all other slide shapes and notes were left untouched.", page=page, shape=requested_name, statement_type=edit.get("statement_type")))
+
+
 def build(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     plan = read_json(args.plan)
     task_spec = read_json(args.task_spec, {})
@@ -494,9 +572,10 @@ def build(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     slides = plan["slides"]
     report["slide_limit"] = limit
     report["requested_slide_count"] = len(slides)
-    if len(slides) > limit:
-        report["errors"] = [issue("slide_limit", "The plan exceeds the slide limit; no slide was silently discarded.",
-                                  planned=len(slides), limit=limit)]
+    count_policy = slide_count_policy(constraints, slides)
+    report["slide_count_policy"] = count_policy
+    if not count_policy["compliant"]:
+        report["errors"] = count_policy["errors"]
         return report, 1
     if args.only_slide is not None and (args.only_slide < 1 or args.only_slide > len(slides)):
         report["errors"] = [issue("target_invalid", "--only-slide is outside the plan slide range.",
@@ -555,6 +634,9 @@ def build(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             page = index + 1
             slide_plan = slides[index]
             slide = prs.slides[index]
+            if local_edit and args.only_shape:
+                edit_single_shape(slide, slide_plan.get("object_edit"), args.only_shape, changes, page)
+                continue
             if local_edit:
                 # Rebuild only shapes previously generated by this skill on the target slide.
                 # This prevents duplicate fallback boxes/images on repeated local edits.
@@ -614,12 +696,14 @@ def build(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             # Verify and repair serialization before replacing output.  This also makes
             # --existing and --out safe when they name the same file: the baseline is
             # still untouched while protected bytes and hashes are compared.
+            allowed_parts = None
             if source:
                 protected = set(package_hashes(source, PROTECTED_RE))
                 if local_edit:
-                    protected |= {name for name in package_hashes(source, SLIDE_RE) if name != target_part}
+                    allowed_parts = local_allowed_parts(source, target_part)
+                    protected = set(raw_package_hashes(source)) - allowed_parts
                 restore_package_parts(Path(temporary), source, protected)
-            report["template_integrity"] = integrity_record(source, Path(temporary), local_edit, target_part)
+            report["template_integrity"] = integrity_record(source, Path(temporary), local_edit, target_part, allowed_parts)
             os.replace(temporary, output)
         finally:
             if os.path.exists(temporary):
@@ -632,8 +716,12 @@ def build(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         after_parts = slide_part_map(output)
         report["local_edit"] = local_edit
         report["only_slide"] = args.only_slide if local_edit else None
+        report["only_shape"] = args.only_shape if local_edit else None
         report["non_target_slides_unchanged"] = (
             report["template_integrity"].get("non_target_changed") == [] if local_edit else None)
+        report["non_target_parts_unchanged"] = (
+            not report["template_integrity"].get("non_target_parts_changed")
+            and not report["template_integrity"].get("non_target_parts_missing") if local_edit else None)
         report["slide_count"] = len(after_parts)
         report["output_deck"] = file_record(output, "deck")
         report["status"] = "ok" if not uncertainties else "ok_with_uncertainties"
@@ -649,20 +737,24 @@ def main() -> int:
     parser.add_argument("--task-spec", default=str(WORK / "task_spec.json"))
     parser.add_argument("--figure-report", default=str(WORK / "figure_report.json"))
     parser.add_argument("--out", default=str(OUTPUT / "deck.pptx"))
+    parser.add_argument("--report", default=str(WORK / "build_report.json"))
     parser.add_argument("--existing", help="Existing PPTX for a true one-slide local edit.")
     parser.add_argument("--only-slide", type=int, help="One-based target slide; required with --existing.")
+    parser.add_argument("--only-shape", help="Existing shape name; restricts the local edit to object_edit.text.")
     args = parser.parse_args()
     if bool(args.existing) != bool(args.only_slide):
         parser.error("--existing and --only-slide must be supplied together")
+    if args.only_shape and not args.existing:
+        parser.error("--only-shape requires --existing and --only-slide")
     try:
         report, code = build(args)
     except Exception as exc:
         report = {"status": "error", "created_at": utc_now(), "visual_rendering": "not_performed",
                   "errors": [issue("catastrophic", "%s: %s" % (type(exc).__name__, exc))]}
         code = 2
-    write_json(WORK / "build_report.json", report)
+    write_json(args.report, report)
     print(json.dumps({"status": report.get("status"), "slide_count": report.get("slide_count"),
-                      "out": str(Path(args.out).resolve()), "report": str(WORK / "build_report.json")},
+                      "out": str(Path(args.out).resolve()), "report": str(Path(args.report).resolve())},
                      ensure_ascii=False))
     return code
 

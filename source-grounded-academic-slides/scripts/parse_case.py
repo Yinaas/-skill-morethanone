@@ -10,7 +10,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from common import INPUT, WORK, compact, file_record, first_value, issue, write_json
+from common import INPUT, WORK, compact, deep_items, file_record, first_value, issue, write_json
 
 
 def integer(value):
@@ -49,6 +49,41 @@ def task_constraints(text: str) -> dict:
                 result[field] = int(match.group(1))
                 result[field + "_evidence"] = compact(match.group(0))
                 break
+    exact_patterns = [
+        r"(?i)(?:exactly|fixed\s+at|a\s+fixed\s+total\s+of)\s+(\d{1,3})\s+(?:slides?|pages?)",
+        r"(?:共|恰好|固定为|必须为|需要)\s*(\d{1,3})\s*页",
+    ]
+    for pattern in exact_patterns:
+        match = re.search(pattern, text)
+        if match:
+            result["exact_slide_count"] = int(match.group(1))
+            result["exact_slide_count_evidence"] = compact(match.group(0))
+            break
+    backup_patterns = [
+        r"(?i)(?:backup|appendix)\s+(?:slides?|pages?)\s*[:=]?\s*(\d{1,2})",
+        r"(?i)(\d{1,2})\s+(?:backup|appendix)\s+(?:slides?|pages?)",
+        r"(?:备用页|附录页)[^\n。；]{0,12}?(\d{1,2})\s*页",
+    ]
+    for pattern in backup_patterns:
+        match = re.search(pattern, text)
+        if match:
+            result["backup_slide_count"] = int(match.group(1))
+            result["backup_slide_count_evidence"] = compact(match.group(0))
+            break
+    if re.search(r"(?i)(?:backup|appendix)[^\n.]{0,50}(?:do\s+not|donot|excluded|not\s+count)|(?:备用页|附录页)[^\n。；]{0,20}(?:不计入|另计|不算)", text):
+        result["backup_slides_count_toward_limit"] = False
+    elif re.search(r"(?i)(?:backup|appendix)[^\n.]{0,50}(?:included|count\s+toward)|(?:备用页|附录页)[^\n。；]{0,20}(?:计入|包含)", text):
+        result["backup_slides_count_toward_limit"] = True
+    language_patterns = [
+        r"(?i)(?:output|presentation|slide)?\s*language\s*[:：]\s*([^\n.]{2,60})",
+        r"(?:输出语言|汇报语言|页面语言)\s*[:：]?\s*([^\n。；]{2,40})",
+    ]
+    for pattern in language_patterns:
+        match = re.search(pattern, text)
+        if match:
+            result["language"] = compact(match.group(1))
+            result["language_evidence"] = compact(match.group(0))
+            break
     audience_patterns = [
         r"(?i)(?:audience|target\s+audience)\s*[:：]\s*([^\n.]{2,160})",
         r"(?:受众|汇报对象|目标听众)\s*[:：]?\s*([^\n。；]{2,100})",
@@ -63,14 +98,20 @@ def task_constraints(text: str) -> dict:
 
 
 def explicit_paths(case: dict, names: set[str]) -> list[str]:
+    """Collect declared material paths while excluding the output schema itself."""
     values = []
-    for key in names:
-        value = case.get(key)
+    for path, value in deep_items(case):
+        if path.startswith("output_contract"):
+            continue
+        key = re.sub(r".*\.", "", path)
+        key = re.sub(r"\[\d+\]$", "", key).lower()
+        if key not in names:
+            continue
         if isinstance(value, str):
             values.append(value)
         elif isinstance(value, list):
             values.extend(v for v in value if isinstance(v, str))
-    return values
+    return list(dict.fromkeys(values))
 
 
 def resolve_candidate(value: str, input_dir: Path) -> Path | None:
@@ -119,9 +160,15 @@ def main() -> int:
         uncertainties.append(issue("input_missing", "task.md is missing; constraints require manual confirmation."))
 
     parsed = task_constraints(task_text)
-    slide_raw = first_value(case, {"slide_limit", "max_slides", "slide_count", "page_limit", "max_pages"})
+    # Exact counts and maxima are separate contract predicates. Never reinterpret
+    # slide_count as a maximum or silently change backup-page accounting.
+    slide_raw = first_value(case, {"slide_limit", "max_slides", "page_limit", "max_pages"})
+    exact_raw = first_value(case, {"exact_slide_count", "slide_count", "required_slides", "required_slide_count"})
     duration_raw = first_value(case, {"duration_minutes", "presentation_minutes", "talk_minutes", "duration"})
     slide_limit = integer(slide_raw) or parsed.get("slide_limit")
+    exact_count = integer(exact_raw) or parsed.get("exact_slide_count")
+    if slide_limit is None and exact_count is not None:
+        slide_limit = exact_count
     duration = integer(duration_raw) or parsed.get("duration_minutes")
     if slide_limit is None:
         slide_limit = 12
@@ -129,15 +176,48 @@ def main() -> int:
     if slide_limit < 1:
         uncertainties.append(issue("constraint_invalid", "Slide limit is not positive; using 1.", observed=slide_limit))
         slide_limit = 1
+    if exact_count is not None and exact_count < 1:
+        uncertainties.append(issue("constraint_invalid", "Exact slide count is not positive.", observed=exact_count))
+    if exact_count and slide_limit and exact_count > slide_limit:
+        uncertainties.append(issue("constraint_conflict", "Exact slide count exceeds the independently supplied maximum.", exact=exact_count, maximum=slide_limit))
+    backup_count = integer(first_value(case, {"backup_slide_count", "backup_slides", "appendix_slide_count"}))
+    if backup_count is None:
+        backup_count = parsed.get("backup_slide_count")
+    backup_policy = first_value(case, {"backup_slides_count_toward_limit", "backup_in_slide_limit", "appendix_counts_toward_limit"})
+    if backup_policy is None:
+        backup_policy = parsed.get("backup_slides_count_toward_limit")
+    if isinstance(backup_policy, str):
+        backup_policy = backup_policy.strip().lower() in {"true", "yes", "included", "count", "计入"} if backup_policy.strip().lower() in {"true", "yes", "included", "count", "计入", "false", "no", "excluded", "not_count", "不计入"} else None
+    if backup_policy is not None and not isinstance(backup_policy, bool):
+        backup_policy = None
+    if backup_count and backup_policy is None:
+        uncertainties.append(issue("backup_policy_unknown", "Backup pages are requested but their contribution to the slide limit is unspecified; total pages are conservatively capped and the result remains partial.", backup_count=backup_count))
     if duration is None:
         duration = 15
         uncertainties.append(issue("constraint_default", "No duration was found; conservative default is 15 minutes.", field="duration_minutes"))
     audience = first_value(case, {"audience", "target_audience"}) or parsed.get("audience") or "research peers"
     if audience == "research peers" and not parsed.get("audience"):
         uncertainties.append(issue("constraint_default", "No audience was found; using research peers without adding domain claims.", field="audience"))
+    language = first_value(case, {"output_language", "presentation_language", "slide_language", "language"}) or parsed.get("language")
 
     all_files = sorted(p for p in input_dir.rglob("*") if p.is_file())
-    pdfs = [p for p in all_files if p.suffix.lower() == ".pdf"]
+    declared_sources = explicit_paths(case, {"source_files", "material_files", "paper", "paper_path", "primary_pdf", "pdf_path"})
+    material_paths = []
+    missing_sources = []
+    if declared_sources:
+        # Explicit scope fails closed: missing declarations never trigger a
+        # fallback harvest of unrelated files from the input directory.
+        for value in declared_sources:
+            resolved = resolve_candidate(value, input_dir)
+            if resolved is None:
+                missing_sources.append(value)
+            elif resolved not in material_paths:
+                material_paths.append(resolved)
+        if missing_sources:
+            uncertainties.append(issue("source_missing", "One or more explicitly declared source files could not be resolved; unrelated inputs were not substituted.", paths=missing_sources))
+    else:
+        material_paths = [p for p in all_files if p.suffix.lower() in {".pdf", ".txt", ".md", ".docx", ".html"}]
+    pdfs = [p for p in material_paths if p.suffix.lower() == ".pdf"]
     decks = [p for p in all_files if p.suffix.lower() == ".pptx"]
     template = None
     starting = None
@@ -171,7 +251,7 @@ def main() -> int:
     if not template and not starting:
         uncertainties.append(issue("template_missing", "No template or starting deck was found; a default deck may be produced and marked partial."))
     if not pdfs:
-        uncertainties.append(issue("paper_missing", "No PDF was found under the input directory."))
+        uncertainties.append(issue("paper_missing", "No readable PDF remains in the declared evidence scope." if declared_sources else "No PDF was found under the input directory."))
 
     case_id = str(case.get("case_id") or case.get("id") or "unknown-case")
     if case_id == "unknown-case":
@@ -181,6 +261,8 @@ def main() -> int:
         if path and path.exists():
             records.append(file_record(path, role))
     records.extend(file_record(p, "paper") for p in pdfs)
+    records.extend(file_record(p, "declared_material") for p in material_paths if p.suffix.lower() != ".pdf")
+    unreferenced = [p for p in all_files if declared_sources and p not in material_paths and p not in {case_path, task_path, template, starting}]
     spec = {
         "schema_version": "1.0",
         "case_id": case_id,
@@ -188,12 +270,18 @@ def main() -> int:
         "task_markdown": task_text,
         "constraints": {
             "slide_limit": slide_limit,
+            "exact_slide_count": exact_count,
+            "backup_slide_count": backup_count,
+            "backup_slides_count_toward_limit": backup_policy,
             "duration_minutes": duration,
             "audience": str(audience),
-            "evidence_scope": first_value(case, {"evidence_scope", "source_scope"}) or "provided inputs only",
+            "language": str(language) if language else None,
+            "evidence_scope": first_value(case, {"evidence_scope", "source_scope"}) or ("explicit declared sources only" if declared_sources else "provided inputs only"),
             "task_constraint_evidence": parsed,
         },
         "papers": [str(p.resolve()) for p in pdfs],
+        "declared_materials": [str(p) for p in material_paths],
+        "unreferenced_inputs": [str(p) for p in unreferenced],
         "template": str(template) if template else None,
         "starting_deck": str(starting) if starting else None,
         "output_contract": case.get("output_contract", {}),

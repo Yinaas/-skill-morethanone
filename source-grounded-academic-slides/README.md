@@ -4,7 +4,7 @@
 
 ## 适用条件与边界
 
-适用于组会、开题、中期、答辩和项目汇报等基于固定科研材料的页面生成与局部编辑；支持实验、综述、理论/方法论文的不同叙事骨架。输入必须能被运行用户读取，页数、受众、时长和证据范围以 `/input/case.json` 与 `/input/task.md` 为准。
+适用于组会、开题、中期、答辩和项目汇报等基于固定科研材料的页面生成与局部编辑；支持实验、综述、理论/方法论文的不同叙事骨架。输入必须能被运行用户读取，精确页数、页数上限、备用页计数口径、输出语言、受众、时长和证据范围以 `/input/case.json` 与 `/input/task.md` 为准。
 
 不用于论文精读、跨文献综述、科研绘图算法研究、一般文字润色或 PPT 软件开发。没有原文时不补造科研结论；位图不凭像素估数；没有把数据绑定到原表/原文时不重绘。
 
@@ -29,7 +29,7 @@
 - `deck.pdf`、`pages/page-001.png` 等：LibreOffice 实际导出及逐页渲染。
 - `plan.json`、`evidence_map.json`：页级金标准及页面/要点/图表到 PDF 页码、章节、段落、图表和原文摘录的映射。
 - `audit_report.json`：每个可见数字/百分比/年份/声明符号的页面值、原文值与定位。
-- `layout_report.json`、`render_report.json`、`visual_review.json`、`figure_report.json`：结构、容量、模板、字体、导出与逐页复核记录。
+- `layout_report.json`、`render_report.json`、`semantic_review.json`、`visual_review.json`、`figure_report.json`：结构、容量、继承链、字体、导出与哈希绑定的逐页复核记录。
 - `CHANGELOG.md`、`page_diff.json`、`version_manifest.json`、`hash_manifest.json`：版本、回退和文件完整性。
 - `paper_index.json`、`build_report.json`、可用时的 `run_log.txt`：独立复核所需中间证据。
 
@@ -62,19 +62,9 @@ python3 /skills/weekly-skill/scripts/check_layout.py
 
 审计或布局脚本返回 `1` 表示发现需要修复/披露的问题，返回 `2` 表示输入或依赖等灾难性失败。不要在循环外用 `set -e` 将审计结果误判为脚本未运行。每轮修复后重新执行全部检查；最多三轮，未解决项进入 `uncertainty` 并将状态保持为 `partial`。
 
-逐页检查 PNG 后写 `/app/work/visual_review.json`：
+逐页对照源文件后写 `semantic_review.json`，逐页检查 PNG 后写 `visual_review.json`；完整字段见 `SKILL.md`。前者绑定当前 `evidence_map.json` 哈希并记录主张、陈述类型和图注/标签检查，后者绑定当前 deck、render report 和每张 PNG 的哈希。
 
-```json
-{
-  "status": "passed",
-  "reviewed_pages": [1],
-  "pages": [{"page": 1, "overflow": false, "clipping": false, "figure_legible": true, "notes": "示例字段"}],
-  "accepted_font_fallbacks": ["仅在逐页确认后列出的原请求字体"],
-  "uncertainty": []
-}
-```
-
-`reviewed_pages` 必须覆盖实际全部页面；有问题时使用 `partial` 状态并逐页记录。`accepted_font_fallbacks` 只能在实际检查字形和版面后填写，未列入的回退仍阻止 `success`；所有回退无论是否接受都保留在 `render_report.json`。最后创建终版快照、标记版本并汇总：
+`reviewed_pages` 必须覆盖实际全部页面；有问题或无视觉能力时使用 `partial/unavailable` 并记录已覆盖范围。`accepted_font_fallbacks` 只能在实际检查字形和版面后填写，未列入的回退仍阻止 `success`；所有回退无论是否接受都保留在 `render_report.json`。最后创建终版快照、标记版本并汇总：
 
 ```bash
 python3 /skills/weekly-skill/scripts/snapshot.py create \
@@ -91,10 +81,10 @@ python3 /skills/weekly-skill/scripts/make_result.py
 2. **断言—证据页面**：每页一个源支持的结论，默认至多 5 条要点、每条 180 字符、标题 110 字符。超量内容先放备注，再合并低优先级页，不突破页数上限。
 3. **图注原文**：图号和 caption 必须匹配唯一解析图注；页面图注只能为原文摘录。
 4. **原图优先**：自动区域仅供复核，`deck_safe=false` 的图不能入稿。显式 bbox 裁图、表格/JSON 数据绑定重绘、显式缺失是三且仅有的处理路径。
-5. **数字零取整**：审计采用 Unicode 和空白规范化后的词法精确匹配，不设置数值容差，不把 `1.0` 当作 `1`，不自动“修成”看似合理的数。
-6. **模板保护**：母版、版式和 theme XML 使用规范化哈希断言并恢复原字节；页脚、日期和页码槽不填内容。起始 deck 在其自身页面上适配。
-7. **真实局部编辑**：`--existing` 与 `--only-slide` 同时使用时，非目标 slide XML 原字节恢复并校验；编辑后仍检查全稿。
-8. **诚实状态**：缺输入、缺图、数字未匹配、导出失败、字体检索到回退、逐页复核不完整、合同字段无法回填均阻止 `success`。
+5. **数字零取整**：审计采用 Unicode 和空白规范化后的词法精确匹配，并要求命中本页证据摘录；只在论文其他位置出现时列为 `unanchored`。不设置数值容差，不把 `1.0` 当作 `1`，不自动“修成”看似合理的数。
+6. **模板保护**：母版、版式和 theme XML 使用规范化哈希断言并恢复原字节；逐页解析 slide→layout→master→theme 关系链；页脚、日期和页码槽不填内容。起始 deck 在其自身页面上适配。
+7. **真实局部编辑**：`--existing` 与 `--only-slide` 同时使用时，非目标既有包部件原字节恢复并校验；追加 `--only-shape` 时仅修改计划指定的现有文本形状。编辑后仍检查全稿。
+8. **诚实状态**：缺输入、缺图、数字未匹配或未锚定、导出失败、字体检索到回退、语义/视觉复核不完整或哈希陈旧、合同字段无法回填均阻止 `success`。
 
 ## 参数与脚本入口
 
@@ -106,7 +96,7 @@ python3 /skills/weekly-skill/scripts/make_result.py
 | `parse_pdf.py` | `--pdf`、`--out`、`--text-out` | `paper.json`、带页码文本 |
 | `plan_deck.py` | `--draft`、`--figure-report`、`--out`、`--evidence-out` | 计划和证据映射 |
 | `extract_figures.py` | `--paper`、`--plan`、`--out-dir`、`--report` | 原图/重绘、区域与数据绑定报告 |
-| `build_deck.py` | `--plan`、`--task-spec`、`--out`、`--existing`、`--only-slide` | PPTX 与建稿报告 |
+| `build_deck.py` | `--plan`、`--task-spec`、`--out`、`--report`、`--existing`、`--only-slide`、可选 `--only-shape` | PPTX 与建稿报告 |
 | `audit_numbers.py` | `--deck`、`--plan`、`--paper`、`--out` | 数字/符号/图注审计 |
 | `check_layout.py` | `--deck`、`--render-report`、`--out` | 页数、容量、图片、备注、模板与导出件检查 |
 | `export_render.py` | `--deck`、`--out-dir`、`--work-dir`、`--out` | 真实 PDF、PNG、字体和命令记录 |
@@ -135,8 +125,8 @@ python3 /skills/weekly-skill/scripts/make_result.py
 | 位图无法取数 | 只引原图；没有表格/JSON 绑定就不重绘 |
 | 槽位不足 | 保持模板，使用受控可编辑槽位替代并记录；内容优先入备注/分页，不硬塞 |
 | 字体缺失 | 记录 Fontconfig 回退；不擅自改母版，未确认字形与版式前保持 partial |
-| 页数超限 | 按问题—主结果—必要方法—限制—结论优先级合并 |
-| 数字不匹配 | 回源修正或列入 uncertainty，不静默通过 |
+| 页数超限或不等于精确数量 | 按问题—主结果—必要方法—限制—结论优先级合并；备用页按案例口径计数 |
+| 数字不匹配或仅在论文他处出现 | 回源修正、补本页证据或列入 uncertainty，不静默通过 |
 | 导出失败 | 保留 PPTX、计划和命令日志，PDF/PNG 不伪称成功 |
 | 局部编辑影响他页 | 完整性检查失败；从编辑前快照回退 |
 | 900 秒内无法完成 | 交付最近保底快照和真实 partial 结果，说明未完成环节 |
