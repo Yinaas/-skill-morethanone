@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bidirectional evidence map bound to final deck",
+  "type": "object",
+  "required": ["case_id", "deck_sha256", "page_plan_sha256", "sources", "evidence", "slides", "source_to_slides"],
+  "properties": {
+    "case_id": {"type": "string"}, "deck_sha256": {"pattern": "^[0-9a-f]{64}$", "type": "string"},
+    "page_plan_sha256": {"pattern": "^[0-9a-f]{64}$", "type": "string"},
+    "sources": {"type": "array"}, "evidence": {"type": "array"},
+    "slides": {"type": "array", "items": {"type": "object", "required": ["slide_id", "claim_id", "evidence_ids", "shape_map"], "properties": {"slide_id": {"pattern": "^SL[0-9]{3,}$", "type": "string"}, "claim_id": {"type": "string"}, "evidence_ids": {"type": "array"}, "shape_map": {"type": "object"}, "figure_ids": {"type": "array"}}, "additionalProperties": true}},
+    "source_to_slides": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}
+  }, "additionalProperties": false
+}

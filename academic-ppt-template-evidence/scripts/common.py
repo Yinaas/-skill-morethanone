@@ -16,7 +16,7 @@ import tempfile
 from typing import Any, Iterable
 
 UTC = lambda: dt.datetime.now(dt.timezone.utc).isoformat()
-NUMBER_RE = re.compile(r"(?<![\w.])[-+−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*[eE][-+]?\d+)?\s*(?:%|ppm|ms|s|x|×|k|M|B)?")
+NUMBER_RE = re.compile(r"(?<![\w.])[-+−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*[eE][-+]?\d+)?\s*(?:%|ppm|ms|s|x|×|k|M|B)?(?![A-Za-z])(?!\.?\d)")
 
 
 def skill_root() -> Path:
@@ -99,15 +99,31 @@ def run_cmd(args: list[str], logger: logging.Logger | None = None, timeout: int 
 
 def update_manifest(path: str | Path, stage: str, patch: dict[str, Any],
                     records: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Append an auditable stage record; no caller can directly set final success."""
     manifest = read_json(path, {})
-    manifest.setdefault("schema_version", "1.0")
-    manifest.setdefault("created_at", UTC())
-    manifest["updated_at"] = UTC()
-    manifest["stage"] = stage
+    now = UTC()
+    manifest.setdefault("schema_version", "2.0")
+    manifest.setdefault("created_at", now)
+    manifest.setdefault("stages", [])
+    manifest.setdefault("change_records", [])
+    manifest.setdefault("current", {})
     manifest.update(patch)
-    manifest.setdefault("checkpoints", {})[stage] = {"at": UTC(), "status": "complete"}
+    if manifest.get("constraints", {}).get("case_id"):
+        manifest["case_id"] = manifest["constraints"]["case_id"]
+    values = [str(value).lower() for value in patch.values() if isinstance(value, str)]
+    errors = patch.get("errors") or patch.get("figure_errors") or []
+    stage_status = "failed" if errors or any(value in {"failed", "fail"} for value in values) else "partial" if any(value in {"partial", "warn", "warning", "passed_with_warnings", "success_with_warnings"} for value in values) else "success"
+    outputs = []
+    for value in patch.values():
+        if isinstance(value, str) and Path(value).is_file():
+            outputs.append(file_record(value))
+    manifest["stages"].append({"stage": stage, "script_version": "2.0.0", "parameters": {}, "inputs": [],
+                               "outputs": outputs, "started_at": now, "finished_at": now, "status": stage_status,
+                               "failure_reason": "; ".join(map(str, errors)) if errors else None})
+    manifest["current"].update(patch)
+    manifest["current"].update({"stage": stage, "status": stage_status, "updated_at": now})
     if records:
-        manifest.setdefault("change_records", []).extend(records)
+        manifest["change_records"].extend(records)
     write_json(path, manifest)
     return manifest
 
@@ -199,6 +215,8 @@ def case_constraints(case: dict[str, Any], task_text: str) -> dict[str, Any]:
         minutes = float(minutes)
     except (TypeError, ValueError):
         minutes = 10.0
+    if minutes <= 0:
+        raise ValueError(f"presentation duration must be positive, got {minutes}")
     audience = deep_get(case, ("audience", "target_audience"), "research audience")
     case_id = deep_get(case, ("case_id", "id"), "unknown-case")
     return {"case_id": str(case_id), "slide_count": count, "duration_minutes": minutes,
@@ -206,13 +224,20 @@ def case_constraints(case: dict[str, Any], task_text: str) -> dict[str, Any]:
 
 
 def public_result(output: str | Path, case_id: str, status: str, reason: str = "") -> dict[str, Any]:
+    if status not in {"success", "partial", "failed"}:
+        raise ValueError(f"Invalid public status: {status}")
     return {
         "case_id": case_id, "status": status,
-        "artifacts": {"pptx": "deck.pptx", "pdf": "deck.pdf", "previews": "previews/",
-                      "evidence_map": "evidence_map.json", "report": "REPORT.md",
-                      "render_report": "render_report.json"},
+        "artifacts": {"pptx": "deck.pptx", "pdf": "rendered.pdf", "previews": "previews/",
+                      "mainline": "mainline.json", "page_plan": "page_plan.json",
+                      "evidence_map": "evidence_map.json", "evidence_audit": "evidence_audit.json",
+                      "numeric_audit": "numeric_audit.json", "narrative_audit": "narrative_audit.json",
+                      "speaker_notes": "deck.pptx#notes", "slide_time_budget": "slide_time_budget.json",
+                      "editable_object_audit": "editable_object_audit.json", "template_report": "template_report.json",
+                      "render_report": "render_report.json", "visual_review": "visual_review.json",
+                      "manifest": "manifest.json", "changelog": "CHANGELOG.md", "report": "REPORT.md"},
         "sources": [], "uncertainty": ([reason] if reason else []),
-        "change_records": [], "metrics": {},
+        "change_records": [], "metrics": {}, "validation": {}, "output_contract": {},
     }
 
 

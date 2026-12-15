@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contract-preserving final result",
+  "type": "object",
+  "required": ["case_id", "status", "artifacts", "sources", "uncertainty", "change_records", "validation", "output_contract"],
+  "properties": {
+    "case_id": {"type": "string"}, "status": {"enum": ["success", "partial", "failed"]},
+    "artifacts": {"type": "object"}, "sources": {"type": "array"}, "uncertainty": {"type": "array", "items": {"type": "string"}},
+    "change_records": {"type": "array"}, "validation": {"type": "object"}, "output_contract": {},
+    "test_scope": {"type": "object"}, "runtime": {"type": "object"}
+  }, "additionalProperties": true
+}

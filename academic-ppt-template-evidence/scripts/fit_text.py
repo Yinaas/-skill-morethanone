@@ -39,20 +39,27 @@ def tokenize(text: str) -> list[str]:
 
 
 def wrap_lines(text: str, font, max_width: int) -> int:
-    lines = 0
+    """Count lines including forced wraps of a single over-wide unbroken token."""
+    rendered = []
     for paragraph in (text or "").split("\n"):
-        if not paragraph:
-            lines += 1; continue
         current = ""
-        lines += 1
         for token in tokenize(paragraph):
+            while token and font.getlength(token) > max_width:
+                if current:
+                    rendered.append(current); current = ""
+                low, high = 1, len(token)
+                while low < high:
+                    middle = (low + high + 1) // 2
+                    if font.getlength(token[:middle]) <= max_width: low = middle
+                    else: high = middle - 1
+                rendered.append(token[:low]); token = token[low:]
             candidate = current + token
             if current and font.getlength(candidate) > max_width:
-                lines += 1
-                current = token.lstrip()
+                rendered.append(current); current = token.lstrip()
             else:
                 current = candidate
-    return max(1, lines)
+        rendered.append(current)
+    return max(1, len(rendered))
 
 
 def measure(text: str, width_emu: int, height_emu: int, pt: float, family: str,

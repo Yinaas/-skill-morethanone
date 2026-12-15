@@ -3,3 +3,5 @@ Pillow>=10
 numpy>=1.24
 lxml>=4.9
 PyYAML>=6
+PyMuPDF>=1.24,<2
+jsonschema>=4.21

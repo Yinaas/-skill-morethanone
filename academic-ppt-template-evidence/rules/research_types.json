@@ -1,0 +1,21 @@
+{
+  "schema_version": "2.0",
+  "types": {
+    "randomized_controlled_trial": {"keywords": ["randomized", "randomised", "random allocation", "controlled trial"], "required_focus": ["randomization", "comparison", "primary_outcome", "effect_size"], "causal_language": "randomized intervention may support causal effect within design limits"},
+    "cohort_study": {"keywords": ["cohort", "follow-up", "follow up", "prospective", "retrospective"], "required_focus": ["population", "exposure", "follow_up", "outcome", "confounding"], "causal_language": "association unless design and analysis justify stronger wording"},
+    "case_control_study": {"keywords": ["case-control", "case control", "controls were"], "required_focus": ["case_selection", "control_selection", "exposure", "confounding"], "causal_language": "association; do not present odds ratio as risk ratio"},
+    "cross_sectional_study": {"keywords": ["cross-sectional", "cross sectional", "prevalence"], "required_focus": ["population", "sampling", "measurement", "prevalence"], "causal_language": "temporality and causation are not established by default"},
+    "diagnostic_accuracy_study": {"keywords": ["diagnostic accuracy", "sensitivity", "specificity", "reference standard", "ROC"], "required_focus": ["index_test", "reference_standard", "sensitivity", "specificity", "spectrum"], "causal_language": "report accuracy and applicability rather than treatment effect"},
+    "systematic_review_meta_analysis": {"keywords": ["meta-analysis", "meta analysis", "systematic review", "PRISMA"], "required_focus": ["search", "inclusion", "heterogeneity", "pooled_effect", "sensitivity", "publication_bias"], "causal_language": "inherit primary-study limitations and distinguish pooled association"},
+    "prediction_model_study": {"keywords": ["prediction model", "prognostic model", "discrimination", "calibration", "validation cohort"], "required_focus": ["outcome", "predictors", "calibration", "discrimination", "validation"], "causal_language": "prediction is not causal explanation"},
+    "basic_experimental_study": {"keywords": ["in vitro", "in vivo", "assay", "control group", "experimental"], "required_focus": ["experimental_design", "controls", "key_result", "replication"], "causal_language": "causal interpretation is bounded by model and controls"},
+    "mechanism_study": {"keywords": ["mechanism", "pathway", "knockout", "rescue", "mediation"], "required_focus": ["perturbation", "controls", "mechanism_evidence", "rescue_or_validation"], "causal_language": "distinguish mechanism evidence from speculative pathway diagrams"},
+    "bioinformatics_study": {"keywords": ["bioinformatics", "RNA-seq", "genomic", "differential expression", "enrichment"], "required_focus": ["dataset", "preprocessing", "multiple_testing", "validation", "batch_effects"], "causal_language": "computational association requires independent validation for biological claims"},
+    "qualitative_study": {"keywords": ["qualitative", "interviews", "thematic analysis", "grounded theory"], "required_focus": ["participants", "sampling", "data_collection", "coding", "reflexivity"], "causal_language": "preserve themes and context; do not invent quantitative prevalence"},
+    "theoretical_study": {"keywords": ["theorem", "proof", "theoretical", "analytical", "proposition"], "required_focus": ["assumptions", "definitions", "derivation", "boundary_conditions"], "causal_language": "distinguish proved statements from empirical validation"},
+    "methodology_study": {"keywords": ["we propose", "novel method", "benchmark", "ablation", "algorithm"], "required_focus": ["method", "baseline", "evaluation", "ablation", "limitations"], "causal_language": "distinguish benchmark improvement from broader practical superiority"},
+    "narrative_review": {"keywords": ["review", "survey", "perspective"], "required_focus": ["scope", "evidence_selection", "synthesis", "open_questions"], "causal_language": "attribute reviewed findings and separate authors' interpretation"}
+  },
+  "universal_focus": ["research_question", "study_design", "main_results", "limitations", "conclusion"],
+  "unknown_type_policy": "Use a generic contribution-led structure, set paper_type_status=inferred or unsupported, and record uncertainty; never force study-specific details."
+}

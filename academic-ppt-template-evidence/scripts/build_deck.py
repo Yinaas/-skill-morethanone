@@ -1,260 +1,263 @@
 #!/usr/bin/env python3
-"""S3: instantiate real template layouts, fit text, place figures and write speaker notes."""
+"""Build native editable objects on actual template layouts without altering scientific text."""
 from __future__ import annotations
 
 import argparse
-import copy
+import hashlib
+import os
 from pathlib import Path
+import tempfile
+import zipfile
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import PP_PLACEHOLDER
-from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
+from pptx.enum.text import MSO_AUTO_SIZE
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Inches, Pt
 
-from common import load_rules, read_json, record, sentence_clip, setup_logging, update_manifest, write_json
-from fit_text import fit
+from common import clean_text, load_rules, read_json, record, setup_logging, sha256, update_manifest, write_json
+from fit_text import measure
+from figures import verify_source_crop
 
 
-def remove_slides(prs: Presentation) -> None:
-    # Keep masters/layouts/themes; remove only template demonstration slides.
-    for slide_id in list(prs.slides._sldIdLst):
-        rel_id = slide_id.rId
-        prs.part.drop_rel(rel_id)
-        prs.slides._sldIdLst.remove(slide_id)
+def protected_hashes(path: Path) -> dict[str, str]:
+    with zipfile.ZipFile(path) as archive:
+        return {name: hashlib.sha256(archive.read(name)).hexdigest() for name in archive.namelist()
+                if name.startswith(("ppt/slideMasters/", "ppt/slideLayouts/", "ppt/theme/")) and not name.endswith("/")}
 
 
-def theme_style(manifest: dict) -> dict:
-    themes = manifest["template"].get("themes", [])
-    theme = themes[0] if themes else {}
-    major = theme.get("major_fonts", {}).get("latin") or "Arial"
-    minor = theme.get("minor_fonts", {}).get("latin") or major
-    color = theme.get("colors", {}).get("dk1", {}).get("value", "111111")
-    accent = theme.get("colors", {}).get("accent1", {}).get("value", "26547C")
-    import re
-    if not re.fullmatch(r"[0-9A-Fa-f]{6}", str(color)): color = "111111"
-    if not re.fullmatch(r"[0-9A-Fa-f]{6}", str(accent)): accent = "26547C"
-    return {"title_font": major, "body_font": minor, "text_color": color, "accent": accent}
+def remove_slide(prs: Presentation, slide_id) -> None:
+    prs.part.drop_rel(slide_id.rId); prs.slides._sldIdLst.remove(slide_id)
 
 
-def set_run(run, size: float, family: str, color: str, bold: bool = False) -> None:
-    run.font.size = Pt(size)
-    run.font.name = family
-    run.font.bold = bold
-    run.font.color.rgb = RGBColor.from_string(color)
-
-
-def clear_and_write(shape, paragraphs: list[dict], font_size: float, family: str, color: str) -> None:
-    tf = shape.text_frame
-    tf.clear()
-    tf.word_wrap = True
-    tf.auto_size = MSO_AUTO_SIZE.NONE
-    tf.margin_left = tf.margin_right = Inches(0.06)
-    tf.margin_top = tf.margin_bottom = Inches(0.04)
-    tf.vertical_anchor = MSO_ANCHOR.TOP
-    for i, item in enumerate(paragraphs):
-        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        p.text = ""
-        p.level = item.get("level", 0)
-        p.space_after = Pt(6)
-        p.line_spacing = 1.15
-        run = p.add_run(); run.text = item["text"]
-        set_run(run, item.get("size", font_size), family, item.get("color", color), item.get("bold", False))
+def write_paragraphs(shape, paragraphs: list[dict], fallback_style: dict | None = None) -> None:
+    frame = shape.text_frame; frame.clear(); frame.word_wrap = True; frame.auto_size = MSO_AUTO_SIZE.NONE
+    for index, item in enumerate(paragraphs):
+        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+        paragraph.text = item["text"]; paragraph.level = item.get("level", 0)
         if item.get("no_bullet"):
-            p_pr = p._p.get_or_add_pPr()
-            p_pr.append(OxmlElement("a:buNone"))
+            properties = paragraph._p.get_or_add_pPr()
+            for child in list(properties):
+                if child.tag.split("}")[-1].startswith("bu"): properties.remove(child)
+            bullet = OxmlElement("a:buNone")
+            position = next((idx for idx, child in enumerate(properties) if child.tag.split("}")[-1] in {"tabLst", "defRPr", "extLst"}), len(properties))
+            properties.insert(position, bullet)
+        if fallback_style:
+            for run in paragraph.runs:
+                run.font.name = fallback_style["body_font"]; run.font.size = Pt(item.get("size", 18))
+                run.font.color.rgb = RGBColor.from_string(fallback_style["text_color"])
 
 
-def fit_paragraphs(paragraphs: list[dict], width: int, height: int, start: float,
-                   family: str, target: str, rules: dict) -> tuple[list[dict], float, dict, list[dict]]:
-    """Fit exactly the retained paragraphs; never leave unmeasured trailing text."""
-    working = [dict(p) for p in paragraphs]
-    records = []
-    for item in working:
-        cap = rules["text"]["max_claim_chars"] if item.get("bold") else rules["text"]["max_bullet_chars"]
-        shortened = sentence_clip(item["text"], cap)
-        if shortened != item["text"]:
-            records.append(record("S3", "condense-paragraph", "paragraph capacity budget", target,
-                                  before=len(item["text"]), after=len(shortened)))
-            item["text"] = shortened
-    while working:
-        combined = "\n".join(p["text"] for p in working)
-        _, pt, measurement, fit_records = fit(combined, width, height, start, rules["text"]["body_min_pt"],
-                                               family, target, condense=False)
-        records.extend(fit_records)
-        if measurement["fits"]:
-            return working, pt, measurement, records
-        if len(working) > 1:
-            removed = working.pop()
-            records.append(record("S3", "drop-lower-priority-bullet", "fixed page count and font floor; preserve claim and leading evidence",
-                                  target, after=removed["text"], severity="INFO"))
-        else:
-            shortened = sentence_clip(working[0]["text"], max(50, int(len(working[0]["text"]) * 0.65)))
-            if shortened == working[0]["text"]:
-                return working, pt, measurement, records
-            records.append(record("S3", "clause-ellipsis", "last retained paragraph exceeds font-floor capacity",
-                                  target, before=len(working[0]["text"]), after=len(shortened), severity="WARN"))
-            working[0]["text"] = shortened
-    return working, start, {"fits": True, "lines": 0}, records
-
-
-def body_placeholder(slide):
-    for shape in slide.placeholders:
-        if shape.placeholder_format.type in (PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT,
-                                               PP_PLACEHOLDER.SUBTITLE):
-            return shape
-    for shape in slide.placeholders:
-        if shape.placeholder_format.idx != 0: return shape
-    return None
-
-
-def title_placeholder(slide):
-    return slide.shapes.title
-
-
-def textbox(slide, left, top, width, height, name="Fallback text"):
-    shape = slide.shapes.add_textbox(left, top, width, height)
-    shape.name = name
+def textbox(slide, left, top, width, height, name: str):
+    shape = slide.shapes.add_textbox(left, top, width, height); shape.name = name
     return shape
-
-
-def lock_aspect(picture) -> None:
-    c_nv_pic_pr = picture._element.find(".//{http://schemas.openxmlformats.org/presentationml/2006/main}cNvPicPr")
-    if c_nv_pic_pr is None: return
-    locks = c_nv_pic_pr.find("{http://schemas.openxmlformats.org/drawingml/2006/main}picLocks")
-    if locks is None:
-        locks = OxmlElement("a:picLocks"); c_nv_pic_pr.append(locks)
-    locks.set("noChangeAspect", "1")
 
 
 def add_contained_picture(slide, image_path: str, left: int, top: int, width: int, height: int):
     from PIL import Image
-    with Image.open(image_path) as im:
-        aspect = im.width / im.height
-    box_aspect = width / height
-    if aspect >= box_aspect:
-        pic_w = width; pic_h = int(width / aspect)
+    with Image.open(image_path) as image:
+        aspect = image.width / image.height
+    if aspect >= width / height:
+        pic_width, pic_height = width, int(width / aspect)
     else:
-        pic_h = height; pic_w = int(height * aspect)
-    pic_l = left + (width - pic_w) // 2; pic_t = top + (height - pic_h) // 2
-    pic = slide.shapes.add_picture(image_path, pic_l, pic_t, width=pic_w, height=pic_h)
-    lock_aspect(pic)
+        pic_height, pic_width = height, int(height * aspect)
+    pic = slide.shapes.add_picture(image_path, left + (width - pic_width) // 2, top + (height - pic_height) // 2, pic_width, pic_height)
+    locks = pic._element.find(".//{http://schemas.openxmlformats.org/presentationml/2006/main}cNvPicPr")
+    if locks is not None:
+        lock = OxmlElement("a:picLocks"); lock.set("noChangeAspect", "1"); locks.append(lock)
     return pic
 
 
-def source_line(slide: dict, source_name: str) -> str:
+def source_line(slide: dict, evidence: dict[str, dict], source_name: str) -> str:
     refs = []
-    for item in slide.get("evidence", []):
-        ref = f"{item.get('source', source_name)} p.{item['page']}"
-        label = item.get("figure") or item.get("table")
-        if label: ref += f", {label}"
+    for eid in slide.get("claim_evidence_ids", []):
+        item = evidence[eid]
+        ref = f"{source_name} physical p.{item['physical_page']}"
+        if item.get("printed_page") is not None: ref += f" / printed p.{item['printed_page']}"
+        if item.get("figure_id"): ref += f", {item['figure_id']}"
+        if item.get("panel_id"): ref += f" {item['panel_id']}"
         if ref not in refs: refs.append(ref)
-    return "Sources: " + ("; ".join(refs) if refs else "structural slide; no external scientific claim")
+    return "Sources: " + ("; ".join(refs) if refs else "structural slide; no scientific claim")
+
+
+def notes_text(slide: dict) -> str:
+    notes = slide["notes"]
+    sections = [("Opening", notes["opening"]), ("Core point", notes["core_point"]),
+                ("Figure explanation", notes["figure_explanation"]), ("Key data", notes["key_data"]),
+                ("Conditions and limitations", notes["limitations"]), ("Transition", notes["transition"])]
+    for index, qa in enumerate(notes.get("qa", []), 1):
+        sections.append((f"Q&A ({qa['answer_status']})", f"{clean_text(qa['question'])}\n{clean_text(qa['answer'])}\nEvidence: {', '.join(qa['evidence_ids']) or 'insufficient material'}"))
+    return "\n\n".join(f"{title}: {clean_text(text)}" for title, text in sections if clean_text(text))
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--work", default="/app/work")
-    ap.add_argument("--output", default="/app/output")
-    args = ap.parse_args()
-    work, output = Path(args.work), Path(args.output)
-    output.mkdir(parents=True, exist_ok=True); logger = setup_logging(work, "S3-build")
-    manifest = read_json(work / "manifest.json")
-    slides = read_json(work / "outline.json")["slides"]
-    figure_map = {f["id"]: f for f in read_json(work / "figure_map.json", {"figures": []})["figures"]}
-    rules = load_rules(); style = theme_style(manifest)
-    prs = Presentation(manifest["template_path"])
-    remove_slides(prs)
-    figure_files = {f["id"]: f["file"] for f in figure_map.values()}
-    records = [r for r in manifest.get("change_records", []) if r.get("stage") != "S3" or
-               (r.get("action") == "figure-extraction" and figure_files.get(r.get("target")) == r.get("after", {}).get("file"))]
-    manifest["change_records"] = []
-    write_json(work / "manifest.json", manifest)
-    fit_count = 0
-    source_name = Path(read_json(work / "paper.json")["path"]).name
-    for spec in slides:
-        slide = prs.slides.add_slide(prs.slide_layouts[spec["layout_index"]])
-        title = title_placeholder(slide)
-        if title is None:
-            title = textbox(slide, Inches(0.55), Inches(0.28), prs.slide_width - Inches(1.1), Inches(0.65), "Fallback title")
-            records.append(record("S3", "placeholder-substitution", "title placeholder missing", f"slide {spec['slide']}",
-                                  after="textbox with theme title font/color", severity="WARN"))
-        title_text, title_pt, title_measure, title_records = fit(spec["title"], title.width, title.height,
-                rules["text"]["default_title_pt"], rules["text"]["title_min_pt"], style["title_font"],
-                f"slide {spec['slide']} title")
-        records.extend(title_records)
-        clear_and_write(title, [{"text": title_text, "bold": True}], title_pt, style["title_font"], style["accent"])
-        body = body_placeholder(slide)
-        is_cover = spec["page_type"] == "cover"
-        if is_cover:
-            body_text = spec.get("subtitle", "")
-            paragraphs = [{"text": body_text, "no_bullet": True}]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--work", default="/app/work"); parser.add_argument("--output", default="/app/output")
+    parser.add_argument("--mode", choices=["replace", "edit"], default="replace")
+    args = parser.parse_args()
+    work, output = Path(args.work), Path(args.output); output.mkdir(parents=True, exist_ok=True)
+    logger = setup_logging(work, "build")
+    manifest, plan = read_json(work / "manifest.json"), read_json(work / "page_plan.json")
+    figure_rows = read_json(work / "figure_map.json", {"figures": []})["figures"]
+    figures = {row.get("figure_id", row.get("id")): row for row in figure_rows}
+    evidence = {row["evidence_id"]: row for row in plan["evidence"]}
+    source_name = plan["sources"][0]["source_filename"]
+    source_hash = plan["sources"][0]["source_sha256"]
+    rules = load_rules()
+    source_path = Path(((manifest.get("starting_deck") or {}).get("path") or manifest["template_path"]) if args.mode == "edit" else manifest["template_path"])
+    prs = Presentation(str(source_path))
+    original_ids = list(prs.slides._sldIdLst)
+    original_slides = list(prs.slides)
+    layouts = {}
+    for master in prs.slide_masters:
+        for layout in master.slide_layouts:
+            row = next((item for item in manifest["template"]["layouts"] if item["part"] == str(layout.part.partname)), None)
+            if row: layouts[row["layout_id"]] = layout
+    records, errors = [], []
+    slide_logs = []
+    if args.mode == "edit":
+        for slide in original_slides:
+            if not any(shape.is_placeholder for shape in slide.shapes):
+                errors.append("Existing slide has no editable placeholders; edit mode refused.")
+            for shape in slide.shapes:
+                if not shape.is_placeholder:
+                    errors.append(f"Existing non-placeholder shape {shape.name} cannot be safely classified; remove or explicitly migrate it before edit mode.")
+    for index, spec in enumerate(plan["slides"]):
+        if args.mode == "edit" and index < len(original_slides):
+            slide = original_slides[index]
         else:
-            paragraphs = [{"text": spec["claim"], "bold": True, "color": style["accent"], "no_bullet": True}]
-            paragraphs += [{"text": b["text"], "level": 0} for b in spec.get("bullets", []) if b["text"] != spec["claim"]]
-            body_text = "\n".join(p["text"] for p in paragraphs)
-        figure = figure_map.get(spec.get("figure_ids", [None])[0]) if spec.get("figure_ids") else None
-        if figure:
-            if body is None:
-                body = textbox(slide, Inches(0.55), Inches(1.25), int(prs.slide_width * 0.39), Inches(3.8), "Fallback body")
-                records.append(record("S3", "placeholder-substitution", "body placeholder missing", f"slide {spec['slide']}",
-                                      after="left text column", severity="WARN"))
-            body.left, body.top = Inches(0.55), Inches(1.25)
-            body.width, body.height = int(prs.slide_width * 0.40), prs.slide_height - Inches(2.15)
-            pic_left, pic_top = int(prs.slide_width * 0.49), Inches(1.18)
-            pic_width, pic_height = int(prs.slide_width * 0.46), prs.slide_height - Inches(2.15)
-            try:
-                add_contained_picture(slide, figure["file"], pic_left, pic_top, pic_width, pic_height)
-            except Exception as exc:
-                placeholder = textbox(slide, pic_left, pic_top, pic_width, pic_height, "Missing figure placeholder")
-                clear_and_write(placeholder, [{"text": f"Figure unavailable: {figure['label']}\n{exc}", "size": 14}], 14,
-                                style["body_font"], style["text_color"])
-                records.append(record("S3", "figure-placeholder", "image insertion failed", figure["id"], after=str(exc), severity="WARN"))
-        elif body is None and body_text:
-            body = textbox(slide, Inches(0.6), Inches(1.25), prs.slide_width - Inches(1.2), prs.slide_height - Inches(2.05), "Fallback body")
-            records.append(record("S3", "placeholder-substitution", "body placeholder missing", f"slide {spec['slide']}",
-                                  after="textbox with theme body font/color", severity="WARN"))
-        if body is not None and body_text:
-            start = 20 if not is_cover else 22
-            paragraphs, body_pt, measurement, body_records = fit_paragraphs(
-                    paragraphs, body.width, body.height, start, style["body_font"],
-                    f"slide {spec['slide']} body", rules)
-            records.extend(body_records)
-            if not is_cover and paragraphs:
-                original_bullets = spec.get("bullets", [])
-                spec["claim"] = paragraphs[0]["text"]
-                retained = []
-                for paragraph in paragraphs[1:]:
-                    match = next((b for b in original_bullets if b["text"] == paragraph["text"] or
-                                  paragraph["text"].replace(" …", "") in b["text"]), None)
-                    if match: retained.append({"text": paragraph["text"], "evidence": match.get("evidence", [])})
-                spec["bullets"] = retained
-            clear_and_write(body, paragraphs, body_pt, style["body_font"], style["text_color"])
-            if body_records: fit_count += 1
+            layout = layouts.get(spec["layout"]["layout_id"])
+            if layout is None:
+                errors.append(f"{spec['slide_id']}: requested real layout {spec['layout']['layout_id']} is unavailable")
+                continue
+            slide = prs.slides.add_slide(layout)
+        title = slide.shapes.title
+        body = next((shape for shape in slide.placeholders if shape.placeholder_format.type in {PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT, PP_PLACEHOLDER.SUBTITLE}), None)
+        if title is None:
+            title = textbox(slide, Inches(0.55), Inches(0.25), prs.slide_width - Inches(1.1), Inches(0.75), "Controlled title")
+            records.append(record("build", "controlled-layout-addition", "title placeholder absent", spec["slide_id"], severity="WARN"))
+        write_paragraphs(title, [{"text": spec["title"], "no_bullet": True}])
+        title_measurement = measure(spec["title"], title.width, title.height, rules["text"]["default_title_pt"], "template-inherited", rules["text"]["line_spacing"], rules["text"]["box_padding_in"])
+        if not title_measurement["fits"]:
+            errors.append(f"{spec['slide_id']}: estimated title overflow; write a concise takeaway title rather than clipping it")
+        paragraphs = []
+        if spec["page_type"] not in {"title", "qa"} and spec.get("claim"):
+            paragraphs.append({"text": spec["claim"], "no_bullet": True, "role": "claim"})
+        bullet_aliases = {}
+        for bullet in spec.get("bullets", []):
+            if bullet["text"] == spec.get("claim"):
+                bullet_aliases[bullet["bullet_id"]] = "claim"
+            else:
+                bullet_aliases[bullet["bullet_id"]] = len(paragraphs)
+                paragraphs.append({"text": bullet["text"], "role": bullet["bullet_id"]})
+        if body is None and paragraphs:
+            body = textbox(slide, Inches(0.6), Inches(1.25), prs.slide_width - Inches(1.2), prs.slide_height - Inches(2.0), "Controlled body")
+            records.append(record("build", "controlled-layout-addition", "body placeholder absent", spec["slide_id"], severity="WARN"))
+        if body is not None:
+            write_paragraphs(body, paragraphs)
+        media, caption_shape = [], None
+        if spec.get("figure_ids"):
+            if body is not None and body.height < Inches(2):
+                body = textbox(slide, Inches(0.55), Inches(1.25), int(prs.slide_width * 0.40), prs.slide_height - Inches(2.15), "Controlled figure body")
+                write_paragraphs(body, paragraphs)
+                records.append(record("build", "controlled-layout-addition", "picture-layout body placeholder is caption-sized", spec["slide_id"], after="independent left body column", severity="WARN"))
+            if body is not None:
+                original_height = body.height
+                body.width = int(prs.slide_width * 0.40); body.height = original_height
+            picture_placeholders = [shape for shape in slide.placeholders if shape.placeholder_format.type == PP_PLACEHOLDER.PICTURE]
+            for figure_index, figure_id in enumerate(spec["figure_ids"]):
+                figure = figures.get(figure_id)
+                valid = bool(figure and figure.get("status") in {"available", "PASS"} and figure.get("deck_safe") is True and
+                             figure.get("source_sha256") == source_hash and figure.get("file") and Path(figure["file"]).is_file() and
+                             sha256(figure["file"]) == figure.get("sha256") and verify_source_crop(read_json(work / "paper.json"), figure))
+                figure_count = len(spec["figure_ids"])
+                left = int(prs.slide_width * (0.47 if figure_count == 1 else 0.47 + 0.25 * figure_index)); top = Inches(1.25)
+                width, height = int(prs.slide_width * (0.46 if figure_count == 1 else 0.24)), prs.slide_height - Inches(2.3)
+                if not valid:
+                    errors.append(f"{spec['slide_id']}: figure {figure_id} is missing, unsafe, or has wrong source/image hash")
+                    caption_shape = textbox(slide, left, top, width, height, f"Missing {figure_id}")
+                    write_paragraphs(caption_shape, [{"text": f"Figure unavailable: {figure_id}. See evidence map; no substitute image inserted."}], {"body_font": "Arial", "text_color": "AA0000"})
+                    continue
+                try:
+                    if figure_index < len(picture_placeholders):
+                        picture = picture_placeholders[figure_index].insert_picture(figure["file"])
+                    else:
+                        picture = add_contained_picture(slide, figure["file"], left, top, width, height)
+                    placed_dpi = figure["width_px"] / (picture.width / 914400) if picture.width else 0
+                    if 0 < placed_dpi < rules["figures"]["minimum_dpi"]:
+                        factor = placed_dpi / rules["figures"]["minimum_dpi"]
+                        center_x, center_y = picture.left + picture.width / 2, picture.top + picture.height / 2
+                        picture.width, picture.height = int(picture.width * factor), int(picture.height * factor)
+                        picture.left, picture.top = int(center_x - picture.width / 2), int(center_y - picture.height / 2)
+                        placed_dpi = figure["width_px"] / (picture.width / 914400) if picture.width else 0
+                        records.append(record("build", "picture-dpi-downsize", "placed source figure exceeded the minimum-DPI size", figure_id, after=round(placed_dpi, 2), severity="WARN"))
+                    placed_aspect = picture.width / picture.height if picture.height else 0
+                    media.append({"figure_id": figure_id, "shape_id": picture.shape_id, "media_sha256": figure["sha256"], "source_sha256": source_hash,
+                                  "effective_dpi": round(placed_dpi, 2), "aspect_ratio": placed_aspect,
+                                  "aspect_ratio_delta": abs(placed_aspect - figure["aspect_ratio"])})
+                except Exception as exc:
+                    errors.append(f"{spec['slide_id']}: figure insertion failed: {exc}")
+            caption = next((evidence[eid]["caption"] for eid in spec.get("claim_evidence_ids", []) if evidence[eid].get("caption")), "")
+            if caption:
+                caption_shape = textbox(slide, int(prs.slide_width * 0.47), prs.slide_height - Inches(0.95), int(prs.slide_width * 0.48), Inches(0.4), "Figure caption")
+                write_paragraphs(caption_shape, [{"text": caption, "no_bullet": True, "size": 10}], {"body_font": "Arial", "text_color": "555555"})
+        if body is not None and paragraphs:
+            measurement = measure("\n".join(p["text"] for p in paragraphs), body.width, body.height,
+                                  rules["text"]["default_body_pt"], "template-inherited", rules["text"]["line_spacing"], rules["text"]["box_padding_in"])
             if not measurement["fits"]:
-                spec["build_status"] = "WARN"
-        if not is_cover and spec["page_type"] != "qa":
-            footer = textbox(slide, Inches(0.55), prs.slide_height - Inches(0.55), prs.slide_width - Inches(1.1), Inches(0.28), "Evidence source")
-            clear_and_write(footer, [{"text": source_line(spec, source_name)}], 10, style["body_font"], "666666")
-        number = textbox(slide, prs.slide_width - Inches(0.52), prs.slide_height - Inches(0.48), Inches(0.3), Inches(0.22), "Slide number")
-        clear_and_write(number, [{"text": str(spec["slide"])}], 10, style["body_font"], "666666")
-        for shape in number.text_frame.paragraphs: shape.alignment = PP_ALIGN.RIGHT
-        slide.notes_slide.notes_text_frame.text = spec.get("notes", "")
-        spec["layout_part"] = str(slide.slide_layout.part.partname)
-        spec["build_status"] = spec.get("build_status", "PASS")
-    prs.core_properties.title = slides[0]["title"] if slides else "Academic presentation"
-    prs.core_properties.subject = "Template-inherited, evidence-grounded academic presentation"
-    prs.core_properties.comments = "Generated from actual source files; see evidence_map.json and render_report.json."
+                errors.append(f"{spec['slide_id']}: estimated body overflow (width={body.width}, height={body.height}, {measurement}); replan/split instead of dropping or shrinking scientific content")
+        footer = None
+        if spec["page_type"] not in {"title", "qa"}:
+            footer = textbox(slide, Inches(0.55), prs.slide_height - Inches(0.52), prs.slide_width - Inches(1.1), Inches(0.28), "Evidence source")
+            write_paragraphs(footer, [{"text": source_line(spec, evidence, source_name), "no_bullet": True, "size": 10}], {"body_font": "Arial", "text_color": "555555"})
+        number_shape = next((shape for shape in slide.placeholders if shape.placeholder_format.type == PP_PLACEHOLDER.SLIDE_NUMBER), None)
+        if number_shape is None:
+            number_shape = textbox(slide, prs.slide_width - Inches(0.52), prs.slide_height - Inches(0.48), Inches(0.3), Inches(0.22), "Slide number")
+            records.append(record("build", "controlled-layout-addition", "slide-number placeholder absent", spec["slide_id"], after="template-position footer fallback", severity="WARN"))
+        write_paragraphs(number_shape, [{"text": str(index + 1), "no_bullet": True, "size": 10}], {"body_font": "Arial", "text_color": "555555"})
+        used_ids = {title.shape_id, number_shape.shape_id} | ({body.shape_id} if body is not None else set()) | {row["shape_id"] for row in media}
+        for placeholder in slide.placeholders:
+            if placeholder.shape_id not in used_ids and placeholder.placeholder_format.type not in {PP_PLACEHOLDER.FOOTER, PP_PLACEHOLDER.DATE, PP_PLACEHOLDER.SLIDE_NUMBER}:
+                if getattr(placeholder, "has_text_frame", False) and placeholder.text: placeholder.text_frame.clear()
+        notes = notes_text(spec)
+        slide.notes_slide.notes_text_frame.text = notes
+        slide_logs.append({"slide_id": spec["slide_id"], "claim_id": spec["claim_id"], "layout_id": spec["layout"]["layout_id"],
+                           "layout_part": str(slide.slide_layout.part.partname), "shape_map": {"title": title.shape_id, "body": body.shape_id if body is not None else None, "footer": footer.shape_id if footer is not None else None, "caption": caption_shape.shape_id if caption_shape is not None else None, "slide_number": number_shape.shape_id, "pictures": [row["shape_id"] for row in media], "bullet_paragraphs": bullet_aliases},
+                           "expected": {"title": spec["title"], "body_paragraphs": [p["text"] for p in paragraphs], "notes": notes,
+                                        "caption": caption_shape.text if caption_shape is not None else "", "footer": footer.text if footer is not None else "", "slide_number": str(index + 1)},
+                           "media": media, "spec": spec})
+    if args.mode == "replace":
+        for slide_id in original_ids: remove_slide(prs, slide_id)
+    elif len(original_ids) > len(plan["slides"]):
+        for slide_id in original_ids[len(plan["slides"]):]: remove_slide(prs, slide_id)
+    if len(prs.slides) != len(plan["slides"]):
+        errors.append(f"Built {len(prs.slides)} slides; expected {len(plan['slides'])}")
     deck = output / "deck.pptx"
-    prs.save(deck)
-    build_log = {"deck": str(deck), "slides": len(prs.slides), "overflow_repairs": fit_count,
-                 "change_records": records, "slide_specs": slides}
-    write_json(work / "build_log.json", build_log)
-    write_json(output / "build_log.json", build_log)
-    update_manifest(work / "manifest.json", "build", {"deck": str(deck), "gate3": "PENDING"}, records)
-    logger.info("deck=%s slides=%d overflow_repairs=%d changes=%d", deck, len(prs.slides), fit_count, len(records))
-    return 0
+    fd, temporary = tempfile.mkstemp(prefix="deck-", suffix=".pptx", dir=str(output)); os.close(fd)
+    try:
+        prs.save(temporary)
+        with zipfile.ZipFile(temporary) as archive:
+            corrupt = archive.testzip()
+        if corrupt: errors.append(f"Corrupt PPTX member: {corrupt}")
+        before = protected_hashes(source_path); after = protected_hashes(Path(temporary))
+        changed = [name for name in before if after.get(name) != before[name]]
+        added = sorted(set(after) - set(before))
+        if changed: errors.append(f"Protected template parts changed: {changed}")
+        if any(not name.startswith("ppt/theme/theme") for name in added): errors.append(f"Unexpected protected additions: {added}")
+        if not errors:
+            os.replace(temporary, deck)
+    finally:
+        if os.path.exists(temporary): os.unlink(temporary)
+    status = "failed" if errors else "success_with_warnings" if records else "success"
+    build_log = {"case_id": plan["case_id"], "deck": str(deck), "deck_sha256": sha256(deck) if deck.is_file() else None,
+                 "page_plan_sha256": sha256(work / "page_plan.json"), "mainline_sha256": sha256(work / "mainline.json"),
+                 "slides": len(slide_logs), "status": status, "errors": errors, "slide_specs": slide_logs,
+                 "change_records": records, "overflow_repairs": 0, "mode": args.mode}
+    write_json(work / "build_log.json", build_log); write_json(output / "build_log.json", build_log)
+    update_manifest(work / "manifest.json", "build", {"deck_sha256": build_log["deck_sha256"], "build_status": status, "errors": errors}, records)
+    logger.info("build status=%s slides=%d errors=%d", status, len(slide_logs), len(errors))
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

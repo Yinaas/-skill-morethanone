@@ -1,93 +1,100 @@
 # Submission — Academic PPT Template and Evidence Adaptation
 
-Version: 1.0.1 · 2026-12-14
+Version: 2.0.0 · 2026-12-15
 
-Format normalization: single-line YAML `name`/`description`; `GITHUB_URL.txt` points directly to the public `SKILL.md`. Scientific pipeline, thresholds and validation results are unchanged from 1.0.0.
+公开目录：`https://github.com/Yinaas/-skill-morethanone/tree/academic-ppt-evidence-v2/academic-ppt-template-evidence`
+
+相对入口：`SKILL.md`
 
 ## 好任务
 
-科研汇报迁移的难点不是换配色，而是在保留论文事实、图表证据和讲解逻辑的同时，真实继承目标模板的母版、版式与占位符，并让最终 PPTX 与实际导出件一致。常见失败包括默认空白模板冒充套用、整段粘贴、压小字号隐藏溢出、图片拉伸、图号错位以及只修前几页。这些失败会直接进入科研沟通，因此需要一套可以从实际文件运行、逐页检查并独立复现的 Agent Skill。
+本作品解决一个完整的科研沟通任务：**真实论文 PDF + 真实 PPTX/POTX 模板（可选起始 deck）+ 听众/时长/页数约束 → 研究主线明确、文字可编辑、证据可回查、讲稿进入原生备注、可由真实 PDF/PNG 独立复核的学术汇报。**
 
-本作品聚焦一个完整问题：**科研论文 PDF + 真实 PPTX/POTX 模板（可选起始 deck）+ 听众/时长/页数约束 → 可编辑、证据可追溯、可渲染复核的学术汇报。**
+难点不在换配色，而在同时约束五类风险：论文贡献和结果被页面模板淹没；数字只有字符串匹配而缺少变量、组别、单位和统计语义；原图、图注或 panel 被错配；模板看似继承但实际是空白重绘；最终 PPTX、导出件、视觉审查和版本快照不是同一批文件。本作品把这些风险纳入同一条可执行证据链，而不是只生成一份更美观的 PPT。
 
 ## 好作品
 
-### 调用
+### 唯一入口与调用
 
 ```bash
 python3 /skills/weekly-skill/scripts/run_pipeline.py \
-  --input /input --work /app/work --output /app/output
+  --input /input --work /app/work --output /app/output --stop-after plan
+# Agent 审阅 mainline.json/page_plan.json，完成科学语义和过渡复核
+python3 /skills/weekly-skill/scripts/run_pipeline.py \
+  --input /input --work /app/work --output /app/output \
+  --start-from build --stop-after render
+# Agent 逐页打开 PNG，记录当前哈希与观察
+python3 /skills/weekly-skill/scripts/run_pipeline.py \
+  --input /input --work /app/work --output /app/output \
+  --start-from build --visual-review /app/work/visual_input.json
 ```
 
-输入读取实际 `/input/case.json`、`task.md` 和文件；显式 case 路径优先。多 PDF 且未指定 primary paper、无效页数或缺模板会明确失败，不擅自选择或改写约束。运行环境缺工具时保留 honest partial。依赖与系统工具见 `requirements.txt`、`SKILL.md` 和 `LIMITATIONS.md`。
+统一流水线为 `ingest → plan → build → audit → render → visual → deliver`。`manifest.json` 保存输入哈希、阶段状态和变更记录；续跑拒绝混合新旧输入。`result.json.status` 仅允许 `success/partial/failed`，旧成功文件、自报状态或 output_contract 中的状态字段不能绕过门控。
 
-输出包括：
+### 统一数据结构
 
-- `deck.pptx`：真实 layout 实例化、可编辑文字、图表、页脚页码与 notes；
-- `deck.pdf`、`previews/page-XX.png`：实际 LibreOffice/Poppler 导出；
-- `evidence_map.json/.md`：页 ↔ 论文页码/章节/逐字引文/图表双向映射；
-- `inheritance_report.json`、`reconciliation_report.json`、`consistency_report.json`、`render_report.json`；
-- `result.json`：原 output_contract 映射、case_id、status、sources、uncertainty、change_records、metrics、字体/版本；
-- `REPORT.md`、`page_cards.json`、`manifest.json`、`artifact_hashes.json`、`run.log`。
+- `mainline.json`：研究类型、贡献、背景、问题、设计、关键/阴性结果、局限和结论；区分 `reported/inferred/unsupported`。
+- `page_plan.json`：固定页数、页面类型、单一主张、真实 layout ID、证据 ID、图 ID、六段式 notes、时间和相邻页逻辑。
+- `evidence_map.json`：slide→evidence 与 source→slides 双向回查，保留物理页、印刷页、章节、段落和逐字摘录。
+- 五组可执行 Schema：mainline、page_plan、evidence_map、manifest、result。ID 体系统一为 S/P/F/T/C/E/SL。
 
-### 五阶段门禁
+### 六项工程能力
 
-S1 解析真实论文/模板并建立 manifest；S2 形成有逐字锚点的页级故事与讲解时间；S3 继承真实 layout、容量排版、保真插图；S4 全册一致性、数字/图号对账和真实渲染闭环；S5 汇总证据、逐页卡片、指标、版本和哈希。`manifest.json` 是唯一状态源，支持 `--stop-after story` 与 `--start-from build|verify|deliver`。
+| 能力 | 实现与可核验产物 |
+|---|---|
+| 真实模板继承 | `inspect_template.py` 枚举全部 master/layout/theme；`build_deck.py` 实例化真实 layout；`verify_inheritance.py` 校验逐页关系链。支持真实 POTX 转换、双 master 枚举和受控 edit 模式 |
+| 研究主线与页面规划 | `story.py` 生成有锚点草稿，`narrative_audit.py` 检查关键/阴性结果、局限、重复主张、因果强度、密度和过渡；Agent 负责科学判断 |
+| 来源图与防替换 | `figures.py` 进行 caption 锚定裁剪、空白收紧、panel 限制和 Agent 确认；构建与证据审计重放 PDF→caption→crop→trim，伪造 figure_map/hash 不能授权任意 PNG |
+| 最终对象数字审计 | `numeric_audit.py` 读取最终 PPTX 的标题、逐段正文、表格、chart cached `<v>`、图注和 notes；要求 occurrence-specific 变量、组别、单位、统计量、效应、调整状态和结局层级 |
+| 原生 notes 与真实局部编辑 | `script_timing.py` 检查六段备注、八类 QA 和中英文时间估算；`editable_audit.py` 在独立 pristine copies 上实际修改 title/body/caption/notes/picture，并证明非目标 slide/notes 未变 |
+| 真实渲染、视觉与恢复 | LibreOffice→`rendered.pdf`、Poppler→逐页 PNG；`visual_review.py` 绑定当前预览哈希；`versioning.py` 支持 create/list/diff/verify/restore，恢复只允许独立空目录 |
 
-### 五项创新及核验位置
+### 交付物
 
-| 能力 | 实现脚本 | 评审可直接核验的产物字段 |
-|---|---|---|
-| 继承证明链 | `inspect_template.py`、`verify_inheritance.py` | `inheritance_report.json` 每页 slide/layout/master/theme XML 路径与 SHA-256、占位符 idx；`metrics.inheritance_coverage` |
-| 页级证据与数字对账 | `story.py`、`evidence.py`、`reconcile.py` | `evidence_map.json` 逐字引文和反向索引；`reconciliation_report.json` 每个标题/主张/要点自己的引文对账；`metrics.evidence_coverage`、`numeric_consistency_rate` |
-| 容量感知排版 | `fit_text.py`、`build_deck.py`、`check_consistency.py` | `build_log.json` 精简/降档记录；一致性报告文本容量检查；`metrics.overflow_repairs`；正文不低于 14 pt |
-| 图表保真 | `figures.py`、PPTX aspect lock | `figure_map.json` 题注页、裁切区域来源、DPI、尺寸、纵横比、哈希和可读性代理；`metrics.figure_number_consistency_rate`、`figure_embedding_rate` |
-| 渲染差异闭环 | `render_export.py`、`repair_deck.py` | `render_report.json` 页数、空白页、图片区域、边缘墨迹、字体、迭代与修复；修复后重跑继承/一致性/对账，报告含同一 deck 哈希；`metrics.render_pass_rate` |
-
-与“原文粘贴进默认模板”的边界是实质性的：没有输入模板继承哈希就不能取得继承 PASS；合成 fallback 句不得伪装成原文引文；跨页句子定位实际页；数字只能在各自证据引文内匹配，页内其他位置的同值不接受；证据不完整时最终状态不能为 complete。
+运行时交付包括 `deck.pptx`、`rendered.pdf`、`previews/page-XX.png`、原生 Speaker Notes、`evidence_map.json`、`evidence_audit.json`、`numeric_audit.json`、`slide_time_budget.json`、`inheritance_report.json`、`consistency_report.json`、`editable_object_audit.json`、`render_report.json`、`visual_review.json`、`page_cards.json`、`REPORT.md`、运行时 `CHANGELOG.md`、`manifest.json`、`result.json`、`artifact_hashes.json` 和 `version.json`。缺失材料、工具或视觉复核时保留具体 uncertainty，不伪造成功。
 
 ## 好效果
 
-本地端到端自测使用公开论文 Vaswani 等 *Attention Is All You Need*（arXiv:1706.03762v7）和示例脚本运行时生成的真实 PPTX 模板。正式案例、论文、模板和测试产物均未放入 Skill 包。
+### 自动化测试
 
-最终 10 页自测结果：
+最终测试命令：
+
+```bash
+python3 -B tests/run_tests.py \
+  --root /tmp/academic-ppt-tests-final \
+  --complete-run /tmp/academic-ppt-v2/public-run
+```
+
+实测 **39/39 通过，0 失败**。覆盖数字词法、长 token、多 master、真实 POTX、编辑模式、缺材料、失效续跑、panel 负例、任意 PNG、最终 PPTX 数字篡改、媒体替换、chart cache 数字、stale plan/render、缺字体、重复运行和快照恢复/篡改检测。两次重复运行的 mainline/page-plan/source-figure 哈希及九页 PNG 像素一致；PPTX/PDF 的元数据二进制差异单列，不混称内容不一致。
+
+合成集成流程没有 Agent 视觉输入，因此最终必须为 `partial`；所有非视觉门控通过。该结果证明失败关闭，而不是把合成 fixture 伪装成完成作品。
+
+### 公开论文端到端复核
+
+公开示例为 Vaswani 等 *Attention Is All You Need*，15 页，输入 SHA-256 `bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697`。最终 8 页运行 `status=success`：
 
 | 指标 | 实测值 |
 |---|---:|
-| 继承覆盖 | 10/10，100% |
-| 科学页证据覆盖 | 8/8，100%（目录与 Q&A 为结构页） |
-| 数字一致 | 32/32，100% |
-| 图号/交叉引用一致 | 15/15，100% |
-| 图片嵌入 | 4/4，100% |
-| PPTX/PDF/PNG | 10/10/10 页，渲染通过 100% |
-| 溢出修复 | 2 次字号降档；正文 floor 未突破 |
-| 变更记录 | 6 条（4 次图表提取 + 2 次字号降档），续跑不增长 |
-| 独立重校验 | 继承 PASS；数字和图号 PASS |
+| PPTX / PDF / PNG 页数 | 8 / 8 / 8 |
+| 科学主张证据覆盖 | 1.0 |
+| 数值语义检查 | 5/5，0 mismatch |
+| 真实继承 | 8/8，coverage 1.0 |
+| 全册一致性 / 渲染 | 8/8 PASS / PASS |
+| 当前哈希视觉复核 | 8/8 PASS |
+| QA 主题 | 8 类 |
+| 时间分配 / 估算 | 600 s / 194 s，保留 timing warnings |
+| 最终不可变版本 | `2026-12-15T131900.727582+0000-50135774` |
 
-已人工查看全部 10 张预览。自测过程中修复了首页标题误识别、章节/题注边界、通栏图误裁、旧段落未参与容量测量、重复变更记录以及报告哈希一致性等问题。缺模板负例以 exit 2 返回 `status=failed`，并给出明确缺失原因。详见 `VALIDATION.md`。
+全部八张最终 PNG 已实际打开检查。早期版本中的重复截断 bullet、正文溢出、Figure 1 过小、placeholder 高度归零和视觉页码哈希错位均被拒绝并修复，未计入成功结果。详见 `VALIDATION.md`。
 
-这些数字是**公开示例上的实现自测，不是官方 3 案例成绩，也不是相对基础 Agent 的虚构增益**。平台正式对照和评分由组织方生成，本提交不预填基准分数。
+上述数字是**公开论文与合成 fixture 的实现验证**，不是组织方固定案例成绩，也不是相对基础 Agent 的对照增益。未运行正式固定案例，未声称官方分数或 PowerPoint 桌面兼容性。
 
-## 异常、复用与维护
+## 维护与比赛格式
 
-六类异常均有路径：版式替代、缺失占位符、容量降级、字体探测与回退记录、图表占位与 WARN、导出失败保留 PPTX/partial。任意阶段失败保存 manifest、日志、来源和不确定性。脚本均可独立执行，阈值集中在 `rules/defaults.json`。
+唯一 Skill 入口为 `academic-ppt-template-evidence/SKILL.md`；另外两套重复目录和三个遗留脚本已在吸收与回归后移除，历史版本可从 Git 恢复。包内仅 UTF-8 文本，无运行时二进制、论文、凭证、缓存或符号链接。
 
-文件树：
-
-```text
-SKILL.md
-SUBMISSION.md
-VALIDATION.md
-LIMITATIONS.md
-GITHUB_URL.txt
-requirements.txt
-rules/defaults.json
-examples/case.example.json
-examples/run.md
-examples/run_selftest.py
-scripts/{common,ingest,inspect_template,story,fit_text,figures,build_deck}.py
-scripts/{verify_inheritance,reconcile,check_consistency,render_export,repair_deck}.py
-scripts/{evidence,report,run_pipeline,check_submission}.py
+```bash
+python3 scripts/check_submission.py academic-ppt-template-evidence
 ```
 
-运行限制和验证边界见 `LIMITATIONS.md`。维护时必须重跑公开论文示例、缺模板负例、独立检查器和打包检查；不得以放宽阈值制造 PASS。
+维护时须重跑完整测试、公开论文 reviewed workflow、最终快照 verify 和打包检查；不得通过放宽阈值制造 PASS。模块 I/O 见 `ARCHITECTURE.md`，原三目录逐项缺陷及解决结果见 `UPGRADE_AUDIT.md`，剩余边界见 `LIMITATIONS.md`。

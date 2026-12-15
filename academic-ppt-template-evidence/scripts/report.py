@@ -1,160 +1,130 @@
 #!/usr/bin/env python3
-"""S5: compile page cards, source/version hashes, honest limitations and result.json."""
+"""Aggregate current plan/deck/render/version evidence into a fail-closed final result."""
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import platform
 import shutil
 import sys
+from pathlib import Path
 
 import pptx
+import jsonschema
 
-from common import file_record, read_json, setup_logging, sha256, update_manifest, write_json
+from common import file_record, public_result, read_json, setup_logging, sha256, skill_root, update_manifest, write_json
+
+REPORTS = {"narrative": "narrative_audit.json", "evidence": "evidence_audit.json", "numeric": "numeric_audit.json",
+           "timing": "slide_time_budget.json", "editable": "editable_object_audit.json", "inheritance": "inheritance_report.json",
+           "consistency": "consistency_report.json", "render": "render_report.json", "visual": "visual_review.json"}
+PASSING = {"passed", "passed_with_warnings", "PASS"}
+
+
+def schema_errors(name: str, value) -> list[str]:
+    schema = read_json(skill_root() / "schemas" / f"{name}.schema.json")
+    return [f"{name} schema: {list(issue.path)}: {issue.message}" for issue in jsonschema.Draft202012Validator(schema).iter_errors(value)]
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--work", default="/app/work")
-    ap.add_argument("--output", default="/app/output")
-    args = ap.parse_args()
-    work, output = Path(args.work), Path(args.output)
-    logger = setup_logging(work, "S5-report")
-    manifest = read_json(work / "manifest.json")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--work", default="/app/work"); parser.add_argument("--output", default="/app/output")
+    args = parser.parse_args()
+    work, output = Path(args.work), Path(args.output); logger = setup_logging(work, "report")
+    manifest, plan, mainline = read_json(work / "manifest.json"), read_json(work / "page_plan.json"), read_json(work / "mainline.json")
     build = read_json(work / "build_log.json")
-    evidence = read_json(output / "evidence_map.json")
-    inheritance = read_json(output / "inheritance_report.json")
-    reconciliation = read_json(output / "reconciliation_report.json")
-    consistency = read_json(output / "consistency_report.json")
-    render = read_json(output / "render_report.json")
-    figures = read_json(work / "figure_map.json", {"figures": []})["figures"]
-    if (work / "run.log").exists(): shutil.copyfile(work / "run.log", output / "run.log")
-    uncertainty = list(manifest.get("uncertainty", []))
-    for row in reconciliation["unmatched"]:
-        for item in row["items"]:
-            uncertainty.append(f"Slide {row['slide']}: numeric token {item['raw']} not found on mapped source page(s) {item['source_pages']}; marked WARN, not rewritten.")
-    if reconciliation["figure_reference_accuracy"] < 1:
-        uncertainty.append("One or more figure/table references do not resolve 1:1 to the figure map; see reconciliation_report.json.")
-    if reconciliation["figure_embedding_rate"] < 1:
-        uncertainty.append("One or more requested figures/tables has no corresponding embedded picture; see reconciliation_report.json.")
-    if evidence["evidence_coverage"] < 1:
-        for slide in evidence["slides"]:
-            if slide["evidence_status"] != "PASS":
-                uncertainty.append(f"Slide {slide['slide']}: evidence validation failed: {slide['validation']}.")
-    for change in build.get("change_records", []):
-        if change.get("severity") == "WARN":
-            uncertainty.append(f"{change.get('target')}: {change.get('action')} — {change.get('reason')}.")
-    for fig in figures:
-        for warning in fig.get("warnings", []): uncertainty.append(f"{fig['label']}: {warning}.")
-    for font in render["fonts"]["fallbacks"]:
-        uncertainty.append(f"Font {font['requested']} unavailable or unmatched in export; fallback={font['fallback']}; verify metrics on target viewer.")
-    for page in render["pages"]:
-        if page["status"] == "FAIL": uncertainty.append(f"Rendered page {page['page']} has unresolved FAIL checks.")
-        elif page["status"] == "WARN": uncertainty.append(f"Rendered page {page['page']} has residual WARN checks: {page['issues']}.")
-    changes = build.get("change_records", []) + render.get("repair_records", [])
-    deck_hash = sha256(output / "deck.pptx")
-    hash_mismatch = any(report.get("deck_sha256") != deck_hash for report in (inheritance, reconciliation, consistency, render))
-    if hash_mismatch: uncertainty.append("Verification reports do not all match the delivered deck hash; status is partial.")
-    failed = (inheritance["status"] == "FAIL" or consistency["status"] == "FAIL" or render["status"] == "FAIL" or
-              evidence["evidence_coverage"] < 1 or hash_mismatch)
-    status = "partial" if failed else "complete"
-    metrics = {
-        "inheritance_coverage": inheritance["inheritance_coverage"],
-        "evidence_coverage": evidence["evidence_coverage"],
-        "numeric_consistency_rate": reconciliation["numeric_consistency_rate"],
-        "figure_number_consistency_rate": reconciliation["figure_reference_accuracy"],
-        "figure_embedding_rate": reconciliation["figure_embedding_rate"],
-        "overflow_repairs": build["overflow_repairs"],
-        "render_pass_rate": render["render_pass_rate"],
-        "render_iterations": len(render["iterations"]),
-        "scripted_step_ratio": 1.0,
-        "slide_count": len(build["slide_specs"]),
-        "numeric_checks": reconciliation["numeric_total"],
-        "numeric_mismatches": reconciliation["numeric_total"] - reconciliation["numeric_matched"],
-        "change_record_count": len(changes)
-    }
+    for name in ["mainline.json", "page_plan.json"]: shutil.copyfile(work / name, output / name)
+    reports = {name: read_json(output / filename, {}) for name, filename in REPORTS.items()}
+    deck = output / "deck.pptx"; deck_hash = sha256(deck) if deck.is_file() else None
+    plan_hash, mainline_hash = sha256(work / "page_plan.json"), sha256(work / "mainline.json")
+    errors = []
+    errors += schema_errors("mainline", mainline) + schema_errors("page_plan", plan) + schema_errors("manifest", manifest)
+    for name, report in reports.items():
+        state = report.get("status", "missing")
+        if state not in PASSING or (name in {"render", "visual"} and state not in {"PASS", "passed"}): errors.append(f"{name} gate is {state}")
+        if name not in {"narrative", "timing"} and report.get("deck_sha256") != deck_hash: errors.append(f"{name} report is stale for current deck")
+    for name in ["narrative", "timing", "evidence", "numeric", "editable"]:
+        if reports[name].get("page_plan_sha256") != plan_hash: errors.append(f"{name} report is stale for current page_plan")
+    for name in ["narrative", "evidence"]:
+        if reports[name].get("mainline_sha256") != mainline_hash: errors.append(f"{name} report is stale for current mainline")
+    if build.get("deck_sha256") != deck_hash or build.get("page_plan_sha256") != plan_hash or build.get("mainline_sha256") != mainline_hash:
+        errors.append("Build log is stale for current deck/page_plan/mainline")
+    if build.get("status") not in {"success", "success_with_warnings"}: errors.append("Build did not pass")
+    if [row.get("spec") for row in build.get("slide_specs", [])] != plan.get("slides", []): errors.append("Build slide specs differ from current page plan")
+    for relative in ["deck.pptx", "rendered.pdf", "evidence_map.json", "template_report.json"]:
+        if not (output / relative).is_file(): errors.append(f"Missing required artifact: {relative}")
+    evidence_map = read_json(output / "evidence_map.json", {})
+    if evidence_map.get("deck_sha256") != deck_hash or evidence_map.get("page_plan_sha256") != plan_hash: errors.append("Evidence map is stale")
+    if reports["evidence"].get("evidence_map_sha256") != (sha256(output / "evidence_map.json") if (output / "evidence_map.json").is_file() else None):
+        errors.append("Evidence map bytes differ from the independent evidence audit")
+    errors += schema_errors("evidence_map", evidence_map)
+    previews = sorted((output / "previews").glob("page-*.png"))
+    render_previews = reports["render"].get("previews", [])
+    visual_by_id = {row.get("slide_id"): row for row in reports["visual"].get("slides", [])}
+    if len(previews) != len(plan.get("slides", [])) or not previews: errors.append("Preview count does not equal page-plan slide count")
+    for index, preview in enumerate(previews):
+        digest = sha256(preview)
+        if index >= len(render_previews) or render_previews[index].get("sha256") != digest: errors.append(f"Preview differs from render report: {preview.name}")
+        slide_id = plan["slides"][index]["slide_id"] if index < len(plan["slides"]) else None
+        if visual_by_id.get(slide_id, {}).get("preview_sha256") != digest: errors.append(f"Preview differs from visual review: {preview.name}")
+    if reports["visual"].get("pdf_sha256") != (sha256(output / "rendered.pdf") if (output / "rendered.pdf").is_file() else None): errors.append("Visual review is stale for current PDF")
+
+    metrics = {"slide_count": len(plan["slides"]), "evidence_coverage": reports["evidence"].get("evidence_coverage", 0),
+               "numeric_consistency_rate": reports["numeric"].get("numeric_consistency_rate", 0), "numeric_checks": reports["numeric"].get("numeric_total", 0),
+               "numeric_mismatches": reports["numeric"].get("numeric_total", 0) - reports["numeric"].get("numeric_matched", 0),
+               "inheritance_coverage": reports["inheritance"].get("inheritance_coverage", 0), "render_pass_rate": reports["render"].get("render_pass_rate", 0),
+               "speaker_allocated_seconds": reports["timing"].get("allocated_seconds", 0), "speaker_estimated_seconds": reports["timing"].get("estimated_seconds", 0),
+               "qa_topic_count": len(reports["timing"].get("qa_topics_covered", [])), "change_record_count": len(manifest.get("change_records", []))}
     contract = manifest.get("case", {}).get("output_contract", {})
+    status = "success" if not errors else "partial" if deck.is_file() else "failed"
+    uncertainty = list(dict.fromkeys(plan.get("uncertainty", []) + mainline.get("uncertainty", [])))
+    for name, report in reports.items():
+        uncertainty += [f"{name}: {issue}" for issue in report.get("errors", []) + report.get("warnings", [])]
+    uncertainty += [f"build: {change}" for change in build.get("change_records", []) if change.get("severity") == "WARN"]
+    uncertainty += [f"font substitution: {font}" for font in reports["render"].get("fonts", {}).get("fallbacks", [])]
+    uncertainty += errors
     result = dict(contract) if isinstance(contract, dict) else {}
-    result.update({"case_id": manifest["constraints"]["case_id"], "status": status,
-                   "quality_status": "FAIL" if failed else ("WARN" if uncertainty else "PASS"),
-                   "artifacts": {"pptx": "deck.pptx", "pdf": "deck.pdf", "previews": "previews/",
-                                 "evidence_map": "evidence_map.json", "evidence_map_text": "evidence_map.md",
-                                 "report": "REPORT.md", "render_report": "render_report.json",
-                                 "inheritance_report": "inheritance_report.json",
-                                 "reconciliation_report": "reconciliation_report.json",
-                                 "consistency_report": "consistency_report.json", "run_log": "run.log"},
-                   "sources": manifest.get("sources", []), "uncertainty": uncertainty,
-                   "change_records": changes, "metrics": metrics,
-                   "constraints": manifest["constraints"],
-                   "runtime": {"python": sys.version.split()[0], "python-pptx": pptx.__version__,
-                               "platform": platform.platform()},
-                   "fonts": render["fonts"],
+    result.update(public_result(output, manifest["constraints"]["case_id"], status))
+    result.update({"sources": manifest.get("sources", []), "uncertainty": uncertainty, "change_records": manifest.get("change_records", []),
+                   "output_contract": contract, "metrics": metrics, "constraints": manifest["constraints"],
+                   "validation": {name: report.get("status", "missing") for name, report in reports.items()},
+                   "test_scope": {"current_case": "executed", "organizer_fixed_cases": "not_run", "baseline_agent_comparison": "not_run"},
+                   "runtime": {"python": sys.version.split()[0], "python-pptx": pptx.__version__, "platform": platform.platform(), "renderer": reports["render"].get("renderer", {})},
                    "reproduction": {"manifest": "manifest.json", "artifact_hashes": "artifact_hashes.json",
-                                    "command": "python scripts/run_pipeline.py --input /input --work /app/work --output /app/output"}})
+                                    "command": "python scripts/run_pipeline.py --input /input --work /app/work --output /app/output --visual-review /app/work/visual_input.json"},
+                   "page_cards": "page_cards.json"})
+    common_fields = {"deck": "deck.pptx", "pptx": "deck.pptx", "presentation": "deck.pptx", "pdf": "rendered.pdf", "evidence_map": "evidence_map.json",
+                     "render_report": "render_report.json", "previews": "previews/", "report": "REPORT.md", "metrics": metrics}
     if isinstance(contract, dict):
-        common_fields = {"deck": "deck.pptx", "pptx": "deck.pptx", "presentation": "deck.pptx",
-                         "pdf": "deck.pdf", "evidence_map": "evidence_map.json",
-                         "render_report": "render_report.json", "previews": "previews/",
-                         "report": "REPORT.md", "metrics": metrics}
         for key, value in common_fields.items():
             if key in contract: result[key] = value
-    elif contract:
-        result["output_contract"] = contract
-    # Page cards use current post-repair reports; FIXED is reserved for a logged repair with no remaining FAIL.
-    render_by_page = {p["page"]: p for p in render["pages"]}
-    consistency_by_page = {p["slide"]: p for p in consistency["slides"]}
-    recon_by_page = {p["slide"]: p for p in reconciliation["slides"]}
-    repaired_pages = {int(r["target"].split()[1].split(":")[0]) for r in render.get("repair_records", [])
-                      if r.get("target", "").startswith("slide ") and r["target"].split()[1].split(":")[0].isdigit()}
-    cards = []
-    lines = ["# Academic presentation verification report", "",
-             f"Case: `{result['case_id']}`  ", f"Status: **{status} / {result['quality_status']}**  ",
-             f"Slides: {metrics['slide_count']}  ", f"Audience: {manifest['constraints']['audience']}  ",
-             "", "## Metric card", "",
-             f"- Inheritance coverage: {metrics['inheritance_coverage']:.1%}",
-             f"- Evidence coverage: {metrics['evidence_coverage']:.1%}",
-             f"- Numeric consistency: {metrics['numeric_consistency_rate']:.1%} ({reconciliation['numeric_matched']}/{reconciliation['numeric_total']})",
-             f"- Figure-number consistency: {metrics['figure_number_consistency_rate']:.1%}",
-             f"- Overflow repairs: {metrics['overflow_repairs']}",
-             f"- Render pass rate: {metrics['render_pass_rate']:.1%}; iterations: {metrics['render_iterations']}",
-             "", "## Page cards", ""]
-    for spec in build["slide_specs"]:
-        number = spec["slide"]
-        current_fail = (render_by_page.get(number, {}).get("status") == "FAIL" or
-                        consistency_by_page.get(number, {}).get("status") == "FAIL" or
-                        inheritance["proofs"][number - 1]["status"] == "FAIL")
-        current_warn = (render_by_page.get(number, {}).get("status") == "WARN" or
-                        recon_by_page.get(number, {}).get("status") == "WARN" or
-                        evidence["slides"][number - 1]["evidence_status"] == "WARN")
-        page_status = "FAIL" if current_fail else "FIXED" if number in repaired_pages else "WARN" if current_warn else "PASS"
-        ev = evidence["slides"][number - 1]
-        anchors = "; ".join(f"{a.get('source')} p.{a['page']} / {a.get('section')}" for a in ev["anchors"]) or "structural slide"
-        cards.append({"slide": number, "layout": spec["layout_name"], "claim": spec["claim"],
-                      "evidence_anchors": ev["anchors"], "status": page_status})
-        lines += [f"### {number:02d} · {spec['title']} · {page_status}", "",
-                  f"- Layout: `{spec['layout_name']}` (`{spec.get('layout_part')}`)",
-                  f"- Claim: {spec['claim']}",
-                  f"- Evidence: {anchors}",
-                  f"- Figures: {', '.join(f['label'] for f in ev['figures']) or '—'}",
-                  f"- Preview: `previews/page-{number:02d}.png`; speaker time: {spec.get('time_seconds')} s", ""]
-    lines += ["## Uncertainty and limitations", ""]
-    lines += [f"- {item}" for item in uncertainty] or ["- No unresolved WARN/FAIL item was detected by the implemented checks."]
-    lines += ["", "## Verification boundary", "",
-              "Numeric reconciliation compares normalized tokens; figure extraction uses caption geometry and a legibility proxy. These checks do not replace scientific peer review or visual semantic validation.", ""]
+    result_errors = schema_errors("result", result)
+    if result_errors:
+        errors += result_errors; result["uncertainty"] += result_errors
+        result["status"] = "partial" if deck.is_file() else "failed"
+    update_manifest(work / "manifest.json", "deliver", {"deliver_status": result["status"], "errors": errors})
+    manifest = read_json(work / "manifest.json")
+    final_manifest_errors = schema_errors("manifest", manifest)
+    if final_manifest_errors:
+        result["status"] = "partial" if deck.is_file() else "failed"; result["uncertainty"] += final_manifest_errors
+        update_manifest(work / "manifest.json", "deliver", {"deliver_status": result["status"], "errors": errors + final_manifest_errors})
+        manifest = read_json(work / "manifest.json")
+    shutil.copyfile(work / "manifest.json", output / "manifest.json")
+    lines = ["# Academic presentation delivery report", "", f"Case: `{result['case_id']}`", "", f"Status: **{result['status']}**", "",
+             "## Gates", "", "| Gate | Status |", "|---|---|"] + [f"| {name} | {report.get('status', 'missing')} |" for name, report in reports.items()]
+    lines += ["", "## Page cards", "", "| Slide | Type | Claim | Evidence | Time |", "|---|---|---|---|---:|"]
+    for slide in plan["slides"]:
+        refs = ", ".join(slide.get("claim_evidence_ids", [])) or "structural"; claim = slide.get("claim", "").replace("|", "\\|")
+        lines.append(f"| {slide['slide_id']} | {slide['page_type']} | {claim} | {refs} | {slide['time_seconds']} s |")
+    lines += ["", "## Uncertainty", ""] + [f"- {item}" for item in result["uncertainty"]]
+    lines += ["", "## Scope", "", "Numeric consistency requires final-object lexical and semantic checks. Visual review applies only to the hash-bound LibreOffice PDF/PNG rendering. Microsoft PowerPoint compatibility was not tested.", ""]
     (output / "REPORT.md").write_text("\n".join(lines), encoding="utf-8")
-    write_json(output / "page_cards.json", {"pages": cards})
-    result["page_cards"] = "page_cards.json"
-    # Manifest is copied for independent replay; artifact hashes exclude result.json to avoid self-reference.
-    write_json(output / "manifest.json", manifest)
-    artifacts = []
-    for path in sorted(output.rglob("*")):
-        if path.is_file() and path.name not in ("result.json", "artifact_hashes.json"):
-            artifacts.append(file_record(path, output))
-    write_json(output / "artifact_hashes.json", {"algorithm": "sha256", "files": artifacts})
+    write_json(output / "page_cards.json", {"pages": [{"slide_id": slide["slide_id"], "claim": slide["claim"], "evidence_ids": slide["claim_evidence_ids"]} for slide in plan["slides"]]})
+    changelog = ["# Run changelog", ""] + [f"- `{row['stage']}` {row['finished_at']}: {row['status']}; {row.get('failure_reason') or 'no stage failure'}" for row in manifest.get("stages", [])]
+    (output / "CHANGELOG.md").write_text("\n".join(changelog) + "\n", encoding="utf-8")
     write_json(output / "result.json", result)
-    update_manifest(work / "manifest.json", "deliver", {"result": str(output / "result.json"), "status": status})
-    logger.info("delivered status=%s metrics=%s", status, metrics)
-    return 0 if not failed else 10
+    artifacts = [file_record(path, output) for path in sorted(output.rglob("*")) if path.is_file() and path.name != "artifact_hashes.json" and "versions" not in path.parts]
+    write_json(output / "artifact_hashes.json", {"algorithm": "sha256", "files": artifacts})
+    logger.info("delivered status=%s errors=%d", result["status"], len(errors) + len(final_manifest_errors))
+    return 0
 
 
 if __name__ == "__main__":

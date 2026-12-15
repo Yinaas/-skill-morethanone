@@ -1,23 +1,49 @@
-# Minimal local self-test — EXAMPLE ONLY
+# Public-paper interface example — not an organizer case
 
-This is an interface test, not an organizer case, whiteboard, baseline, or precomputed answer. Use any lawfully obtained public research PDF and generate the PPTX template at runtime.
+Use a lawfully obtained research PDF. The script generates a real PPTX template at runtime; neither source files nor prepared slide answers are bundled.
+
+## Phase 1: create and review the research plan
 
 ```bash
 python3 -m pip install -r /skills/weekly-skill/requirements.txt
 python3 /skills/weekly-skill/examples/run_selftest.py \
-  --paper /path/to/public-paper.pdf --root /tmp/academic-ppt-selftest --slides 10
+  --paper /path/to/public-paper.pdf --root /tmp/academic-ppt-selftest --slides 8 --phase draft
 ```
 
-The script creates `/tmp/academic-ppt-selftest/input/{case.json,task.md,paper.pdf,template.pptx}`, then invokes the same pipeline used in formal runs. The template contains one clearly labeled demonstration slide; S1/S3 must retain its masters/layouts/themes but remove that demonstration content.
+The draft phase creates real inputs and invokes `ingest → plan`. Exit 10 is expected while draft transitions or other review gates remain unresolved. Inspect the source PDF and `work/paper.json`, then review:
 
-## Expected stage evidence and pass criteria
+- `work/mainline.json`: contribution, question, design, all key and negative results, limitations and conclusion;
+- `work/page_plan.json`: one claim per slide, source IDs, physical/printed pages, figure IDs, concise titles, transitions and six-part notes;
+- every scientific number's variable, group, statistic, unit, effect, adjustment, outcome level and evidence ID;
+- all eight QA topics and their `reported/inferred/unsupported` answers;
+- figure/caption/panel confirmation. Set `agent_verified` only after actual source inspection.
 
-| Stage | Expected artifacts | Pass criterion |
-|---|---|---|
-| S1 | `work/manifest.json`, `paper.json`, `template.json`, rendered paper pages | Actual 15-page PDF is parsed as supplied (page count varies by chosen paper); `gate1=PASS`; layout/master/theme entries are nonempty |
-| S2 | `work/outline.json` | Exactly 10 slides; each numeric bullet has a source-page anchor; no demonstration-slide claim enters the outline |
-| S3 | `output/deck.pptx`, `build_log.json`, `figure_map.json` | Real layout instances; notes present; no stretched picture; changes have reasons |
-| S4 | `inheritance_report.json`, `reconciliation_report.json`, `consistency_report.json`, `deck.pdf`, `previews/page-01.png` … `page-10.png`, `render_report.json` | Inheritance 10/10; no off-slide shape or font-floor violation; PDF/PPTX/PNG counts agree; no blank/missing image remains unresolved |
-| S5 | `result.json`, `evidence_map.json`, `evidence_map.md`, `REPORT.md`, `page_cards.json`, `artifact_hashes.json`, `run.log` | Original example contract fields plus metrics are populated; all artifacts except self-hashes have SHA-256 records; WARN/FAIL limits are explicit |
+Run:
 
-The self-test exits zero only when the pipeline exits zero, all required files exist, and exactly 10 previews are present. For the missing-template failure case, temporarily use an input directory without a PPTX/POTX: S1 must exit nonzero, produce `result.json` with `status=failed`, and name the missing template. Do not treat that deliberate failure as a successful deck run.
+```bash
+python3 /skills/weekly-skill/scripts/narrative_audit.py \
+  --work /tmp/academic-ppt-selftest/work --output /tmp/academic-ppt-selftest/output
+python3 /skills/weekly-skill/scripts/run_pipeline.py \
+  --input /tmp/academic-ppt-selftest/input --work /tmp/academic-ppt-selftest/work \
+  --output /tmp/academic-ppt-selftest/output --start-from build --stop-after render
+```
+
+Open every `output/previews/page-XX.png`. Record slide-specific observations, all six checks and each current PNG SHA-256 in `work/visual_input.json`, following `schemas`-conformant `visual_review.py --help` input conventions.
+
+## Phase 2: final audited delivery
+
+```bash
+python3 /skills/weekly-skill/examples/run_selftest.py \
+  --paper /path/to/public-paper.pdf --root /tmp/academic-ppt-selftest --slides 8 \
+  --phase final --visual-review /tmp/academic-ppt-selftest/work/visual_input.json
+```
+
+Success requires `deck.pptx`, `rendered.pdf`, the exact PNG count, `evidence_map.json`, final-object numeric/editability audits, inheritance and consistency reports, `result.json.status=success`, artifact hashes and a verified immutable snapshot. Missing visual review yields an honest `partial`, not a passing deck.
+
+For automated synthetic/unit/adversarial/repeatability tests, use an empty directory:
+
+```bash
+python3 /skills/weekly-skill/tests/run_tests.py --root /tmp/academic-ppt-tests
+```
+
+These tests use explicitly synthetic fixtures and deliberately finish the deck integration as `partial` because no Agent visual review is fabricated. They do not run organizer cases or establish a baseline-Agent comparison.

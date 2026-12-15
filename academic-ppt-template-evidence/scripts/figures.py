@@ -1,153 +1,155 @@
 #!/usr/bin/env python3
-"""Extract caption-anchored figure regions without stretching; raster fallback >=200 dpi."""
+"""Extract only source-bound caption crops; unsafe redraw/vector routes are disabled by default."""
 from __future__ import annotations
 
 import argparse
+import hashlib
+import io
 from pathlib import Path
-import re
-import shutil
-import subprocess
-import xml.etree.ElementTree as ET
 
+import fitz
 from PIL import Image
 
-from common import file_record, load_rules, read_json, record, run_cmd, setup_logging, update_manifest, write_json
+from common import file_record, load_rules, read_json, record, setup_logging, sha256, update_manifest, write_json
 
 
-def bbox_lines(pdf: Path, work: Path, logger) -> dict[int, dict]:
-    xml_path = work / "paper-bbox.html"
-    run_cmd(["pdftotext", "-bbox-layout", str(pdf), str(xml_path)], logger, timeout=180)
-    root = ET.parse(xml_path).getroot()
-    pages = {}
-    for index, node in enumerate(root.iter(), 1):
-        if node.tag.split("}")[-1] != "page": continue
-        page = {"width": float(node.get("width")), "height": float(node.get("height")), "lines": []}
-        for line in node.iter():
-            if line.tag.split("}")[-1] != "line": continue
-            words = [w for w in line.iter() if w.tag.split("}")[-1] == "word"]
-            if not words: continue
-            text = " ".join("".join(w.itertext()) for w in words)
-            page["lines"].append({"text": text, "x0": float(line.get("xMin")), "y0": float(line.get("yMin")),
-                                  "x1": float(line.get("xMax")), "y1": float(line.get("yMax")),
-                                  "word_heights": [float(w.get("yMax")) - float(w.get("yMin")) for w in words]})
-        pages[len(pages) + 1] = page
-    return pages
+def caption_geometry(page: fitz.Page, caption: dict) -> tuple[fitz.Rect, float] | None:
+    label = caption["label"].lower().replace("fig.", "fig")
+    candidates = []
+    for block in page.get_text("dict")["blocks"]:
+        if block.get("type") != 0: continue
+        for line in block.get("lines", []):
+            text = "".join(span.get("text", "") for span in line.get("spans", [])).strip()
+            normalized = text.lower().replace("fig.", "fig")
+            if normalized.startswith(label):
+                sizes = [span.get("size", 0) for span in line.get("spans", []) if span.get("text", "").strip()]
+                candidates.append((fitz.Rect(line["bbox"]), sorted(sizes)[len(sizes) // 2] if sizes else 0))
+    if not candidates: return None
+    return candidates[0]
 
 
-def caption_line(page: dict, caption: dict) -> dict | None:
-    label = re.sub(r"\s+", " ", caption["label"]).replace("Fig.", "Fig")
-    best = None
-    for line in page["lines"]:
-        text = re.sub(r"\s+", " ", line["text"])
-        normalized = text.replace("Fig.", "Fig")
-        if normalized.lower().startswith(label.lower()) or (caption["label"].split()[-1] in normalized and
-            ("figure" in normalized.lower() or "fig" in normalized.lower() or "table" in normalized.lower())):
-            best = line
-            if caption["caption"][:30].lower() in text.lower(): return line
-    return best
-
-
-def try_vector(pdf: Path, caption: dict, out_base: Path, logger) -> tuple[str | None, str]:
-    """Try vector page extraction and EMF conversion; retain deterministic PNG fallback."""
-    if not shutil.which("pdftocairo"):
-        return None, "pdftocairo unavailable"
-    svg = out_base.with_suffix(".svg")
-    proc = run_cmd(["pdftocairo", "-svg", "-f", str(caption["page"]), "-l", str(caption["page"]),
-                    str(pdf), str(svg)], logger, check=False)
-    if proc.returncode or not svg.exists():
-        return None, "SVG page extraction failed; raster fallback"
-    if not shutil.which("inkscape"):
-        return None, "vector SVG extracted; no EMF converter, using 240-dpi PNG"
-    emf = out_base.with_suffix(".emf")
-    proc = run_cmd(["inkscape", str(svg), "--export-type=emf", f"--export-filename={emf}"], logger, check=False)
-    if proc.returncode == 0 and emf.exists():
-        return str(emf), "EMF vector extracted; placement uses uncropped source unless converter preserves viewBox"
-    return None, "EMF conversion failed; 240-dpi PNG fallback"
+def verify_source_crop(paper: dict, figure: dict) -> bool:
+    """Replay the recorded source crop in memory and compare the delivered PNG bytes."""
+    try:
+        if sha256(paper["path"]) != paper["file"]["sha256"] or figure.get("source_sha256") != paper["file"]["sha256"]:
+            return False
+        rect_values = figure["crop_box_pt"]
+        document = fitz.open(paper["path"]); page = document[figure["page"] - 1]
+        caption = next(item for item in paper.get("captions", []) if item["id"] == figure.get("caption_id"))
+        caption_geometry(page, caption)
+        rect = fitz.Rect(*rect_values); dpi = load_rules()["figures"]["raster_dpi"]
+        pixmap = page.get_pixmap(matrix=fitz.Matrix(dpi / 72, dpi / 72), clip=rect, alpha=False)
+        rgb = Image.open(io.BytesIO(pixmap.tobytes("png"))).convert("RGB")
+        foreground = rgb.convert("L").point(lambda value: 255 if value < 250 else 0)
+        bounds = foreground.getbbox()
+        if bounds:
+            padding = 16
+            trim_box = (max(0, bounds[0] - padding), max(0, bounds[1] - padding), min(rgb.width, bounds[2] + padding), min(rgb.height, bounds[3] + padding))
+            rgb = rgb.crop(trim_box)
+        buffer = io.BytesIO(); rgb.save(buffer, format="PNG", dpi=(dpi, dpi))
+        return hashlib.sha256(buffer.getvalue()).hexdigest() == figure.get("sha256")
+    except (OSError, KeyError, ValueError, IndexError):
+        return False
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--work", default="/app/work")
-    ap.add_argument("--output", default="/app/output")
-    args = ap.parse_args()
-    work, output = Path(args.work), Path(args.output)
-    logger = setup_logging(work, "S3-figures")
-    manifest = read_json(work / "manifest.json")
-    paper = read_json(work / "paper.json")
-    outline = read_json(work / "outline.json")
-    wanted = {fid for slide in outline["slides"] for fid in slide["figure_ids"]}
-    captions = [c for c in paper["captions"] if c["id"] in wanted]
-    if not captions:
-        write_json(work / "figure_map.json", {"figures": [], "warnings": ["No requested caption anchors found"]})
-        return 0
-    rules = load_rules()["figures"]
-    dpi = rules["raster_dpi"]
-    pages = bbox_lines(Path(paper["path"]), work, logger)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--work", default="/app/work"); parser.add_argument("--output", default="/app/output")
+    args = parser.parse_args()
+    work, output = Path(args.work), Path(args.output); output.mkdir(parents=True, exist_ok=True)
+    logger = setup_logging(work, "figures")
+    paper, plan = read_json(work / "paper.json"), read_json(work / "page_plan.json")
+    if sha256(paper["path"]) != paper["file"]["sha256"]:
+        raise RuntimeError("Source PDF hash changed after ingest; figure extraction refused.")
+    wanted = {fid for slide in plan["slides"] for fid in slide.get("figure_ids", [])}
+    core = {fid for slide in plan["slides"] if slide["page_type"] in {"main_results", "secondary_results", "mechanism"} for fid in slide.get("figure_ids", [])}
+    evidence_by_figure = {}
+    for item in plan["evidence"]:
+        if item.get("figure_id") in wanted: evidence_by_figure.setdefault(item["figure_id"], []).append(item)
+    captions = {item["caption"]: item for item in paper.get("captions", [])}
+    rules = load_rules()["figures"]; dpi = rules["raster_dpi"]
     figure_dir = work / "figures"; figure_dir.mkdir(exist_ok=True)
-    mapping, records = [], []
-    for i, caption in enumerate(captions, 1):
-        page_no = caption["page"]
-        page = pages.get(page_no)
-        base = figure_dir / f"fig-{i:02d}-{caption['id']}"
-        vector, vector_note = try_vector(Path(paper["path"]), caption, base, logger)
-        prefix = figure_dir / f"render-{i:02d}"
-        png_full = prefix.with_suffix(".png")
-        run_cmd(["pdftoppm", "-f", str(page_no), "-l", str(page_no), "-singlefile", "-r", str(dpi),
-                 "-png", str(paper["path"]), str(prefix)], logger, timeout=180)
-        image = Image.open(png_full).convert("RGB")
-        scale = dpi / 72.0
-        crop_box = (0, 0, image.width, image.height)
-        text_height = 0.0
-        if page:
-            line = caption_line(page, caption)
-            if line:
-                caption_center = (line["x0"] + line["x1"]) / (2 * page["width"])
-                full_width = ((line["x1"] - line["x0"]) > page["width"] * 0.52 or
-                              0.42 < caption_center < 0.58)
-                if full_width:
-                    x0, x1 = page["width"] * 0.05, page["width"] * 0.95
-                else:
-                    left = line["x0"] + (line["x1"] - line["x0"]) / 2 < page["width"] / 2
-                    x0, x1 = (page["width"] * 0.05, page["width"] * 0.51) if left else (page["width"] * 0.49, page["width"] * 0.95)
-                max_h = page["height"] * rules["max_crop_height_page_fraction"]
-                if caption["kind"] == "table":
-                    y0 = max(0, line["y0"] - rules["caption_gap_pt"])
-                    y1 = min(page["height"], y0 + min(max_h, page["height"] * 0.55))
-                else:
-                    y1 = min(page["height"], line["y1"] + rules["caption_gap_pt"])
-                    y0 = max(0, y1 - max_h)
-                crop_box = tuple(round(v * scale) for v in (x0, y0, x1, y1))
-                text_height = sorted(line["word_heights"])[len(line["word_heights"]) // 2] * scale
-        crop = image.crop(crop_box)
-        target = base.with_suffix(".png")
-        crop.save(target, dpi=(dpi, dpi))
-        status = "PASS"
+    document = fitz.open(paper["path"]); mapping, records, errors = [], [], []
+    for figure_id in sorted(wanted):
+        linked = evidence_by_figure.get(figure_id, [])
+        item = {"figure_id": figure_id, "id": figure_id, "status": "FAIL", "deck_safe": False,
+                "source_sha256": paper["file"]["sha256"], "core_evidence": figure_id in core, "warnings": []}
+        if not linked:
+            item["warnings"].append("No figure-bearing evidence entry is linked to this page-plan figure ID.")
+            mapping.append(item); errors.append(figure_id); continue
+        caption_text = next((row["caption"] for row in linked if row.get("caption")), "")
+        caption = captions.get(caption_text)
+        if not caption or caption["kind"] != "figure":
+            item["warnings"].append("Figure ID does not resolve to a source figure caption.")
+            mapping.append(item); errors.append(figure_id); continue
+        page = document[caption["page"] - 1]
+        geometry = caption_geometry(page, caption)
+        panel_ids = sorted({row["panel_id"] for row in linked if row.get("panel_id")})
+        manual = next((row for row in linked if row.get("crop_box")), None)
+        if panel_ids and (len(panel_ids) > 1 or not manual or manual.get("extraction_method") != "manual_panel_crop"):
+            item["warnings"].append("Panel extraction requires one exact panel ID, normalized crop_box and extraction_method=manual_panel_crop.")
+        if geometry is None and not manual:
+            item["warnings"].append("Caption geometry could not be resolved.")
+        if item["warnings"]:
+            mapping.append(item); errors.append(figure_id); continue
+        caption_rect, caption_size = geometry if geometry else (fitz.Rect(0, 0, 0, 0), 0)
+        if manual:
+            x0, y0, x1, y1 = manual["crop_box"]
+            if not x0 < x1 <= 1 or not y0 < y1 <= 1:
+                item["warnings"].append("Invalid normalized crop_box."); mapping.append(item); errors.append(figure_id); continue
+            rect = fitz.Rect(x0 * page.rect.width, y0 * page.rect.height, x1 * page.rect.width, y1 * page.rect.height)
+            method = "manual_panel_crop"
+        else:
+            caption_center = (caption_rect.x0 + caption_rect.x1) / (2 * page.rect.width)
+            full_width = caption_rect.width > page.rect.width * 0.52 or 0.42 < caption_center < 0.58
+            if full_width:
+                x0, x1 = page.rect.width * 0.05, page.rect.width * 0.95
+            else:
+                left = caption_center < page.rect.width / 2
+                x0, x1 = (page.rect.width * 0.05, page.rect.width * 0.51) if left else (page.rect.width * 0.49, page.rect.width * 0.95)
+            max_height = page.rect.height * rules["max_crop_height_page_fraction"]
+            y1 = max(0, caption_rect.y0 - rules["caption_gap_pt"])
+            y0 = max(0, y1 - max_height)
+            rect = fitz.Rect(x0, y0, x1, y1); method = "caption_crop"
+        target = figure_dir / f"{figure_id}.png"
+        pixmap = page.get_pixmap(matrix=fitz.Matrix(dpi / 72, dpi / 72), clip=rect, alpha=False)
+        pixmap.save(str(target))
+        with Image.open(target) as source_image:
+            rgb = source_image.convert("RGB")
+            foreground = rgb.convert("L").point(lambda value: 255 if value < 250 else 0)
+            bounds = foreground.getbbox()
+            if bounds:
+                padding = 16
+                trim_box = (max(0, bounds[0] - padding), max(0, bounds[1] - padding), min(rgb.width, bounds[2] + padding), min(rgb.height, bounds[3] + padding))
+                rgb = rgb.crop(trim_box)
+            else:
+                trim_box = (0, 0, rgb.width, rgb.height)
+            rgb.save(target, dpi=(dpi, dpi))
+            width, height = rgb.size; aspect = width / height
+        trimmed_width_pt = (trim_box[2] - trim_box[0]) / (dpi / 72)
+        effective_dpi = width / (trimmed_width_pt / 72) if trimmed_width_pt else 0
         warnings = []
-        if crop.width < rules["minimum_source_width_px"]:
-            warnings.append("source width below threshold")
-        if text_height and text_height < rules["minimum_axis_text_height_px"]:
-            warnings.append("caption-scale text height below axis/legibility proxy threshold")
-        if warnings: status = "WARN"
-        item = {"id": caption["id"], "label": caption["label"], "kind": caption["kind"],
-                "page": page_no, "caption": caption["caption"], "source_quote": caption["source_quote"],
-                "file": str(target), "sha256": file_record(target)["sha256"], "width_px": crop.width,
-                "height_px": crop.height, "aspect_ratio": crop.width / crop.height,
-                "effective_dpi": dpi, "caption_text_height_proxy_px": round(text_height, 2),
-                "status": status, "warnings": warnings, "vector_status": vector_note}
+        if width < rules["minimum_source_width_px"]: warnings.append("Source crop width is below the minimum pixel threshold.")
+        if effective_dpi < rules["minimum_dpi"]: warnings.append("Source effective DPI is below threshold.")
+        if caption_size and caption_size * dpi / 72 < rules["minimum_axis_text_height_px"]: warnings.append("Caption-scale text-height proxy is below threshold.")
+        agent_verified = all(row.get("verification_status") == "agent_verified" for row in linked if row.get("figure_id") == figure_id)
+        if not agent_verified: warnings.append("Agent figure/caption/panel confirmation is missing.")
+        status = "PASS" if not warnings else "WARN"
+        item.update({"label": caption["label"], "caption_id": caption["id"], "kind": "figure", "page": caption["page"],
+                     "caption": caption["caption"], "source_quote": caption["source_quote"], "panel_ids": panel_ids,
+                     "file": str(target), "sha256": sha256(target), "width_px": width, "height_px": height,
+                     "aspect_ratio": aspect, "effective_dpi": round(effective_dpi, 2), "caption_text_height_proxy_px": round(caption_size * dpi / 72, 2),
+                     "crop_box_pt": [rect.x0, rect.y0, rect.x1, rect.y1], "crop_box_px": list(trim_box),
+                     "crop_provenance": {"method": method, "source_page": caption["page"], "caption": caption["caption"], "panel_ids": panel_ids, "whitespace_trim_px": list(trim_box)},
+                     "status": status, "warnings": warnings, "deck_safe": not warnings, "vector_status": "disabled_by_default"})
         mapping.append(item)
-        records.append(record("S3", "figure-extraction", "caption-anchored crop", caption["id"],
-                              after={"file": str(target), "status": status, "vector": vector_note},
-                              severity=status))
-        if vector:
-            item["vector_file"] = vector
-    write_json(work / "figure_map.json", {"figures": mapping})
-    write_json(output / "figure_map.json", {"figures": mapping})
-    manifest["change_records"] = [r for r in manifest.get("change_records", []) if r.get("action") != "figure-extraction"]
-    write_json(work / "manifest.json", manifest)
-    update_manifest(work / "manifest.json", "figures", {"figure_map": str(work / "figure_map.json")}, records)
-    logger.info("figures=%d pass=%d warn=%d", len(mapping), sum(f["status"] == "PASS" for f in mapping),
-                sum(f["status"] == "WARN" for f in mapping))
-    return 0
+        records.append(record("figures", "source-crop", "caption/panel-bound source extraction", figure_id,
+                              after={"file": str(target), "sha256": item["sha256"], "method": method}, severity=status))
+    result = {"source_sha256": paper["file"]["sha256"], "figures": mapping, "errors": errors}
+    write_json(work / "figure_map.json", result); write_json(output / "figure_map.json", result)
+    update_manifest(work / "manifest.json", "figures", {"figure_map": "figure_map.json", "figure_errors": errors}, records)
+    logger.info("figures=%d safe=%d failed=%d", len(mapping), sum(row.get("deck_safe") is True for row in mapping), len(errors))
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

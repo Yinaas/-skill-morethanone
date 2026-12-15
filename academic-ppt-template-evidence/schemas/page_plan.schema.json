@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unified source-grounded page plan",
+  "type": "object",
+  "required": ["case_id", "sources", "evidence", "slides", "slide_count", "uncertainty"],
+  "properties": {
+    "case_id": {"type": "string"},
+    "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/source"}},
+    "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
+    "slides": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/slide"}},
+    "slide_count": {"type": "integer", "minimum": 1},
+    "uncertainty": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "type": "object", "required": ["source_id", "source_filename", "source_sha256"],
+      "properties": {"source_id": {"pattern": "^S[0-9]{3,}$", "type": "string"}, "source_filename": {"type": "string"}, "source_sha256": {"pattern": "^[0-9a-f]{64}$", "type": "string"}, "source_path": {"type": "string"}, "role": {"type": "string"}}, "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["evidence_id", "source_id", "physical_page", "printed_page", "section", "paragraph_id", "figure_id", "table_id", "panel_id", "caption", "source_excerpt", "evidence_type", "verification_status"],
+      "properties": {
+        "evidence_id": {"pattern": "^E[0-9]{3,}$", "type": "string"},
+        "source_id": {"pattern": "^S[0-9]{3,}$", "type": "string"},
+        "physical_page": {"type": "integer", "minimum": 1},
+        "printed_page": {"type": ["string", "integer", "null"]},
+        "section": {"type": ["string", "null"]},
+        "paragraph_id": {"type": ["string", "null"]},
+        "figure_id": {"type": ["string", "null"]},
+        "table_id": {"type": ["string", "null"]},
+        "panel_id": {"type": ["string", "null"]},
+        "caption": {"type": "string"},
+        "source_excerpt": {"type": "string", "minLength": 1},
+        "evidence_type": {"enum": ["experimental_data", "schematic", "external_result", "method", "background", "conclusion", "limitation", "negative_result", "statistical_result", "source_metadata"]},
+        "verification_status": {"enum": ["machine_verified", "agent_verified", "unverified"]},
+        "crop_box": {"type": ["array", "null"], "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 4, "maxItems": 4},
+        "extraction_method": {"enum": ["caption_crop", "manual_panel_crop"]}
+      }, "additionalProperties": false
+    },
+    "numeric_claim": {
+      "type": "object",
+      "required": ["text", "value", "unit", "variable", "group", "statistic", "effect_measure", "adjusted", "outcome_level", "evidence_id", "verification_status"],
+      "properties": {
+        "text": {"type": "string"}, "value": {"type": "string"}, "unit": {"type": ["string", "null"]},
+        "variable": {"type": "string"}, "group": {"type": ["string", "null"]}, "statistic": {"type": "string"},
+        "effect_measure": {"type": ["string", "null"]}, "adjusted": {"type": ["boolean", "null"]},
+        "outcome_level": {"enum": ["primary", "secondary", "supporting", "exploratory", "not_applicable"]},
+        "evidence_id": {"pattern": "^E[0-9]{3,}$", "type": "string"},
+        "verification_status": {"enum": ["agent_verified", "unverified"]}
+      }, "additionalProperties": false
+    },
+    "bullet": {
+      "type": "object", "required": ["bullet_id", "text", "evidence_ids", "numeric_claims"],
+      "properties": {"bullet_id": {"type": "string"}, "text": {"type": "string", "minLength": 1}, "evidence_ids": {"type": "array", "items": {"pattern": "^E[0-9]{3,}$", "type": "string"}, "minItems": 1, "uniqueItems": true}, "numeric_claims": {"type": "array", "items": {"$ref": "#/$defs/numeric_claim"}}}, "additionalProperties": false
+    },
+    "qa": {
+      "type": "object",
+      "required": ["question", "answer", "answer_status", "evidence_ids", "numeric_claims"],
+      "properties": {
+        "question": {"type": "string"},
+        "answer": {"type": "string"},
+        "answer_status": {"enum": ["reported", "inferred", "unsupported"]},
+        "evidence_ids": {"type": "array", "items": {"pattern": "^E[0-9]{3,}$", "type": "string"}},
+        "numeric_claims": {"type": "array", "items": {"$ref": "#/$defs/numeric_claim"}}
+      },
+      "additionalProperties": false
+    },
+    "notes": {
+      "type": "object", "required": ["opening", "core_point", "figure_explanation", "key_data", "limitations", "transition", "qa"],
+      "properties": {"opening": {"type": "string"}, "core_point": {"type": "string"}, "figure_explanation": {"type": "string"}, "key_data": {"type": "string"}, "limitations": {"type": "string"}, "transition": {"type": "string"}, "qa": {"type": "array", "items": {"$ref": "#/$defs/qa"}}}, "additionalProperties": false
+    },
+    "slide": {
+      "type": "object",
+      "required": ["slide_id", "page_type", "narrative_roles", "claim_id", "title", "claim", "claim_strength", "claim_evidence_ids", "claim_numeric_claims", "bullets", "figure_ids", "layout", "notes", "time_seconds", "transition_check"],
+      "properties": {
+        "slide_id": {"pattern": "^SL[0-9]{3,}$", "type": "string"},
+        "page_type": {"enum": ["title", "background", "knowledge_gap", "research_question", "objectives", "study_design", "methods", "participant_characteristics", "main_results", "secondary_results", "subgroup_analysis", "sensitivity_analysis", "mechanism", "discussion", "limitations", "conclusion", "qa", "backup"]},
+        "narrative_roles": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "claim_id": {"pattern": "^C[0-9]{3,}$", "type": "string"}, "title": {"type": "string", "minLength": 1}, "claim": {"type": "string"},
+        "claim_strength": {"enum": ["demonstrated", "associated", "suggested", "possible", "not_significant", "exploratory", "hypothesis_generating", "reported", "inferred", "structural"]},
+        "claim_evidence_ids": {"type": "array", "items": {"pattern": "^E[0-9]{3,}$", "type": "string"}, "uniqueItems": true},
+        "claim_numeric_claims": {"type": "array", "items": {"$ref": "#/$defs/numeric_claim"}},
+        "bullets": {"type": "array", "items": {"$ref": "#/$defs/bullet"}},
+        "figure_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "layout": {"type": "object", "required": ["layout_id", "layout_name"], "properties": {"layout_id": {"type": "string"}, "layout_name": {"type": "string"}, "substitution_reason": {"type": "string"}}, "additionalProperties": false},
+        "notes": {"$ref": "#/$defs/notes"}, "time_seconds": {"type": "integer", "minimum": 1},
+        "transition_check": {"type": "object", "required": ["from_slide_id", "relation", "status"], "properties": {"from_slide_id": {"type": ["string", "null"]}, "relation": {"type": "string"}, "status": {"enum": ["logical", "needs_repair"]}}, "additionalProperties": false}
+      }, "additionalProperties": false
+    }
+  }
+}

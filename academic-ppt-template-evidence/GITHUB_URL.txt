@@ -1,2 +1,2 @@
-https://github.com/Yinaas/-skill-morethanone/blob/main/academic-ppt-template-evidence/SKILL.md
+https://github.com/Yinaas/-skill-morethanone/tree/academic-ppt-evidence-v2/academic-ppt-template-evidence
 SKILL.md

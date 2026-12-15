@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Research mainline with explicit epistemic status",
+  "type": "object",
+  "required": ["case_id", "paper_type", "paper_type_status", "research_background", "knowledge_gap", "research_question", "hypothesis", "objectives", "study_design", "population", "exposure_or_intervention", "comparison", "outcomes", "main_results", "supporting_results", "limitations", "contribution", "conclusion", "uncertainty"],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "paper_type": {"enum": ["randomized_controlled_trial", "cohort_study", "case_control_study", "cross_sectional_study", "diagnostic_accuracy_study", "systematic_review_meta_analysis", "prediction_model_study", "basic_experimental_study", "mechanism_study", "bioinformatics_study", "qualitative_study", "theoretical_study", "methodology_study", "narrative_review", "unknown"]},
+    "paper_type_status": {"enum": ["reported", "inferred", "unsupported"]},
+    "research_background": {"$ref": "#/$defs/assertion"},
+    "knowledge_gap": {"$ref": "#/$defs/assertion"},
+    "research_question": {"$ref": "#/$defs/assertion"},
+    "hypothesis": {"$ref": "#/$defs/assertion"},
+    "objectives": {"$ref": "#/$defs/assertion"},
+    "study_design": {"$ref": "#/$defs/assertion"},
+    "population": {"$ref": "#/$defs/assertion"},
+    "exposure_or_intervention": {"$ref": "#/$defs/assertion"},
+    "comparison": {"$ref": "#/$defs/assertion"},
+    "outcomes": {"$ref": "#/$defs/assertion"},
+    "main_results": {"$ref": "#/$defs/assertion"},
+    "supporting_results": {"$ref": "#/$defs/assertion"},
+    "limitations": {"$ref": "#/$defs/assertion"},
+    "contribution": {"$ref": "#/$defs/assertion"},
+    "conclusion": {"$ref": "#/$defs/assertion"},
+    "uncertainty": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "assertion": {
+      "type": "object",
+      "required": ["value", "status", "evidence_refs"],
+      "properties": {
+        "value": {"type": ["string", "array", "object", "null"]},
+        "status": {"enum": ["reported", "inferred", "unsupported"]},
+        "evidence_refs": {"type": "array", "items": {"type": "string", "pattern": "^E[0-9]{3,}$"}, "uniqueItems": true},
+        "uncertainty": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  }
+}
