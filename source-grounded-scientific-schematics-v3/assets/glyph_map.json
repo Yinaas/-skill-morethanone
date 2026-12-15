@@ -1,0 +1,22 @@
+{
+  "version": "3.0.0",
+  "polarities": {
+    "activates": {"legacy_type":"activation","glyph":"arrow","marker":"arrow","direction":"source_to_target"},
+    "promotes": {"legacy_type":"promotion","glyph":"arrow_label","marker":"arrow","label":"promotes","direction":"source_to_target"},
+    "inhibits": {"legacy_type":"inhibition","glyph":"tee","marker":"tee","direction":"source_to_target"},
+    "binds": {"legacy_type":"binding","glyph":"plain_line","marker":"none","direction":"undirected"},
+    "phosphorylates": {"legacy_type":"phosphorylation","glyph":"arrow_P","marker":"arrow","label":"P","direction":"source_to_target"},
+    "degrades": {"legacy_type":"degradation","glyph":"arrow_label","marker":"arrow","label":"degrades","direction":"source_to_target"},
+    "transports": {"legacy_type":"transport","glyph":"dashed_arrow_label","marker":"arrow","label":"transports","direction":"source_to_target"},
+    "regulates": {"legacy_type":"regulation","glyph":"arrow_label","marker":"arrow","label":"regulates","direction":"source_to_target"},
+    "contains": {"legacy_type":"contains","glyph":"nested_cluster","marker":"none","direction":"parent_to_child"},
+    "parallel": {"legacy_type":"parallel","glyph":"same_rank","marker":"none","direction":"none"},
+    "upstream_of": {"legacy_type":"upstream","glyph":"arrow_label","marker":"arrow","label":"upstream of","direction":"source_to_target"},
+    "causes": {"legacy_type":"causation","glyph":"arrow_label","marker":"arrow","label":"causes","direction":"source_to_target"},
+    "precedes": {"legacy_type":"sequence","glyph":"arrow_label","marker":"arrow","label":"precedes","direction":"source_to_target"},
+    "correlates": {"legacy_type":"correlation","glyph":"dotted_line_label","marker":"none","label":"correlates","direction":"undirected"},
+    "associates_with": {"legacy_type":"correlation","glyph":"dotted_line_label","marker":"none","label":"associated with","direction":"undirected"},
+    "transforms_to": {"legacy_type":"transformation","glyph":"arrow_label","marker":"arrow","label":"transforms","direction":"source_to_target"},
+    "depends_on": {"legacy_type":"dependence","glyph":"dashed_arrow_label","marker":"arrow","label":"depends on","direction":"source_to_target"}
+  }
+}

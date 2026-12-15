@@ -1,0 +1,5 @@
+condition,group,value
+control,A,0
+control,B,1
+treated,A,2
+treated,B,3

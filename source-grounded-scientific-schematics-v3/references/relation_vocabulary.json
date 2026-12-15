@@ -1,0 +1,29 @@
+{
+  "version":"2.0.0",
+  "relations":{
+    "activation":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"solid","synonyms":["activates","stimulates","upregulates"]},
+    "promotion":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"solid","label":"promotes","synonyms":["promotes","enhances"]},
+    "inhibition":{"direction":"directed","rank":"downstream","glyph":"tee","line":"solid","synonyms":["inhibits","suppresses","blocks","downregulates"]},
+    "binding":{"direction":"undirected","rank":"same","glyph":"none","line":"solid","synonyms":["binds","complexes_with"]},
+    "phosphorylation":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"solid","label":"P","synonyms":["phosphorylates"]},
+    "degradation":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"solid","label":"degrades","synonyms":["degrades","cleaves"]},
+    "transport":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"dashed","label":"transports","synonyms":["transports","translocates","moves_to"]},
+    "regulation":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"solid","label":"regulates","synonyms":["regulates","controls"]},
+    "localization":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"dashed","synonyms":["localizes"]},
+    "contains":{"direction":"hierarchical","rank":"nested","glyph":"container","line":"solid","synonyms":["includes","has_part"]},
+    "parallel":{"direction":"undirected","rank":"same","glyph":"none","line":"none","synonyms":["in_parallel","alongside"]},
+    "upstream":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"solid","label":"upstream of","synonyms":["upstream_of"]},
+    "causation":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"solid","label":"causes","synonyms":["causes","results_in"]},
+    "sequence":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"solid","label":"precedes","synonyms":["precedes","then","followed_by"]},
+    "correlation":{"direction":"undirected","rank":"same","glyph":"none","line":"dotted","label":"correlates","synonyms":["correlates","associated_with"]},
+    "transformation":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"solid","label":"transforms","synonyms":["transforms_to","converts_to"]},
+    "dependence":{"direction":"directed","rank":"downstream","glyph":"arrow","line":"dashed","label":"depends on","synonyms":["depends_on","requires"]}
+  },
+  "rules":[
+    "Directed activation/regulation/causation/sequence: source is upstream and arrowhead is at target; labels preserve distinct semantics.",
+    "Inhibition uses a target T bar, never an arrowhead.",
+    "Binding and correlation are undirected; correlation is dotted and must never become a causal arrow.",
+    "Contains nests source around target; parallel places peers on one rank without a connecting causal glyph.",
+    "Transport and dependence use labeled dashed directed paths; transformation and temporal order retain source→target direction."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "label": "SYNTHETIC EXAMPLE; no benchmark answer",
+  "figure": {
+    "id": "figure03",
+    "title": {"text": "L-R-K-E pathway", "source": {"id": "task_title", "file": "task.md", "page": 1, "quote": "L-R-K-E pathway"}},
+    "annotations": [{"text": "A", "source": {"id": "panel", "file": "task.md", "page": 1, "quote": "panel label A"}}]
+  },
+  "records": [
+    {"id": "L", "type": "entity", "name": "Ligand L", "attributes": {"kind": "ligand"}, "evidence": {"id": "e1", "file": "material.txt", "page": 1, "quote": "Ligand L activates Receptor R."}, "confidence": 1.0},
+    {"id": "R", "type": "entity", "name": "Receptor R", "attributes": {"kind": "receptor"}, "evidence": {"id": "e1", "file": "material.txt", "page": 1, "quote": "Ligand L activates Receptor R."}, "confidence": 1.0},
+    {"id": "K", "type": "entity", "name": "Kinase K", "attributes": {"kind": "kinase"}, "evidence": {"id": "e2", "file": "material.txt", "page": 1, "quote": "Receptor R phosphorylates Kinase K."}, "confidence": 1.0},
+    {"id": "E", "type": "entity", "name": "Effector E", "attributes": {"kind": "effector"}, "evidence": {"id": "e3", "file": "material.txt", "page": 1, "quote": "Kinase K inhibits Effector E."}, "confidence": 1.0},
+    {"id": "r1", "type": "relation", "name": "activates Receptor R", "relation": {"source": "L", "target": "R", "polarity": "activates"}, "attributes": {}, "evidence": {"id": "e1", "file": "material.txt", "page": 1, "quote": "Ligand L activates Receptor R."}, "confidence": 1.0},
+    {"id": "r2", "type": "relation", "name": "phosphorylates Kinase K", "relation": {"source": "R", "target": "K", "polarity": "phosphorylates"}, "attributes": {}, "evidence": {"id": "e2", "file": "material.txt", "page": 1, "quote": "Receptor R phosphorylates Kinase K."}, "confidence": 1.0},
+    {"id": "r3", "type": "relation", "name": "inhibits Effector E", "relation": {"source": "K", "target": "E", "polarity": "inhibits"}, "attributes": {}, "evidence": {"id": "e3", "file": "material.txt", "page": 1, "quote": "Kinase K inhibits Effector E."}, "confidence": 1.0}
+  ],
+  "uncertainties": []
+}
